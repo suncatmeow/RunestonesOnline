@@ -43408,12 +43408,12 @@ drawCombinedSprites(scene, ctx, viewX, viewY, viewW, viewH, dirX, dirY, planeX, 
                             ctx.save();ctx.globalAlpha=spriteAlpha;ctx.filter='none';ctx.clip(auraClip);
                             void 0, (0, host.drawActorAuraLayer)(ctx,auraBox,auraState,frameNow,false);ctx.restore();
                         }
-                        const drawImg=feedback.deathFrame((0, host.tintedAuraFrame)(host.window.BMMapGuidance158?.glowFrame(srcImg,sprite,scene)||srcImg,auraState,frameNow),sprite,frameNow, sprite._death148?(-dirY*sprite._death148.dx+dirX*sprite._death148.dy):0);
+                        const bodyImg=feedback.deathFrame((0, host.tintedAuraFrame)(host.window.BMMapGuidance158?.glowFrame(srcImg,sprite,scene)||srcImg,auraState,frameNow),sprite,frameNow, sprite._death148?(-dirY*sprite._death148.dx+dirX*sprite._death148.dy):0);
+                        const drawImg=feedback.flashFrame(bodyImg,strength);
                         ctx.globalAlpha=spriteAlpha;
                         ctx.filter = (sprite.damageFlashTimer>0&&bodyPose)?'brightness(1.22) saturate(1.28)':(sprite.damageFlashTimer > 0) ? 'brightness(50%) sepia(100%) hue-rotate(-50deg) saturate(1000%) contrast(200%)' : sprite.notoriety>0 ? 'sepia('+Math.min(1,.25+sprite.notoriety*.12)+') saturate(3) hue-rotate(310deg)' : 'none';
 
                         if(sprite.damageFlashTimer<=0&&!sprite.notoriety&&host.BMCherryPerformance?.inside(scene,sprite.x,sprite.y)){const warm=host.BMCherryPerformance.light(scene,sprite.x,sprite.y);ctx.filter='brightness('+(host.BMCherryPerformance.ambience(scene,sprite.x,sprite.y)+warm*.30)+') sepia('+(warm*.28)+')';}
-                        feedback.wash(ctx,strength);
                         let previousBlend = ctx.globalCompositeOperation;
                         if (imageIndex === 99) ctx.globalCompositeOperation = 'lighter';
                         ctx.imageSmoothingEnabled = true;
@@ -43478,13 +43478,13 @@ drawCombinedSprites(scene, ctx, viewX, viewY, viewW, viewH, dirX, dirY, planeX, 
 
                         if (streakActive) flushStreak();
                         let drawHitRim=null;
-                        if(!sprite._death148&&strength&&bodyPose.duration>100&&spriteAlpha>.02){
+                        if(strength>0&&spriteAlpha>.02){
                             const clip=layerClip||host.auraVisibilityClip(placement,viewX,viewY,viewW,viewH,transformY,sprite,totalFootZ,checkOcclusion);
                             drawHitRim=()=>{
                                 ctx.save();ctx.clip(clip);
                                 if(Number.isFinite(swimClip)){ctx.beginPath();ctx.rect(viewX,viewY,viewW,Math.max(0,swimClip-viewY));ctx.clip();}
                                 ctx.globalAlpha=spriteAlpha;feedback.apply(ctx,bodyPose,plantedX,plantedY,poseSide);
-                                feedback.rim(ctx,srcImg,placement,strength);ctx.restore();
+                                feedback.rim(ctx,sprite._death148?bodyImg:srcImg,placement,strength,sprite._death148?frameNow:0);ctx.restore();
                             };
                         }
                         if(fighter&&(drawHitRim||priorityRims.length))feedback.layerRims(ctx,priorityRims,host.spriteTargetBox(imageIndex,poseDirection,poseFrame,placement),drawHitRim);
@@ -46071,11 +46071,16 @@ const BMOverhead=(()=>{
   if(BMInteract.greetAhead(nx,ny))return;
   const tx=Math.floor(nx),ty=Math.floor(ny);
   if(tx!==cx||ty!==cy){
-   if(deniedCell?.maze===maze&&deniedCell.visit===visit&&deniedCell.x===tx&&deniedCell.y===ty&&now<deniedCell.until)return;
+   if(deniedCell?.maze===maze&&deniedCell.visit===visit&&deniedCell.x===tx&&deniedCell.y===ty&&now<deniedCell.until){
+    const n=deniedCell.npc;
+    // A defeated or removed soldier must not leave its cell blocked by the retry timer.
+    if(!n||Dungeon.npcs.includes(n)&&n.visible&&!n.isDead&&!n.isDying&&
+       !(n._eternalUnit&&(n._fell148||n._row?.hp<=0)))return;
+   }
    Dungeon.targetMapX=oldX;Dungeon.targetMapY=oldY;
-   const accepted=executeDungeonMove(tx-cx,ty-cy,true,{x:nx,y:ny});
+   const step={x:nx,y:ny},accepted=executeDungeonMove(tx-cx,ty-cy,true,step);
    if(Dungeon.maze!==maze||Dungeon.musicVisitSerial!==visit||!BMTouch.live())return;
-   if(!accepted){deniedCell={maze,visit,x:tx,y:ty,until:now+220};Dungeon.targetMapX=Dungeon.x;Dungeon.targetMapY=Dungeon.y;return;}
+   if(!accepted){deniedCell={maze,visit,x:tx,y:ty,until:now+220,npc:step.blockedNPC};Dungeon.targetMapX=Dungeon.x;Dungeon.targetMapY=Dungeon.y;return;}
    deniedCell=null;
   }else {Dungeon.x=nx;Dungeon.y=ny;Dungeon.targetMapX=nx;Dungeon.targetMapY=ny;}
   Dungeon._isoMoving=Math.hypot(Dungeon.x-oldX,Dungeon.y-oldY)>.00001;
@@ -46187,9 +46192,10 @@ const BMOverhead=(()=>{
      }
      if(edgeBottom>=top-.015)continue;
      const lowJ=edgeBottom===z?base[j]:project(...corners[j],edgeBottom),lowE=edgeBottom===z?base[e]:project(...corners[e],edgeBottom);
-     polygon([roof[e],roof[j],lowJ,lowE],e%2?'#343b35':'#242d2b');
+     const face=[roof[e],roof[j],lowJ,lowE];
+     polygon(face,e%2?'#343b35':'#242d2b');BMContactPose.occludeRims(struckRims,face);
     }
-    polygon(roof,d.wallColors?.[id]||(id===15?'#896d4a':id===25?'#797570':'#64735a'));
+    polygon(roof,d.wallColors?.[id]||(id===15?'#896d4a':id===25?'#797570':'#64735a'));BMContactPose.occludeRims(struckRims,roof);
     if(o.slab?.mountain){g.save();g.transform((roof[1].x-roof[0].x)/48,(roof[1].y-roof[0].y)/48,(roof[3].x-roof[0].x)/48,(roof[3].y-roof[0].y)/48,roof[0].x,roof[0].y);BMGuildDecor.tile(d,g,x,y,0,0,48,48,d.maze[y][x]);g.restore();}
     const tread=o.slab?.mountain&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nz=BMLayers.cell(d,x+dx,y+dy)?.find(q=>q.mountain)?.top||0;return top-nz>.05&&top-nz<=.52;});
     g.beginPath();roof.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.strokeStyle=tread?'#d7c6a8':'#aaa49758';g.lineWidth=tread?1.4:.7;g.stroke();if(cutFront)g.restore();continue;
@@ -46227,14 +46233,15 @@ const BMOverhead=(()=>{
     if(player){const b=spriteTargetBox(placement.index,placement.direction,placement.frame,placement);
      playerCutaway={x:b.x+b.w*.5,y:b.y+b.h*.5,rx:b.w*.72+2,ry:b.h*.72+2};}
     const state=getActorAura(a,Date.now());drawActorAuraLayer(g,body,state,Date.now(),false);const at=Date.now();BMContactPose.rememberBounds(a,body,"iso",at);const impact=BMContactPose.sample(a,at),strength=BMContactPose.flash(impact,at);
-    if(impact){g.save();BMContactPose.wash(g,strength);BMContactPose.apply(g,impact,p.x,p.y,Math.max(-1,Math.min(1,axes(impact.dx,impact.dy).x)));}
-    stampPortrait(placement,BMContactPose.deathFrame(tintedAuraFrame(BMMapGuidance158.glowFrame(placement.image,a,d),state,at),a,at,a._death148?axes(a._death148.dx,a._death148.dy).x:0));if(impact)g.restore();
+    if(impact){g.save();BMContactPose.apply(g,impact,p.x,p.y,Math.max(-1,Math.min(1,axes(impact.dx,impact.dy).x)));}
+    const bodyImg=BMContactPose.deathFrame(tintedAuraFrame(BMMapGuidance158.glowFrame(placement.image,a,d),state,at),a,at,a._death148?axes(a._death148.dx,a._death148.dy).x:0);
+    stampPortrait(placement,BMContactPose.flashFrame(bodyImg,strength));if(impact)g.restore();
     if(!projectile&&!player){
-     const rim=!a._death148&&impact?.duration>100&&strength>0?()=>{
+     const rim=strength>0?()=>{
       g.save();BMContactPose.apply(g,impact,p.x,p.y,Math.max(-1,Math.min(1,axes(impact.dx,impact.dy).x)));
-      BMContactPose.rim(g,placement.image,placement,strength);g.restore();
+      BMContactPose.rim(g,a._death148?bodyImg:placement.image,placement,strength,a._death148?at:0);g.restore();
      }:null;
-     if(BMLock.hostile(a)||BMPlayerMotion.battleAlly(a))BMContactPose.layerRims(g,struckRims,body,rim);
+     if(rim||a._death148||BMLock.hostile(a)||BMPlayerMotion.battleAlly(a))BMContactPose.layerRims(g,struckRims,body,rim);
     }drawActorAuraLayer(g,body,state,Date.now(),true);BMLock.markBody(a,g,spriteTargetBox(placement.index,placement.direction,placement.frame,placement));
    }else {const old=[tX,tY,tL,tH];tX=p.x-height/2;tY=p.y-height;tL=tH=height;try{drawPortrait(id,0,0,1,a.deck?.[0]??a.cardId??0,direction);}finally{[tX,tY,tL,tH]=old;}}
 
@@ -47013,30 +47020,54 @@ const BMContactPose=(()=>{
  function wash(g,strength){
   if(strength>0)g.filter='contrast('+(1-.25*strength)+') brightness('+(1+.52*strength)+')';
  }
- function rimImage(src){
-  let rim=rims.get(src);if(rim)return rim;
+ let flashSurface=null;
+ function flashFrame(src,strength){
+  if(!(strength>0)||!src?.width||!src.height)return src;
+  const frame=flashSurface||(flashSurface=document.createElement('canvas'));
+  if(frame.width!==src.width)frame.width=src.width;if(frame.height!==src.height)frame.height=src.height;
+  const g=frame.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);
+  g.globalAlpha=1;g.filter='none';g.globalCompositeOperation='source-over';
+  g.clearRect(0,0,frame.width,frame.height);g.drawImage(src,0,0);
+  // Tint only the existing silhouette, including the current falling pose.
+  g.globalCompositeOperation='source-atop';g.globalAlpha=.86*Math.min(1,strength);
+  g.fillStyle='#ff2525';g.fillRect(0,0,frame.width,frame.height);g.restore();return frame;
+ }
+ function rimImage(src,stamp){
+  const cached=rims.get(src);
+  if(cached&&cached.stamp===stamp&&cached.width===src.width&&cached.height===src.height)return cached.image;
   const scale=Math.min(1,144/Math.max(src.width,src.height));
   const w=Math.max(1,Math.round(src.width*scale)),h=Math.max(1,Math.round(src.height*scale));
-  rim=document.createElement('canvas');rim.width=w+2;rim.height=h+2;
+  const rim=cached?.image||document.createElement('canvas');rim.width=w+2;rim.height=h+2;
   const g=rim.getContext('2d');
-  for(const [x,y] of [[0,1],[2,1],[1,0],[1,2]])g.drawImage(src,x,y,w,h);
-  g.globalCompositeOperation='source-in';g.fillStyle='#edeff1';g.fillRect(0,0,w+2,h+2);
+  for(const [x,y] of [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]])g.drawImage(src,x,y,w,h);
+  g.globalCompositeOperation='source-in';g.fillStyle='#ff433b';g.fillRect(0,0,w+2,h+2);
   g.globalCompositeOperation='destination-out';g.drawImage(src,1,1,w,h);
-  rims.set(src,rim);return rim;
+  rims.set(src,{image:rim,stamp,width:src.width,height:src.height});return rim;
+ }
+ function occludeRims(queue,points){
+  if(!queue.length)return;
+  const left=Math.min(...points.map(p=>p.x)),right=Math.max(...points.map(p=>p.x));
+  const top=Math.min(...points.map(p=>p.y)),bottom=Math.max(...points.map(p=>p.y));
+  for(const old of queue)if(left<old.box.x+old.box.w&&right>old.box.x&&top<old.box.y+old.box.h&&bottom>old.box.y)(old.occluders??=[]).push(points);
  }
  function layerRims(g,queue,box,draw){
   for(const old of queue){
    const x=Math.max(old.box.x,box.x),y=Math.max(old.box.y,box.y);
    const w=Math.min(old.box.x+old.box.w,box.x+box.w)-x,h=Math.min(old.box.y+old.box.h,box.y+box.h)-y;
    if(w<=0||h<=0)continue;
-   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();old.draw();g.restore();
+   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+   // Replaying a hit outline over another creature must not uncover a wall.
+   for(const points of old.occluders||[]){
+    g.beginPath();g.rect(x,y,w,h);points.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.clip('evenodd');
+   }
+   old.draw();g.restore();
   }
   if(draw){draw();queue.push({box,draw});}
  }
- function rim(g,src,rect,strength){
+ function rim(g,src,rect,strength,stamp=0){
   if(!(strength>0)||!src.width||!src.height)return;
-  const image=rimImage(src),px=rect.w/(image.width-2),py=rect.h/(image.height-2);
-  g.save();g.filter='none';g.globalAlpha*=.30*strength;
+  const image=rimImage(src,stamp),px=rect.w/(image.width-2),py=rect.h/(image.height-2);
+  g.save();g.filter='none';g.globalAlpha*=.92*strength;
   g.drawImage(image,rect.x-px,rect.y-py,rect.w+2*px,rect.h+2*py);g.restore();
  }
  function sample(actor,now=Date.now()){
@@ -47077,7 +47108,7 @@ const BMContactPose=(()=>{
   const z=BMTerrainPhysics.feet(d,n);
   if(BMRecovery.safe(d,x,y,z)&&!BMTavernPeace.inside(d,x,y)&&!BMRefuge.inside(d,x,y))BMTerrainPhysics.move(d,n,x,y);
  }
- return {mark,brace,sample,apply,opacity,from,worldGap,stepAtContact,rememberFinisher,blocksFading,fadingBody,appendFinishers,drawList,deathFrame,drawModel,shadowAlpha,cellOrder,playerHit,flash,wash,rim,layerRims,rememberBounds};
+ return {mark,brace,sample,apply,opacity,from,worldGap,stepAtContact,rememberFinisher,blocksFading,fadingBody,appendFinishers,drawList,deathFrame,drawModel,shadowAlpha,cellOrder,playerHit,flash,wash,flashFrame,rim,layerRims,occludeRims,rememberBounds};
 })();
 globalThis.BMContactPose=BMContactPose;
 
@@ -47166,8 +47197,8 @@ function crowdStep(x,y,opponent){
  }
  function clearApproachStep(x,y,fromZ){
   const r=.12;
-  return !blocked(x-r,y-r,fromZ,air)&&!blocked(x+r,y-r,fromZ,air)&&
-   !blocked(x-r,y+r,fromZ,air)&&!blocked(x+r,y+r,fromZ,air)&&
+  return !blocked(x-r,y-r,fromZ,air,true)&&!blocked(x+r,y-r,fromZ,air,true)&&
+   !blocked(x-r,y+r,fromZ,air,true)&&!blocked(x+r,y+r,fromZ,air,true)&&
    (air||fromZ-floor(x,y,fromZ,stepHeight)<=stepHeight)&&
    !BMTavernPeace.inside(Dungeon,x,y)&&!BMRefuge.inside(Dungeon,x,y);
  }
@@ -47211,7 +47242,10 @@ function crowdStep(x,y,opponent){
   Dungeon.isSlidingToTile=false;Dungeon.targetMapX=Dungeon.x;Dungeon.targetMapY=Dungeon.y;
  }
  function advanceStride(dt){
-  const s=stride,d=Dungeon,v=BMTouch.dashDirection(false);
+  const s=stride,d=Dungeon;
+  // End only the basic attack's carry-through when its target falls.
+  if(s.target&&(s.target.isDead||s.target.isDying)){stride=null;return;}
+  const v=BMTouch.dashDirection(false);
   if(v){
    const delta=Math.atan2(v.x,-v.y)-s.heading,turn=Math.atan2(Math.sin(delta),Math.cos(delta));
    s.heading+=Math.max(-22*dt,Math.min(22*dt,turn));
@@ -47287,7 +47321,7 @@ function crowdStep(x,y,opponent){
   if(distance<=stopAt){BMLock.faceStrike(target,0);beginStride(target, strideHeading(target),stopAt);strike();return;}
   Dungeon.isSlidingToTile=false;Dungeon.targetMapX=Dungeon.x;Dungeon.targetMapY=Dungeon.y;
   BMFishing.cancel();
-  approach={target,stopAt,reach,strike,remaining:2.85};
+  approach={target,stopAt,reach,strike,pose:Dungeon._fieldStrike?.kind==='slash'?Dungeon._fieldStrike:null,remaining:2.85};
  }
  function moveStrikeStep(nx,ny,target,through){
   if(!through&&eyeLevelCombat()){
@@ -47358,7 +47392,7 @@ function crowdStep(x,y,opponent){
   framing=target?{heading,target,remaining:.15}:null;approach=c;
   d.playerAttackTimer=Math.min(15,d.basicAttackInterval()*.03);
   MusicEngine.play3DSFX('attack');
-  sweepCharge(c,d.x,d.y);
+  if(c.kick)BMStrike.beginSweep(d,impact,heading);else sweepCharge(c,d.x,d.y);
   if(!mobile&&approach===c)stride=approach=framing=null;
   return true;
  }
@@ -47366,7 +47400,7 @@ function crowdStep(x,y,opponent){
   const d=Dungeon,ox=d.x,oy=d.y,step=Math.min(c.remaining,c.speed*dt);
   if(!moveStrikeStep(ox+c.dx*step,oy+c.dy*step,null,true)){stride=approach=framing=null;return;}
   if(approach!==c||!BMTouch.live()||maze!==d.maze||visit!==d.musicVisitSerial){stride=approach=framing=null;return;}
-  c.remaining-=step;sweepCharge(c,ox,oy);
+  c.remaining-=step;if(!c.kick)sweepCharge(c,ox,oy);
   if(approach===c&&c.remaining<.00001)approach=null;
  }
  function advanceApproach(dt){
@@ -47471,8 +47505,8 @@ function crowdStep(x,y,opponent){
   stride=null;velocity=Math.sqrt(2*gravity*jumpPeak()*(jumps?.8:1));air=true;jumps++;lastJump=now;
   return true;
  }
- function blocked(x,y,feet=z,jumping=air){
-  if(BMContactPose.blocksFading(Dungeon,Dungeon,x,y,feet))return true;
+ function blocked(x,y,feet=z,jumping=air,attackStep=false){
+  if(attackStep&&BMContactPose.blocksFading(Dungeon,Dungeon,x,y,feet))return true;
   if(globalThis.BMHousehold?.blocks(Dungeon,x,y,feet))return true;
   const wet=BMSwimming.blocked(Dungeon,x,y,feet,jumping);if(wet!==null)return wet;
   if(BMRecovery.allows(Dungeon,x,y,feet))return false;
@@ -47495,16 +47529,23 @@ function crowdStep(x,y,opponent){
     const ceiling=BMLayers.ceiling(Dungeon,Dungeon.x,Dungeon.y,z);z+=velocity*h-.5*gravity*h*h;velocity-=gravity*h;
     if(z+BMLayers.body(Dungeon)>ceiling){z=ceiling-BMLayers.body(Dungeon);velocity=Math.min(0,velocity);}fallFrom=Math.max(fallFrom,z);
    }
+   const attackOwned=!!(approach||stride),attackX=Dungeon.x,attackY=Dungeon.y;
    frameStrike(h);
    if(approach){advanceApproach(h);if(maze!==Dungeon.maze||visit!==Dungeon.musicVisitSerial){sync();return;}}
    else if(stride)advanceStride(h);
    else if(dashTime>0){const previous=Dungeon.maze,visit=Dungeon.musicVisitSerial;burst(h);if(previous!==Dungeon.maze||visit!==Dungeon.musicVisitSerial){sync();return;}}
    else if(BMOverhead.active()&&!Dungeon.isSlidingToTile){const beforeMaze=Dungeon.maze,beforeVisit=Dungeon.musicVisitSerial;BMOverhead.advance(h);if(climb)break;if(Dungeon.maze!==beforeMaze||Dungeon.musicVisitSerial!==beforeVisit){sync();return;}}
+   // Let held walking resume before another attack can claim the next frame.
+   if(attackOwned&&!approach&&!stride&&dashTime<=0&&!climb&&!Dungeon.isDead&&Dungeon.x===attackX&&Dungeon.y===attackY){
+    const beforeMaze=Dungeon.maze,beforeVisit=Dungeon.musicVisitSerial;
+    if(BMOverhead.active())BMOverhead.advance(h);else BMTouch.resumeWalk();
+    if(climb)break;if(Dungeon.maze!==beforeMaze||Dungeon.musicVisitSerial!==beforeVisit){sync();return;}
+   }
    if(!BMTouch.live())break;
    if(Dungeon.isSlidingToTile){
     const dx=Dungeon.targetMapX-Dungeon.x,dy=Dungeon.targetMapY-Dungeon.y,dist=Math.hypot(dx,dy),travel=Math.min(dist,h/(dashTime>0?.10:(Dungeon.currentCooldown||.22))*(dashTime>0?1:BMTouch.travelSpeed)*BMSwimming.travel(Dungeon,z,air)),x=dist?Dungeon.x+dx/dist*travel:Dungeon.x,y=dist?Dungeon.y+dy/dist*travel:Dungeon.y;
     const cross=Math.floor(x)!==Math.floor(Dungeon.x)||Math.floor(y)!==Math.floor(Dungeon.y);
-    if((cross||BMContactPose.blocksFading(Dungeon,Dungeon,x,y,air?z:oldFloor)||BMLayers.cell(Dungeon,x,y)?.some(s=>s.bounds))&&!Dungeon.ghost&&blocked(x,y,air?z:oldFloor,air)){Dungeon.targetMapX=Dungeon.x;Dungeon.targetMapY=Dungeon.y;Dungeon.isSlidingToTile=false;Dungeon.pendingJumpTrigger=null;}
+    if((cross||BMLayers.cell(Dungeon,x,y)?.some(s=>s.bounds))&&!Dungeon.ghost&&blocked(x,y,air?z:oldFloor,air)){Dungeon.targetMapX=Dungeon.x;Dungeon.targetMapY=Dungeon.y;Dungeon.isSlidingToTile=false;Dungeon.pendingJumpTrigger=null;}
     else if(BMInteract.greetAhead(x,y))return;
     else{Dungeon.x=x;Dungeon.y=y;if(travel>=dist)Dungeon.isSlidingToTile=false;}
    }
@@ -47789,6 +47830,20 @@ const BMTouch = (() => {
         if(window.gameViewMode==='2d'&&!BMLock.active)Dungeon.dir=Math.abs(v.x)>Math.abs(v.y)?(v.x>0?1:3):(v.y>0?2:0);
         executeDungeonMove(v.x,v.y,true);
     }
+    function resumeWalk() {
+        if(!live()||Dungeon.isDead||bound()||BMPlayerMotion.dashing||BMPlayerMotion.climbing||Dungeon.isSlidingToTile||Dungeon.inputCooldown>0)return false;
+        for(const button of [typeof btnMove==='undefined'?null:btnMove,typeof btnMove2==='undefined'?null:btnMove2]){
+            if(button?.isPressed&&['up','down','left','right','s_left','s_right'].includes(button.currentDir)){button.press();return true;}
+        }
+        if(vector()){step();return true;}
+        const key=(window.activeMoveKey||'').toLowerCase();
+        const turn=!BMLock.active&&window.gameViewMode==='3d'&&!window.activeCtrlKey&&['arrowleft','arrowright'].includes(key);
+        if(!turn&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+            processKeyboardMovement(window.activeMoveKey,window.activeCtrlKey);return true;
+        }
+        if(window.settingsControlsMode==='touch'&&['forward','backward'].includes(window.activeTouchZone)){processTouchMovement();return true;}
+        return false;
+    }
     function tick(now=performance.now()) {
         if(lastScene!==startGame){settleCamera();lastScene=startGame;}
         if (!live() || lastMap!==Dungeon.mapID) {
@@ -47843,7 +47898,7 @@ const BMTouch = (() => {
         }
         ctx.restore();BMFishing.draw();
     }
-    return {dashDirection,attack,holdAttack,freeCamera,settleCamera,settingsUI,setSensitivity,get sensitivity(){return sensitivity;},enabled,live,down,move,up,cancel,step,tick,draw,buttons,cameraAngle,vector,ownsButton,overUI,overCameraControl,
+    return {resumeWalk,dashDirection,attack,holdAttack,freeCamera,settleCamera,settingsUI,setSensitivity,get sensitivity(){return sensitivity;},enabled,live,down,move,up,cancel,step,tick,draw,buttons,cameraAngle,vector,ownsButton,overUI,overCameraControl,
         get looking(){return !!fingers.get(looker)?.dragged;},get moving(){return !!vector();},get travelSpeed(){return (enabled()?moveSpeed:1)*(window.BMWorkshopEffects?.speed(Dungeon)||1);},
         get jumpHeight(){return BMPlayerMotion.height;}};
 })();
@@ -61404,6 +61459,8 @@ BMKernel.attachStore(this, 'renderState', () => ({}), ["renderList","visibleSpri
             updateProjectiles(dt) {
                 const shots = this.projectiles;
                 const visit = this.musicVisitSerial;
+                if(this===Dungeon)BMStrike.advance(this);
+                if(this.projectiles!==shots||this.musicVisitSerial!==visit)return;
                 const cycle=this._projectileCycle79=(this._projectileCycle79||0)+1;
                 for (let i = shots.length - 1; i >= 0; i--) {
                     const shot = shots[i];
@@ -61524,7 +61581,8 @@ BMKernel.attachStore(this, 'renderState', () => ({}), ["renderList","visibleSpri
                 }
                 if(strike){
                     p.swingView=swingView;p.isHoming=false;p.maxRange=BMStrike.reach(this);
-                    for(let n=0;n<42&&p.active&&!p.exploding;n++)p.update(this,1/90);
+                    if(this!==Dungeon||!BMStrike.beginSweep(this,p,Math.atan2(finalDirX,-finalDirY)))
+                        for(let n=0;n<42&&p.active&&!p.exploding;n++)p.update(this,1/90);
                 }else this.projectiles.push(p);        
 
                 if (!strike && typeof socket !== 'undefined') {
@@ -66912,15 +66970,24 @@ BMKernel.attachStore(this, 'renderState', () => ({}), ["renderList","visibleSpri
                 npc.applySpell(this.spellId, 1, caster);
                 if (typeof MusicEngine !== 'undefined') MusicEngine.play3DSFX('debuff', this.x, this.y, exploreRef.x, exploreRef.y, exploreRef.dir);
             } else {
+                const personal=caster===exploreRef&&!!this.meleePose;
+                if(personal&&!this.isFlurry){
+                    const str=npc.getEffectiveDice?.(0),score=str?str.numDice*str.diceSides+str.flatMod:4;
+                    const resist=Math.max(.2,1-(score-4)*.05),charged=Number.isFinite(this._chargePower);
+                    let power=(charged?1.25+2*this._chargePower:spellData.knockback??.5)*resist;
+                    if(this.spellId===9999&&!charged)power=Math.max(.25,power);
+                    this._meleePush={dx:this.vx/this.baseSpeed*power,dy:this.vy/this.baseSpeed*power};
+                }
                 const wardBefore=npc.currentWardTime,flashBefore=npc.damageFlashTimer||0;
                 const legacy=this.meleePose&&npc.activeBuffs?.find(b=>b.type==='ward'||b.type==='item_ward'),layers=legacy?.hits;
                 const survived=globalThis.BMHallows83?BMHallows83.strike(this,npc,caster):npc.absorbHit(caster,this.spellId,undefined,this);
-                const personal=caster===exploreRef&&!!this.meleePose;
                 const landed=!npc._suncatDodged&&(!survived||npc.currentWardTime<wardBefore||legacy&&legacy.hits<layers);
                 if(personal&&(!landed||this.roomTarget147===npc))npc.damageFlashTimer=flashBefore;
                 if(personal&&landed&&this.roomTarget147!==npc){
                     BMContactPose.playerHit(npc,caster,this,!survived||!!npc._eternalUnit&&npc.currentWardTime<=0);
                 }
+                // A dodge/block owns its reaction; shared contacts wait for their damage receipt.
+                if(personal&&(this.roomTarget147===npc||!landed))return;
                 if (survived) {
 
                     // PROCS!
@@ -68831,7 +68898,7 @@ BMKernel.attachStore(this, 'renderState', () => ({}), ["renderList","visibleSpri
                 }
 
                 if (isMovementBtn && !isTurn && typeof Dungeon !== 'undefined') {
-                    if (Dungeon.inputCooldown > 0 || (Dungeon.isSlidingToTile && (this.type==='d_pad'||this.type==='b_pad'))) return; 
+                    if (Dungeon.inputCooldown > 0 || (Dungeon.isSlidingToTile && (this.type==='d_pad'||this.type==='b_pad')) || startGame==='explore'&&BMPlayerMotion.dashing) return; 
                     
                     // Route UI D-Pad clicks through the dynamic momentum engine!
                     Dungeon.inputCooldown = Dungeon.updateMomentum(); 
@@ -90829,7 +90896,7 @@ function buildPlayerKnight(mesh,state) {
     const hands={},forearms={};
     for(const side of [-1,1]){
         const action=window.bmStrikePose,k=action?Math.sin(Math.PI*action.step/6):0,right=side===1;
-        const slash=right&&action?.kind==='slash',across=slash?BMStrike.cross(action):0;
+        const slash=right&&action?.kind==='slash'&&action.combo!==2,across=slash?BMStrike.cross(action):0;
         const shoulder=motion?bone(body,side*.64,-.48,0,right?motion.arm:motion.offArm,0,side*-.08):action?bone(body,side*.64-(right?k*.12:0),-.48-(right?k*.08:0),right?-k*.14:0,right?(action.kind==='kick'?-.40-.25*k:slash?-1.47-.52*k:-.75-1.63*k):-.65,slash?across:right?k*.30:0,slash?-.30+.50*across:right&&action.kind==='chop'?-.5+k*1.1:side*-.08):bone(body,side*.64,-.48,0,walk?stride*side*.65:attack?(side===1?-.9-swing*.9:-.45):.07,0,side*-.08);
         const elbow=bone(shoulder,0,.43,0,motion?(right?motion.elbow:motion.offElbow):action?(right?-1.0+k*.93:-.8):attack&&side===1?-.45:walk?-.13:0);
         const hand=bone(elbow,0,.43,0);
@@ -91128,14 +91195,13 @@ const BMEquipment=(()=>{
         return state(model,moving,!!BMStrike.phase(actor)||actor.playerAttackTimer>0,false);
     }
     // Blade direction in character space for wind-up, crossing cut and recovery.
-    const slashYaw=[.10,-.06,-.52,-1.03,-1.22,-.62],slashLift=[.98,.78,.46,.08,-.18,.20];
     function weaponGrip(hand,unit){
         const pose=window.bmStrikePose;
         if(pose&&['thrust','chop','slash','fence','fenceReady'].includes(pose.kind)){
-            const cut=pose.kind==='slash',step=pose.step;
-            const yaw=cut?(pose.combo===1?slashYaw[5-step]:slashYaw[step]):.05;
+            const cut=pose.kind==='slash',step=pose.step,blade=cut?BMStrike.blade(pose):null;
+            const yaw=cut?blade.yaw:.05;
             let lift;
-            if(cut)lift=pose.combo===2?.35-slashLift[step]:slashLift[step];
+            if(cut)lift=blade.lift;
             else if(pose.kind==='chop')lift=[1.12,.90,.47,.02,-.30,.35][step];
             else lift=pose.kind==='fenceReady'?.34:[.26,.12,.035,.025,.10,.32][step];
             const c=Math.cos(yaw),s=Math.sin(yaw),h=Math.cos(lift),v=Math.sin(lift);
@@ -91225,7 +91291,7 @@ const BMEquipment=(()=>{
         const edges=[],blade=mesh.weaponEdge,kind=attack.kind;
         if(blade&&kind!=='punch'&&kind!=='spinKick'){
             const {tip,grip,unit}=blade;
-            if(kind==='slash'||kind==='chop')return [[tip,tip.map((v,i)=>v*.67+grip[i]*.33)]];
+            if(kind==='slash'&&attack.combo!==2||kind==='chop')return [[tip,tip.map((v,i)=>v*.67+grip[i]*.33)]];
             edges.push([tip,tip.map((v,i)=>v+(i===0?unit*.10:i===1?unit*.05:0))]);
         }
         const foot=kind==='spinKick',left=kind==='punch'&&!attack.combo;
@@ -93649,7 +93715,7 @@ function extraHumanoid(mesh,kind,state,t) {
     }
     if(motion){armL=motion.offArm;armR=motion.arm;foreL=motion.offElbow;foreR=motion.elbow;}
     const sweep=action&&['slash','chop'].includes(action.kind)?-.38+.85*extension:0;
-    const slash=action?.kind==='slash',across=slash?BMStrike.cross(action):0;
+    const slash=action?.kind==='slash'&&action.combo!==2,across=slash?BMStrike.cross(action):0;
     const shoulderL=extraBone(chest,-shoulderW,-.10,0,armL,0,.12),shoulderR=extraBone(chest,shoulderW,-.10,0,slash?-1.47-.52*extension:armR,across,slash?-.30+.50*across:-.12+sweep);
     const elbowL=extraBone(shoulderL,0,.20,0,foreL,0,0),elbowR=kind==='fool'?extraBone(chest,.239,.058,-.110):extraBone(shoulderR,0,.20,0,foreR,0,0);
     const handL=extraBone(elbowL,0,.19,0),handR=kind==='fool'?extraBone(chest,.206,-.098,-.257):extraBone(elbowR,0,.19,0);
@@ -94090,13 +94156,14 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
     const screenBox={x:hitBox.x*transform.a+transform.e,y:hitBox.y*transform.d+transform.f,w:hitBox.w*transform.a,h:hitBox.h*transform.d};
     BMContactPose.rememberBounds(actor,screenBox,'top',now);
     const contactPose=BMContactPose.sample(actor,now),strength=BMContactPose.flash(contactPose,now);
-    if(contactPose){ctx.save();BMContactPose.wash(ctx,strength);BMContactPose.apply(ctx,contactPose,p.x+p.w*.5,p.y+p.h*.92,contactPose.dx);}
-    stampPortrait(p,BMContactPose.deathFrame(tintedAuraFrame(globalThis.BMMapGuidance158?.glowFrame(p.image,actor,Dungeon)||p.image,state,now),actor,now,actor?._death148?.dx));
+    if(contactPose){ctx.save();BMContactPose.apply(ctx,contactPose,p.x+p.w*.5,p.y+p.h*.92,contactPose.dx);}
+    const bodyImg=BMContactPose.deathFrame(tintedAuraFrame(globalThis.BMMapGuidance158?.glowFrame(p.image,actor,Dungeon)||p.image,state,now),actor,now,actor?._death148?.dx);
+    stampPortrait(p,BMContactPose.flashFrame(bodyImg,strength));
     if(contactPose)ctx.restore();
-    if(!actor?._death148&&rimQueue&&(rimQueue.length||contactPose?.duration>100)&&(BMLock.hostile(actor)||BMPlayerMotion.battleAlly(actor))){
-        const draw=contactPose?.duration>100&&strength>0?()=>{
+    if(rimQueue&&(rimQueue.length||strength>0)&&(strength>0||actor?._death148||BMLock.hostile(actor)||BMPlayerMotion.battleAlly(actor))){
+        const draw=strength>0?()=>{
             ctx.save();ctx.setTransform(transform);BMContactPose.apply(ctx,contactPose,p.x+p.w*.5,p.y+p.h*.92,contactPose.dx);
-            BMContactPose.rim(ctx,p.image,p,strength);ctx.restore();
+            BMContactPose.rim(ctx,actor?._death148?bodyImg:p.image,p,strength,actor?._death148?now:0);ctx.restore();
         }:null;
         ctx.save();ctx.resetTransform();BMContactPose.layerRims(ctx,rimQueue,screenBox,draw);ctx.restore();
     }
@@ -94175,6 +94242,8 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
                         let npcsOnTile = [];
                         for (let npc of Dungeon.npcs) {
                             if(Math.floor(npc.x)!==targetX||Math.floor(npc.y)!==targetY)continue;
+                            // A casualty is passable before cleanup or the next battlefield frame.
+                            if(npc.isDying||npc._eternalUnit&&(npc._fell148||npc._row?.hp<=0))continue;
                             if(BMPlayerMotion.battleAlly(npc)||continuous?.meleeTarget===npc||continuous?.throughStrike&&BMPlayerMotion.eligibleEnemy(npc))continue;
                             if (BMInteract.friendly(npc)&&BMInteract.verb(npc)==='Talk'&&(npc.alignment==='escort_combat'||BMInteract.find()!==npc))continue;
                             if (BMInteract.met(npc) || npc.nonBlocking&&!BMInteract.introduction(npc) || !npc.visible || npc.isDead || npc._visitDialogueDone || npc._contactDialogueDone || npc.alignment === 'ally'|| npc.alignment === 'escort'||(npc.alignment === 'defender'&&npc.customDialogue===null)) continue;
@@ -94199,6 +94268,7 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
                             return 0; 
                         });
                         hitNPC = npcsOnTile[0];
+                        if(continuous)continuous.blockedNPC=hitNPC;
                         if(continuous?.attackStep||continuous?.meleeTarget||continuous?.throughStrike)return;
                         if(BMInteract.introduction(hitNPC)&&BMInteract.open(hitNPC))return; 
                     }
@@ -94370,12 +94440,12 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
             function processKeyboardMovement(key, ctrlKey) {
                 if(BMOverhead.active())return;
                 const local={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]}[key.toLowerCase()];
-                if(BMLock.active&&local){if(Dungeon.inputCooldown>0||Dungeon.isSlidingToTile)return;const v=BMLock.vector(...local);Dungeon.inputCooldown=Dungeon.updateMomentum();executeDungeonMove(v.x,v.y,true);return;}
+                if(BMLock.active&&local){if(Dungeon.inputCooldown>0||Dungeon.isSlidingToTile||startGame==='explore'&&BMPlayerMotion.dashing)return;const v=BMLock.vector(...local);Dungeon.inputCooldown=Dungeon.updateMomentum();executeDungeonMove(v.x,v.y,true);return;}
                 if(window.gameViewMode==='3d'&&(['q','Q','e','E'].includes(key)||!ctrlKey&&['ArrowLeft','ArrowRight'].includes(key)))BMView.manual(Dungeon,false,performance.now(),true);
                 const turnKey=['q','e'].includes(key.toLowerCase())||window.gameViewMode==='3d'&&!ctrlKey&&['ArrowLeft','ArrowRight'].includes(key);
                 if(typeof Dungeon==='undefined')return;
                 if(turnKey){if(!BMTurn.allow('key:'+key.toLowerCase()))return;}
-                else {if(Dungeon.inputCooldown>0||Dungeon.isSlidingToTile)return;Dungeon.inputCooldown=Dungeon.updateMomentum();}
+                else {if(Dungeon.inputCooldown>0||Dungeon.isSlidingToTile||startGame==='explore'&&BMPlayerMotion.dashing)return;Dungeon.inputCooldown=Dungeon.updateMomentum();}
                         // ==========================================
                         // 4. PARSE DIRECTIONAL INPUT
                         // ==========================================
@@ -94479,6 +94549,7 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
 
                 // Apply dynamic AGI-based Cooldown through the momentum engine!
                 if (!['turn_l','turn_r'].includes(window.activeTouchZone)&&typeof Dungeon.updateMomentum === 'function') {
+                    if(startGame==='explore'&&BMPlayerMotion.dashing)return;
                     Dungeon.inputCooldown = Dungeon.updateMomentum();
                 }
 
@@ -107374,7 +107445,7 @@ globalThis.BMFieldGear=BMFieldGear;
 
 const BMStrike=(()=>{
   const holdMs=260,fullMs=800;
-  let pending=null,charging=null;
+  let pending=null,charging=null,sweep=null;
   function weapon(){
     const b=BMFieldGear.active('weapon');
     if(!b)return {kind:'punch',key:null,id:null};
@@ -107420,10 +107491,11 @@ const BMStrike=(()=>{
     const follows=last?.kind===kind&&last.key===w.key&&last.id===w.id&&last.map===d.mapID&&last.visit===d.musicVisitSerial;
     let combo=0;
     if(kind==='punch'&&follows)combo=last.combo===0?1:0;
-    if(kind==='slash'&&follows&&now-last.at<=Math.max(720,interval+250))combo=(last.combo+1)%3;
+    if(kind==='slash'&&follows&&now-last.at<=Math.max(720,interval+250))combo=(last.combo+1)%5;
     const duration=heavy?(kind==='spinKick'?540:430):kind==='slash'?Math.min(380,Math.max(275,interval)):Math.min(360,Math.max(180,interval));
     d._fieldStrike={...gearPose(w),kind,combo,power:heavy?pending.power:0,at:now,map:d.mapID,visit:d.musicVisitSerial,duration,
-      contact:kind==='slash'?Math.min(170,interval*.48):null};
+      contact:kind==='slash'?Math.min(100,interval*.48):null};
+    if(kind==='slash')d._fieldStrike.cutSpan=Math.max(24,Math.min(125,interval-d._fieldStrike.contact-12));
     // Even at high AGI the extended heel or blade gets time to start its recovery.
     if(heavy)d._nextBasicAttackAt=Math.max(d._nextBasicAttackAt||0,now+duration*.82);
   }
@@ -107435,6 +107507,11 @@ const BMStrike=(()=>{
     }
     const a=d._fieldStrike;if(!a)return null;
     const elapsed=now-a.at;
+    if(a.kind==='slash'&&a.cutSpan){
+      if(elapsed<0||elapsed>=a.duration)return null;
+      let frame=cutFrame(a,elapsed);if(BMPlayerMotion.winding(a))frame=Math.min(frame,1);
+      return {...a,t:frame/5,step:Math.min(5,Math.round(frame)),spinFrame:0};
+    }
     let t=elapsed/a.duration;
     if(a.contact>0)t=elapsed<a.contact ? .5*elapsed/a.contact : .5+.5*(elapsed-a.contact)/(a.duration-a.contact);
     if(BMPlayerMotion.winding(a))t=Math.min(t,.48);
@@ -107444,11 +107521,148 @@ const BMStrike=(()=>{
   function reach(d){
     const a=d._fieldStrike,base=a?.key==='hallow:sword'?1.8:1.3;
     if(a?.kind==='fence')return base+.18+.35*a.power;
-    if(a?.kind==='spinKick')return 1.12+.20*a.power;
+    if(a?.kind==='spinKick')return Math.SQRT2+.025;
     return a?.key==='hallow:spear'?2.6:a?.kind==='punch'?.95:base;
   }
-  const crossing=[-.16,-.06,.29,.59,.70,.28];
-  function cross(a){return (a.combo===1?-1:a.combo===2?.73:1)*crossing[a.step];}
+  // The visible blade and its contact sweep share these six authored poses.
+  // Side cut, backhand, narrow thrust, falling cut, rising cut.
+  const cuts=[
+    {yaw:[1.0,.82,.36,-.28,-.86,-.30],lift:[.55,.18,.08,.04,.12,.55],cross:[-.24,-.16,.12,.48,.68,.20]},
+    {yaw:[-.95,-.82,-.30,.34,.88,.30],lift:[.55,.18,.08,.04,.12,.55],cross:[.58,.65,.30,-.16,-.38,.12]},
+    {yaw:[.08,.08,.04,0,.02,.10],lift:[.35,.20,.04,.025,.15,.40],cross:[0,0,0,0,0,0],extent:[.45,.50,.80,1,.95,.50]},
+    {yaw:[.30,.22,.12,-.03,-.13,.12],lift:[1.12,.85,.35,-.10,-.62,.50],cross:[-.10,-.08,.12,.36,.45,.14]},
+    {yaw:[-.24,-.20,-.08,.07,.20,.10],lift:[-.60,-.72,-.28,.20,.83,.55],cross:[.40,.42,.22,.04,-.12,.12]}
+  ];
+  const kickTurns=[-.32,-.10,0,.898,1.795,2.693,3.590,4.488,5.386,Math.PI*2,Math.PI*2,Math.PI*2];
+  const kickLifts=[.48,.85,1.57,1.57,1.57,1.57,1.57,1.57,1.57,1.45,.65,.08];
+  const kickKnees=[.68,.80,.06,.06,.06,.06,.06,.06,.06,.16,.65,.10];
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  function sample(values,frame){const q=Math.max(0,Math.min(values.length-1,frame)),i=Math.floor(q);return lerp(values[i],values[Math.min(i+1,values.length-1)],q-i);}
+  function blade(a,frame=a.step){const p=cuts[(a.combo||0)%cuts.length];return {yaw:sample(p.yaw,frame),lift:sample(p.lift,frame),cross:sample(p.cross,frame),extent:p.extent?sample(p.extent,frame):1};}
+  function cutFrame(a,elapsed){
+    if(elapsed<a.contact)return Math.max(0,elapsed/a.contact);
+    if(elapsed<a.contact+a.cutSpan)return 1+3*(elapsed-a.contact)/a.cutSpan;
+    return 4+Math.min(1,(elapsed-a.contact-a.cutSpan)/Math.max(1,a.duration-a.contact-a.cutSpan));
+  }
+  function cross(a){return blade(a).cross;}
+
+  // This lifetime belongs to the weapon, so a stopped lunge does not end contact.
+  function beginSweep(d,impact,heading){
+    const pose=impact.meleePose,kick=pose?.kind==='spinKick';
+    if(!kick&&!(pose?.kind==='slash'&&pose.cutSpan))return false;
+    const now=performance.now();
+    if(!kick&&now-pose.at>pose.contact)pose.at=now-pose.contact;
+    const begin=kick?pose.duration*2/12:pose.contact,end=kick?pose.duration*9/12:pose.contact+pose.cutSpan;
+    sweep={d,pose,impact,kick,heading,facing:facing(d),map:d.mapID,maze:d.maze,visit:d.musicVisitSerial,
+      begin,end,last:0,x:d.x,y:d.y,z:BMTerrainPhysics.feet(d,d),angle:heading,reach:reach(d),hit:new Set(),obstacle:false,burst:false};
+    return true;
+  }
+  function facing(d){return window.gameViewMode==='2d'?(BMOverhead.active()?d._travelAngle??d.dir*Math.PI/2:d.dir*Math.PI/2):(d.currentAngle??d.dir*Math.PI/2)+(d.lookPan||0);}
+  function validSweep(c,d){return sweep===c&&c.d===d&&d._fieldStrike===c.pose&&d.mapID===c.map&&d.maze===c.maze&&d.musicVisitSerial===c.visit&&
+    BMTouch.live()&&!d.isDead&&!d.isDying&&!d.isLoading&&!BMTavernPeace.protectedActor(d)&&!BMRefuge.inside(d);}
+  function edge(c,elapsed,x,y,z,heading){
+    if(c.kick){
+      const turn=sample(kickTurns,elapsed/c.pose.duration*12),angle=heading+Math.PI-turn;
+      const dx=Math.sin(angle),dy=-Math.cos(angle),length=c.reach-.25;
+      return {ax:x+dx*.18,ay:y+dy*.18,az:z+.26,bx:x+dx*length,by:y+dy*length,bz:z+.26,width:.10,x,y,z,heading};
+    }
+    const b=blade(c.pose,cutFrame(c.pose,elapsed)),dx=Math.sin(heading),dy=-Math.cos(heading),rx=-dy,ry=dx;
+    const hand=.16-b.cross*.14,ax=x+dx*.20+rx*hand,ay=y+dy*.20+ry*hand,az=z+.60;
+    const angle=heading+b.yaw,length=(c.reach-.20)*b.extent,horizontal=length*Math.cos(b.lift);
+    return {ax,ay,az,bx:ax+Math.sin(angle)*horizontal,by:ay-Math.cos(angle)*horizontal,bz:az+Math.sin(b.lift)*length,width:c.pose.combo===2?.065:.09,x,y,z,heading};
+  }
+  function burst(c,d){
+    if(c.burst)return;c.burst=true;
+    // Preserve the imbued blade's existing single fire burst, independently of cleave.
+    if(c.impact.spellId===9998)c.impact.triggerExplosion(d,d);
+  }
+  function clipEdge(c,d,e){
+    if(!BMTerrainPhysics.trace(d,e.x,e.y,e.az,e.ax,e.ay,e.az))return null;
+    const hit={};
+    if(!BMTerrainPhysics.trace(d,e.ax,e.ay,e.az,e.bx,e.by,e.bz,false,hit)){
+      if(!Number.isFinite(hit.t))return null;
+      const t=Math.max(0,hit.t-.0001);e.bx=lerp(e.ax,e.bx,t);e.by=lerp(e.ay,e.by,t);e.bz=lerp(e.az,e.bz,t);
+      if(!c.kick&&!c.obstacle){
+        c.obstacle=true;
+        const obstacle=BMObstacles.profile(d,d.maze[hit.y]?.[hit.x]);
+        if(Number.isFinite(obstacle?.toughness)&&!BMLayers.active(d)){
+          const stat=SPELL_REGISTRY[c.impact.spellId]?.castStat??0;
+          if(BMObstacles.roll(d,stat,{dice:d.getEffectiveDice(stat),flatBonus:c.impact.damage||0}).total>=obstacle.toughness)BMObstacles.breakTile(d,hit.x,hit.y);
+        }
+        Object.assign(c.impact,{x:e.bx,y:e.by,worldZ:e.bz});burst(c,d);
+      }
+    }
+    return e;
+  }
+  function contact(d,e,n){
+    const body=BMBodySizes.actor(d,n),feet=BMTerrainPhysics.feet(d,n)+body.float;
+    const low=feet-.08-e.width,high=feet+body.height+.08+e.width,dz=e.bz-e.az;
+    let lo=0,hi=1;
+    if(Math.abs(dz)<1e-8){if(e.az<low||e.az>high)return null;}
+    else {const a=(low-e.az)/dz,b=(high-e.az)/dz;lo=Math.max(0,Math.min(a,b));hi=Math.min(1,Math.max(a,b));if(lo>hi)return null;}
+    const dx=e.bx-e.ax,dy=e.by-e.ay,length=dx*dx+dy*dy;
+    const t=Math.max(lo,Math.min(hi,length?((n.x-e.ax)*dx+(n.y-e.ay)*dy)/length:0));
+    const x=e.ax+dx*t,y=e.ay+dy*t,r=(Number(n.radius)||.25)+e.width;
+    return (n.x-x)**2+(n.y-y)**2<=r*r&&BMTerrainPhysics.melee(d,d,n)?{x,y,z:e.az+dz*t}:null;
+  }
+  function strike(c,d,e){
+    const candidates=[];
+    for(const n of d.npcs){
+      if(c.hit.has(n))continue;
+      const range=c.reach+(c.kick?0:(Number(n.radius)||.25)+.12);
+      if(Math.abs(n.x-e.x)>range||Math.abs(n.y-e.y)>range)continue;
+      if(BMPlayerMotion.eligibleEnemy(n))candidates.push({n,key:n});
+    }
+    for(const [id,n] of Object.entries(window.remotePlayers||{})){
+      if(!c.hit.has(id)&&(c.kick?BMOnline.chargeEnemy(id,n):BMOnline.sweepEnemy(id,n)))candidates.push({n,key:id,id});
+    }
+    // A thrust takes the first intersected body, independent of NPC array order.
+    if(c.pose.combo===2&&!c.kick)candidates.sort((a,b)=>Math.hypot(a.n.x-e.x,a.n.y-e.y)-Math.hypot(b.n.x-e.x,b.n.y-e.y));
+    for(const item of candidates){
+      if(!validSweep(c,d))return;
+      const n=item.n,dist=Math.hypot(n.x-e.x,n.y-e.y);
+      if(dist>c.reach+(c.kick?0:(Number(n.radius)||.25)+.12))continue;
+      if(!c.kick&&(n.x-e.x)*Math.sin(e.heading)-(n.y-e.y)*Math.cos(e.heading)<-.04)continue;
+      const at=contact(d,e,n);if(!at)continue;
+      c.hit.add(item.key); // One defense roll per contacted body, including a dodge or block.
+      const p=c.impact,dx=dist>.001?(n.x-e.x)/dist:Math.sin(e.heading),dy=dist>.001?(n.y-e.y)/dist:-Math.cos(e.heading);
+      const lateral=c.kick||c.pose.combo===2?0:Math.sign(cuts[c.pose.combo%5].yaw[4]-cuts[c.pose.combo%5].yaw[1])*.16;
+      const vx=dx-dy*lateral,vy=dy+dx*lateral,length=Math.hypot(vx,vy)||1;
+      Object.assign(p,{x:at.x,y:at.y,worldZ:at.z,vx:p.baseSpeed*vx/length,vy:p.baseSpeed*vy/length});
+      if(item.id)socket.emit('battle_action',{targetId:item.id,actionType:'OVERWORLD_HIT',payload:{spellId:p.spellId}});
+      else p.applyNPCImpact(d,n,d);
+      if(!validSweep(c,d))return;
+      burst(c,d);
+      if(!c.kick&&c.pose.combo===2){c.done=true;return;}
+    }
+  }
+  function advance(d){
+    const c=sweep;if(!c||c.d!==d)return;
+    if(!validSweep(c,d)){sweep=null;return;}
+    const elapsed=performance.now()-c.pose.at;
+    const turn=facing(d)-c.facing,angle=c.heading+Math.atan2(Math.sin(turn),Math.cos(turn));
+    const delta=Math.atan2(Math.sin(angle-c.angle),Math.cos(angle-c.angle)),z=BMTerrainPhysics.feet(d,d);
+    if(elapsed>=c.begin&&elapsed>=c.last){
+      const from=Math.max(c.begin,c.last),to=Math.min(c.end,elapsed);
+      if(to>=from){
+        const count=Math.max(1,Math.ceil((to-from)/(c.end-c.begin)*(c.kick?80:32)),Math.ceil(Math.hypot(d.x-c.x,d.y-c.y)/.08),Math.ceil(Math.abs(delta)/.08));
+        BMCombatNet.withCast(c.impact._bmCast,()=>{
+          for(let i=0;i<=count&&!c.done&&validSweep(c,d);i++){
+            const time=lerp(from,to,i/count),t=elapsed>c.last?Math.max(0,Math.min(1,(time-c.last)/(elapsed-c.last))):1;
+            const e=clipEdge(c,d,edge(c,time,lerp(c.x,d.x,t),lerp(c.y,d.y,t),lerp(c.z,z,t),c.angle+delta*t));
+            if(!e)continue;
+            Object.assign(c.impact,{x:e.bx,y:e.by,worldZ:e.bz});
+            // Keep the fairy's existing special contact route separate from normal NPCs.
+            if(!c.kick&&!c.impact._fairyHit&&SUNCAT_FIELD.incoming(c.impact,d,e.ax,e.ay)&&c.pose.combo===2){c.done=true;break;}
+            strike(c,d,e);
+          }
+        });
+      }
+    }
+    if(!validSweep(c,d)){if(sweep===c)sweep=null;return;}
+    c.last=elapsed;c.x=d.x;c.y=d.y;c.z=z;c.angle=angle;
+    if(c.done||elapsed>=c.end){BMCombatNet.withCast(c.impact._bmCast,()=>burst(c,d));if(sweep===c)sweep=null;}
+  }
   // Body-relative animation offsets are independent of the movement controller’s melee approach.
   function movement(a){
     if(!a)return null;
@@ -107458,20 +107672,20 @@ const BMStrike=(()=>{
       const left=!a.combo;
       pose.turn=(left?-1:1)*k*.34;pose.arm=-.65-1.0*k;pose.elbow=-1.38+1.32*k;
       if(left){[pose.arm,pose.offArm]=[pose.offArm,pose.arm];[pose.elbow,pose.offElbow]=[pose.offElbow,pose.elbow];}
-    }else if(a.kind==='fence'||a.kind==='fenceReady'){
+    }else if(a.kind==='fence'||a.kind==='fenceReady'||a.kind==='slash'&&a.combo===2){
       const extension=a.kind==='fenceReady'?-.12-.035*i:[-.16,.34,.94,1.10,.36,-.12][i];
       pose.advance=extension*.32;pose.lean=-extension*.17;pose.hip=-extension*.8;pose.knee=Math.max(0,extension)*.62;pose.rearHip=extension*.4;
       pose.arm=-.78-extension*.75;pose.elbow=-.98+extension*.86;pose.offArm=-.55+extension*.85;
     }else if(a.kind==='kickReady'||a.kind==='spinKick'){
       const frame=a.spinFrame||0;
-      pose.turn=a.kind==='kickReady'?-.13-i*.05:[-.32,.10,.9,1.85,2.68,3.12,3.20,3.50,4.18,5.04,5.84,6.24][frame];
-      const lift=a.kind==='kickReady'?.22+i*.055:[.48,.62,.73,.88,1.16,1.57,1.64,1.36,.88,.50,.23,.04][frame];
-      pose.hip=lift;pose.knee=a.kind==='kickReady'?.65:[.68,.85,.98,.80,.45,.06,.04,.37,.73,.70,.42,.10][frame];
+      pose.turn=a.kind==='kickReady'?-.13-i*.05:kickTurns[frame];
+      const lift=a.kind==='kickReady'?.22+i*.055:kickLifts[frame];
+      pose.hip=lift;pose.knee=a.kind==='kickReady'?.65:kickKnees[frame];
       pose.lean=-lift*.20;pose.offArm=-.70;pose.arm=-.54;
     }else return null;
     return pose;
   }
-  return {beginHold,endHold,cancelHold,cast,start,phase,reach,cross,movement,get chargedInput(){return !!pending?.heavy;}};
+  return {beginHold,endHold,cancelHold,cast,start,phase,reach,cross,blade,movement,beginSweep,advance,get chargedInput(){return !!pending?.heavy;}};
 })();globalThis.BMStrike=BMStrike;
 
 // Render the player's posed mesh from its face. Local coordinates use +Y down and -Z forward.
@@ -107860,6 +108074,10 @@ const BMOnline = (() => {
     return id!==socket?.id&&id!=='NPC_SUNCAT'&&p?.mapID===Dungeon.mapID&&
       (id===selected||Dungeon.hostilePlayers?.has(id))&&canAttack(p);
   }
+  function sweepEnemy(id,p){
+    return id!==socket?.id&&id!=='NPC_SUNCAT'&&p?.mapID===Dungeon.mapID&&canAttack(p)&&
+      (self()?.mode!=='PvP'||Dungeon.hostilePlayers?.has(id)||selected===id);
+  }
   function chargeAim(){
     const p=window.remotePlayers?.[selected];
     return p&&chargeEnemy(selected,p)&&Math.hypot(p.x-Dungeon.x,p.y-Dungeon.y)<=3&&BMTerrainPhysics.melee(Dungeon,Dungeon,p)?p:null;
@@ -108021,15 +108239,18 @@ const BMOnline = (() => {
       !!room && n?._onlineRoom === room && roomMap === Dungeon.mapID && ready
     );
   }
-  function hit(n, attacker, spellId) {
+  function hit(n, attacker, spellId, shot) {
     if (!shared(n) || applying) return false;
     if (
       attacker === Dungeon ||
       attacker?.isPlayer ||
       attacker?.alignment === "ally" ||
       attacker?.alignment === "escort_combat"
-    )
-      emit("expedition_hit", {
+    ) {
+      const personal = attacker === Dungeon && !!shot?.meleePose;
+      const contact = personal ? { vx: shot.vx, vy: shot.vy, meleePose: { ...shot.meleePose } } : null;
+      const context = shot?._bmCast || BMCombatNet.currentCast();
+      const packet = {
         room,
         index: n.index,
         spawn: n._onlineSpawn,
@@ -108037,7 +108258,28 @@ const BMOnline = (() => {
         ...(attacker===Dungeon&&BMCombatNet.currentCast()?.finishingDance?{castId:BMCombatNet.currentCast().id}:{}),
         ...(spellId===1180&&attacker?._dancerImpact?{impact:attacker._dancerImpact}:{}),
         attackerIndex: attacker !== Dungeon ? attacker?.index : undefined,
-      });
+      };
+      if (personal) {
+        shot.roomTarget147 = n;
+        const length = Math.hypot(contact.vx, contact.vy);
+        if ([9999,9998].includes(spellId) && Number.isFinite(length) && length > .001)
+          packet.melee = { dx: contact.vx / length, dy: contact.vy / length,
+            ...(Number.isFinite(shot._chargePower) ? { power: Math.max(0, Math.min(1, shot._chargePower)) } : {}),
+            ...(transport?._bmCombatV2 && typeof context?.id === 'string' && [9999,9998].includes(context.spellId) ? { castId: context.id } : {}) };
+        const mapID = Dungeon.mapID, maze = Dungeon.maze, visit = Dungeon.musicVisitSerial, sentAt = Date.now();
+        emit("expedition_hit", packet, reply => {
+          if (!reply?.landed || reply.room !== packet.room || reply.mapID !== mapID || reply.index !== packet.index || reply.spawn !== packet.spawn ||
+              Dungeon !== attacker || Dungeon.mapID !== mapID || Dungeon.maze !== maze || Dungeon.musicVisitSerial !== visit || Date.now() - sentAt > 1500 ||
+              !shared(n) || n._onlineSpawn !== packet.spawn || !Dungeon.npcs.includes(n)) return;
+          if (Number.isFinite(reply.melee?.dx) && Number.isFinite(reply.melee?.dy)) {
+            contact.vx = reply.melee.dx; contact.vy = reply.melee.dy;
+          }
+          BMContactPose.playerHit(n, Dungeon, contact, !!reply.lethal);
+          if (!reply.lethal && !n.isDead && !n.isDying)
+            BMCombatNet.withCast(context, () => Dungeon.triggerWeaponProcs?.(Dungeon, n, spellId));
+        });
+      } else emit("expedition_hit", packet);
+    }
     return true;
   }
   function reward(data) {
@@ -108669,7 +108911,7 @@ const BMOnline = (() => {
   window.addEventListener("resize",()=>requestAnimationFrame(drawPanel));
   const absorb = NPC.prototype.absorbHit;
   NPC.prototype.absorbHit = function (a, s, ...args) {
-    if (hit(this, a, s)) return true;
+    if (hit(this, a, s, args[1])) return true;
     return absorb.call(this, a, s, ...args);
   };
   const update = NPC.prototype.update;
@@ -108753,7 +108995,7 @@ const BMOnline = (() => {
   }
   return {
     install,
-    canAttack,chargeEnemy,chargeAim,
+    canAttack,chargeEnemy,chargeAim,sweepEnemy,
     target,
     shared,
     hit,
@@ -123703,10 +123945,16 @@ const BMEternal141=(()=>{
   if(remote){
    position();const packet={id:row.id,loss:amount,seed:war.seed,ranged:spell!=null&&spell!==9999&&spell!==9998&&spell!==BMDancer.THRUST};
    if(confirm){
-    const contact={vx:shot.vx,vy:shot.vy,meleePose:{...shot.meleePose}},visit=Dungeon.musicVisitSerial;
+    const contact={vx:shot.vx,vy:shot.vy,meleePose:{...shot.meleePose}},visit=Dungeon.musicVisitSerial,maze=Dungeon.maze;
+    const displacement=shot._meleePush?{...shot._meleePush}:null,context=shot._bmCast||BMCombatNet.currentCast();
+    if(net()?._bmCombatV2&&typeof context?.id==='string'&&[9999,9998].includes(context.spellId)&&[9999,9998].includes(spell))packet.castId=context.id;
     net()?.timeout(1200).emit('eternal:hit',packet,(error,reply)=>{
-     if(!error&&reply?.hit&&reply.id===row.id&&war?.seed===packet.seed&&Dungeon.mapID===MAP&&visit===Dungeon.musicVisitSerial)
-      BMContactPose.playerHit(n,Dungeon,contact,reply.lethal);
+     if(error||!reply?.hit||reply.id!==row.id||!remote||war?.seed!==packet.seed||Dungeon.mapID!==MAP||maze!==Dungeon.maze||visit!==Dungeon.musicVisitSerial||actors.get(row.id)!==n)return;
+     BMContactPose.playerHit(n,Dungeon,contact,reply.lethal);
+     if(!reply.lethal&&!n.isDead&&!n.isDying&&n._row?.hp>0){
+      BMCombatNet.withCast(context,()=>Dungeon.triggerWeaponProcs?.(Dungeon,n,spell));
+      if(displacement&&Number.isFinite(displacement.dx)&&Number.isFinite(displacement.dy))push(n,displacement.dx,displacement.dy,packet.castId);
+     }
     });
    }else net()?.emit('eternal:hit',packet);
   }
@@ -123717,8 +123965,8 @@ const BMEternal141=(()=>{
   if(remote){if(n._row.s===1){position();net()?.emit('eternal:effect',{...e,id:n._row.id,seed:war.seed});}}
   else if(R.effect(war,n._row,e)&&n._row.hp<=0){falling(n._row.id,n._row.x,n._row.y);credit(n._row.id,true);n.isDead=true;n.visible=false;outcome();}
  }
- function push(n,dx,dy){if(!n._row||n.isDead||n._row.hp<=0)return;
-  applyEffect(n,{kind:'push',x:n._row.x+dx,y:n._row.y+dy});}
+ function push(n,dx,dy,castId){if(!n._row||n.isDead||n._row.hp<=0)return;
+  applyEffect(n,{kind:'push',x:n._row.x+dx,y:n._row.y+dy,...(castId!==undefined?{castId}:{})});}
  function unit(row){
   const ally=row.s===0,lead=row.role==='leader',role=ally&&lead?'dialogue':'battle';
   const n=new NPC(77141000+row.id,row.x,row.y,row.type,'stationary',ally?'#56c991':'#e06559',[row.type],role,lead,ally?'defender':'foe',lead?8:2);
