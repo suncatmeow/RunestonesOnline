@@ -1,8 +1,8 @@
 {
   "application": "BattleMage Runestones",
   "version": 202,
-  "serverVersion": "1.10.134",
-  "date": "2026-11-26",
+  "serverVersion": "1.10.135",
+  "date": "2026-12-02",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
@@ -27,8 +27,8 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "a8f97113da35980326837dcae92db7c5db1229c1d15dff87acbec8cffbae7cfd",
-  "serverSha256": "071b37367f93e1057b86f9c4c21cd48032dcdaaed713a41d1d6d35daa17088fe",
+  "clientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
+  "serverSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
     "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
@@ -362,7 +362,7 @@
     }
   },
   "devlog": {
-    "current": "v202",
+    "current": "v202 r13",
     "history": "Minigame Manual"
   },
   "historicalLiveInspection": {
@@ -6356,5 +6356,41 @@
     ],
     "disturbanceMinutes": 3,
     "huntingMinutes": 18
+  },
+  "scopedPass": {
+    "date": "2026-12-02",
+    "baseClientSha256": "6241c9568139290a020dfdc55e34f67059ff8b64695f19b808f92428130edb1f",
+    "summary": "Held basic attacks and charged release, reachable targets, contact and camera fixes.",
+    "sourceGuide": {
+      "Startup, saves and scene registration": "index.html: BattleMageStartup, BMStorage, BMEngine, Explore.initializeGame, Explore.saveGame",
+      "Pointer, keyboard and camera": "index.html: BMTouch, BMLock, BMOverhead, BMZoom, playerHUDUtilityLayout",
+      "Approach, contact, poses and hit reactions": "index.html: BMPlayerMotion, BMStrike, BMContactPose",
+      "Rendering and floor visibility": "index.html: createWorldRenderer, createExplorationScene, BMNPCVision",
+      "World content and goblin camp": "index.html: MAP_DB, BMContent.installEmbedded, installGoblinHunt202",
+      "Networked combat": "index.html: BMCombatNet, BMEternal141. server.js: BMCombatTransport, BMEternalRules",
+      "Distribution": "index.html also ships as the standalone HTML. The five-file archive includes this exact client and its paired server."
+    },
+    "changes": [
+      "Hold fists or a sword for repeated basic swings and release one charged finisher.",
+      "Choose reachable targets, preserve manual lock priority and respect deliberate camera movement.",
+      "Preserve a walking step during a spin, share sweep candidate scans, and bound charged thrust reach.",
+      "Remove hidden zoom reservations and keep pinch, wheel and impact artwork attached to the correct surface.",
+      "Settle expedition actors and defeats by room and spawn, and match online basic attack timing to the equipped Sword of Nuada.",
+      "Commit queued save transactions before navigation can suspend the outgoing page.",
+      "Defer optional multiplayer loading while offline and pause optional server AI calls when no key is configured."
+    ],
+    "checks": "See AUDIT.md in BattleMage-v202-Audit-and-Checks.zip for test coverage and the source guide."
+  },
+  "maintenancePass": {
+    "date": "2026-12-02",
+    "clientRevision": 13,
+    "baseClientSha256": "4edf37ff2a25ff7934a787f584d7116fd0fd6d27898b9f9b84a3a10a02bb76d6",
+    "input": "Held field gestures use the same basic attack as taps and the same recovery clock. Chargeable weapons resolve a single finisher on release.",
+    "journal": "Before the Oak remains available in Lore. The player journal shows personal entries and earned events.",
+    "observer": "Suncat reports the actual outcome when an NPC defeat is prevented.",
+    "mapTransitions": "BMMapLoads registers ordered arrival and preparation handlers alongside their feature. Travel gates and redirects retain their own boundaries.",
+    "npcDefeats": "Explore.killNPC delegates to BMDefeats and the normal settleNPCDefeat method. Quest rules retain ownership of exceptions and settlement effects.",
+    "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
+    "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   }
 }

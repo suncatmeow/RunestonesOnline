@@ -843,7 +843,7 @@ const studioHandler = SuncatStudioAPI.createStudioHandler({
 });
 // END SUNCAT STUDIO API
     const server = http.createServer((req, res) => {
-        if(req.method==='GET'&&req.url?.split('?')[0]==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({application:'BattleMage Runestones',clientVersion:202,serverVersion:'1.10.134',terrainVersion:202,suncatMotionVersion:103}));return;}
+        if(req.method==='GET'&&req.url?.split('?')[0]==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({application:'BattleMage Runestones',clientVersion:202,serverVersion:require('./package.json').version,terrainVersion:202,suncatMotionVersion:103}));return;}
         if (dragonflightHTTP(req, res)) return;
         if (studioHandler(req, res)) return;
         res.writeHead(200, { 'Content-Type': 'text/plain' });
@@ -873,6 +873,12 @@ const studioHandler = SuncatStudioAPI.createStudioHandler({
             });
     const port = process.env.PORT || 3000;
 /* Legacy combat transport: bounded snapshots, map/range checks, explicit hostility. */
+function bmBasicAttackInterval(stats, hallowSword = false) {
+  const [count, sides, modifier] = stats?.[3] || [1, 4, 0];
+  const agility = Math.max(1, count * sides + (modifier || 0));
+  const ordinary = Math.max(110, Math.min(500, 350 / (1 + .045 * (agility - 4))));
+  return hallowSword ? Math.max(110, ordinary / 1.25) : ordinary;
+}
 const BMCombatTransport=(()=>{
   const rules={"6":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"The Lovers"},"7":{"type":"item_chariot","cooldown":450000,"castStat":2,"name":"Winged Boots"},"8":{"type":"buff","cooldown":450000,"castStat":2,"name":"Strength"},"10":{"type":"item_booster","cooldown":450000,"castStat":2,"name":"Treasure Chest"},"12":{"type":"debuff","cooldown":90000,"castStat":2,"name":"Bind"},"13":{"type":"projectile","cooldown":9000,"castStat":2,"name":"Death"},"15":{"type":"debuff","cooldown":90000,"castStat":2,"name":"Curse"},"18":{"type":"debuff","cooldown":90000,"castStat":0,"name":"Lunacy"},"19":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Solar Rite"},"20":{"type":"aoe_judgement","range":8,"cooldown":86400000,"castStat":2,"name":"Horn of Judgement"},"22":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Wand"},"23":{"type":"summon","cooldown":15000,"castStat":2,"name":"Call Wisp"},"24":{"type":"item_booster","cooldown":900000,"castStat":2,"name":"Scry"},"25":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Elixer"},"26":{"type":"projectile","cooldown":6000,"castStat":2,"name":"Fireball"},"27":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Amulet"},"28":{"type":"buff","cooldown":450000,"castStat":2,"name":"Defense"},"29":{"type":"buff","cooldown":450000,"castStat":2,"name":"Haste"},"30":{"type":"item_ward","cooldown":450000,"castStat":2,"name":"Protect Orb"},"31":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Tome"},"36":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Hourglass"},"38":{"type":"item_booster","cooldown":450000,"castStat":2,"name":"Quest Reward"},"39":{"type":"aoe_knockback","range":8,"cooldown":30000,"castStat":2,"name":"Dragon Wing"},"40":{"type":"assassination","range":3,"cooldown":90000,"castStat":3,"name":"Steal"},"41":{"type":"item_booster","cooldown":450000,"castStat":2,"name":"Loot"},"42":{"type":"summon","cooldown":25000,"castStat":2,"name":"Summon Shade"},"43":{"type":"item_teleport","cooldown":450000,"castStat":2,"name":"Teleportation Crystal"},"44":{"type":"item_booster","cooldown":86400000,"castStat":2,"name":"Djinn Lamp"},"50":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Sword"},"51":{"type":"assassination","range":3,"cooldown":9000,"castStat":0,"name":"Overpower"},"52":{"type":"assassination","range":9,"cooldown":6000,"castStat":3,"name":"Backstab"},"53":{"type":"item_booster","cooldown":0,"castStat":2,"name":"Camp"},"54":{"type":"summon","cooldown":15000,"castStat":3,"name":"Call Goblin"},"56":{"type":"summon","cooldown":15000,"castStat":2,"name":"Summon Imp"},"58":{"type":"debuff","cooldown":90000,"castStat":0,"name":"Intimidate"},"59":{"type":"assassination","range":6,"cooldown":9000,"castStat":0,"name":"Critical Strike"},"60":{"type":"summon","cooldown":20000,"castStat":2,"name":"Summon Pixie"},"63":{"type":"summon","cooldown":120000,"castStat":2,"name":"Summon Dragon"},"64":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Shield"},"65":{"type":"assassination","range":3,"cooldown":9000,"castStat":1,"name":"Shield Bash"},"66":{"type":"item_ward","cooldown":450000,"castStat":2,"name":"Armor"},"67":{"type":"item_booster","cooldown":86400000,"castStat":2,"name":"Dragon Hoard"},"68":{"type":"debuff","cooldown":450000,"castStat":3,"name":"Bad Luck Charm"},"69":{"type":"item_booster","cooldown":86400000,"castStat":2,"name":"Charity"},"70":{"type":"cultivate","cooldown":86400000,"castStat":2,"name":"Cultivate"},"71":{"type":"item_booster","cooldown":900000,"castStat":2,"name":"Forge"},"72":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Magic Ring"},"73":{"type":"item_booster","cooldown":86400000,"castStat":2,"name":"Inheritance"},"82":{"type":"summon","cooldown":30000,"castStat":2,"name":"Raise Dead"},"84":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Excalibur"},"92":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Fire Sword"},"93":{"type":"projectile","cooldown":7000,"castStat":2,"name":"Lightning"},"94":{"type":"summon","cooldown":90000,"castStat":2,"name":"Lich Form"},"95":{"type":"flurry","range":3,"cooldown":3000,"castStat":3,"name":"Flurry"},"96":{"type":"projectile","cooldown":9000,"castStat":1,"name":"Outlast"},"97":{"type":"gravity","range":6,"cooldown":15000,"castStat":2,"name":"Gravity"},"188":{"type":"summon","cooldown":30000,"castStat":3,"name":"Tame Bear"},"191":{"type":"summon","cooldown":20000,"castStat":3,"name":"Tame Wolf"},"194":{"type":"summon","cooldown":20000,"castStat":3,"name":"Tame Boar"},"203":{"type":"summon","cooldown":60000,"castStat":2,"name":"Call Dullahan"},"206":{"type":"summon","cooldown":60000,"castStat":3,"name":"Tame Wyvern"},"210":{"type":"summon","cooldown":15000,"castStat":3,"name":"Tame Scorpion"},"213":{"type":"summon","cooldown":15000,"castStat":2,"name":"Tame Wasp"},"216":{"type":"summon","cooldown":10000,"castStat":2,"name":"Tame Ant"},"219":{"type":"summon","cooldown":10000,"castStat":3,"name":"Tame Rat"},"225":{"type":"summon","cooldown":10000,"castStat":3,"name":"Tame Bunny"},"234":{"type":"summon","cooldown":10000,"castStat":3,"name":"Tame Squirrel"},"240":{"type":"summon","cooldown":15000,"castStat":3,"name":"Tame Fox"},"512":{"type":"cone","range":4,"cooldown":90000,"castStat":2,"name":"Bind"},"515":{"type":"cone","range":4,"cooldown":90000,"castStat":2,"name":"Curse"},"518":{"type":"cone","range":4,"cooldown":90000,"castStat":0,"name":"Lunacy"},"558":{"type":"cone","range":4,"cooldown":90000,"castStat":0,"name":"Intimidate"},"600":{"type":"debuff","cooldown":10000,"castStat":2,"name":"Poison"},"601":{"type":"buff","cooldown":10000,"castStat":2,"name":"Rampage"},"602":{"type":"buff","cooldown":10000,"castStat":2,"name":"Regen"},"603":{"type":"debuff","cooldown":10000,"castStat":2,"name":"Electrocute"},"604":{"type":"debuff","cooldown":10000,"castStat":2,"name":"Burn"},"1000":{"type":"heal","range":6,"cooldown":10000,"castStat":2,"name":"Heal"},"1001":{"type":"projectile","cooldown":9000,"castStat":2,"name":"Drain"},"1005":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Venom Blade"},"1006":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Cursed Dagger"},"1007":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Mace of Terror"},"1008":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Fur Boots"},"1100":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Boar Tusk Dagger"},"4710":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Ice Dagger"},"4711":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Wardstone"},"1101":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Wolf Tooth Necklace"},"1102":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Fur Tunic"},"1103":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Kite Shield"},"1104":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Steel Helmet"},"1105":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Steel Boots"},"1106":{"type":"item_ward","cooldown":450000,"castStat":2,"name":"Ice Armor"},"1107":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Blood Sword"},"1108":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Gold Ring"},"1109":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Ruby Ring"},"1120":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Pixie Staff"},"1121":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Excalibur’s Sheath"},"1122":{"type":"item_buff","cooldown":450000,"castStat":2,"name":"Flaming Sword"},"1123":{"type":"wish_joke","cooldown":0,"castStat":2,"name":"Ultimate Spell"},"9998":{"type":"projectile","cooldown":0,"castStat":0,"name":"Imbued Attack"},"9999":{"type":"projectile","range":1.3,"cooldown":0,"castStat":0,"name":"Attack"},"1180":{"type":"debuff","name":"Charm","cooldown":18000,"castStat":3,"defStat":2,"range":8,"duration":180,"bind":true,"votType":"stun","tickRate":1,"visual":"aura","auraColor":"#ef82b6","sprite2D":1190,"sfx":"buff2"},"1181":{"type":"debuff","name":"Sword Dance","cooldown":0,"castStat":3,"defStat":2,"range":3.5,"duration":36,"bind":true,"votType":"stun","tickRate":1,"visual":"aura","auraColor":"#dfb6f4","sprite2D":249},"1182":{"type":"buff","name":"Guard Dance","cooldown":0,"buffStat":1,"amount":2,"range":3.5,"duration":36,"visual":"aura","auraColor":"#83d5dd","sprite2D":64},"1183":{"type":"projectile","name":"Dancer’s Thrust","cooldown":700,"castStat":3,"defStat":1,"range":2.2,"speed":18,"visual":"slash","sprite2D":52,"sfx":"slash"}};
   const profiles=new Map(),rates=new Map(),casts=new Map(),receipts=new Map(),deaths=new Map(),registered=new Map();
@@ -880,7 +886,7 @@ const BMCombatTransport=(()=>{
   function profile(v){if(!v||!Array.isArray(v.stat)||v.stat.length!==4)return null;const stat=[];for(const r of v.stat){if(!Array.isArray(r)||r.length<3||!r.slice(0,3).every(Number.isFinite)||!Number.isInteger(r[0])||r[0]<1||r[0]>10000||!Number.isInteger(r[1])||r[1]<2||r[1]>1000||Math.abs(r[2])>1000000)return null;stat.push(r.slice(0,3));}
     return {stat,level:Number.isFinite(v.level)?Math.max(0,Math.min(100000,v.level)):0,damage:Number.isFinite(v.damage)?Math.max(0,Math.min(1000000,v.damage)):0};}
   function update(id,data){const p=players[id],v=profile(data);if(!p||!v||data.mapID!==undefined&&data.mapID!==p.mapID)return false;const summons=[];for(const s of Array.isArray(data.summons)?data.summons.slice(0,32):[]){const stat=profile(s.combatProfile);if(stat&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.id))summons.push({id:s.id,x:s.x,y:s.y,z:Number.isFinite(s.combatZ)?s.combatZ:0,...stat});}
-    profiles.set(id,{...v,mapID:p.mapID,z:Number.isFinite(data.z)?data.z:0,at:Date.now(),summons});return true;}
+    profiles.set(id,{...v,hallowSword:data.hallowSword===true,mapID:p.mapID,z:Number.isFinite(data.z)?data.z:0,at:Date.now(),summons});return true;}
   function near(a,b,max){return a&&b&&a.mapID===b.mapID&&[a.x,a.y,b.x,b.y].every(Number.isFinite)&&Math.hypot(a.x-b.x,a.y-b.y)<=max;}
   function hostile(kind,id){return kind==='OVERWORLD_HIT'||kind==='OVERWORLD_HIT_SUMMON'||kind==='OVERWORLD_SPELL'&&['debuff','cone'].includes(rules[id]?.type);}
   function aggro(a,b){for(const [id,other]of [[a,b],[b,a]])io.to(id).emit('pvp_aggro_update',{enemyId:other});}
@@ -909,7 +915,7 @@ const BMCombatTransport=(()=>{
     prune(now);
     if(registered.size>4096)return false;
     const key=socket.id+':'+(data.summonerIndex??'body')+':'+id;
-    const agi=source.stat[3],speed=Math.max(1,agi[0]*agi[1]+agi[2]),basic=Math.max(110,Math.min(500,350/(1+.045*(speed-4))));
+    const basic=bmBasicAttackInterval(source.stat,data.summonerIndex==null&&[9999,9998].includes(id)&&own.hallowSword);
     const resource=data.resource==='card'?'card':'skill',cooldown=resource==='card'?110:Math.max(basic,Number(spell.cooldown)||0);
     const old=casts.get(key);if(old&&now<old.until&&resource!=='card')return false;
     if(resource==='card'&&old&&now-old.at<110)return false;
@@ -923,6 +929,22 @@ const BMCombatTransport=(()=>{
     // Preserve an existing learned cooldown when a consumable card bypasses it.
     casts.set(key,resource==='card'&&old?{...cast,until:Math.max(old.until,cast.until)}:cast);
     registered.set(registrationKey,cast);return true;
+  }
+  function meleeAttempt(socket,castId,targetKey,landedKey=null){
+    if(typeof castId!=='string'||castId.length>160)return null;
+    const p=players[socket.id],cast=registered.get(socket.id+':'+castId),now=Date.now();
+    if(!p||p.isDead||!cast||cast.mapID!==p.mapID||cast.summonerIndex!==null||
+       ![9999,9998].includes(cast.spellId)||now<cast.at||now-cast.at>12000||cast.targets.has(targetKey)||
+       landedKey&&!cast.targets.get(landedKey)?.landed)return null;
+    // Cast registration already enforces the attack rate; contact offsets may vary by cut.
+    const hit={count:1,at:now};cast.targets.set(targetKey,hit);return hit;
+  }
+  function strengthRoll(socket){
+    const p=players[socket.id],own=profiles.get(socket.id),now=Date.now();
+    const s=own&&own.mapID===p?.mapID&&now-own.at<15000?own.stat[0]:p?.onlineVitals?.stat?.[0];
+    if(!s)return 0;
+    let value=Number(s[2])||0;for(let i=0;i<Math.min(10000,s[0]);i++)value+=1+Math.floor(Math.random()*Math.max(2,s[1]));
+    return Math.max(0,value);
   }
   function relay(socket,data){const a=players[socket.id],b=players[data?.targetId];if(!a||!b||a===b||typeof data?.actionType!=='string'||!data.payload||typeof data.payload!=='object'||Array.isArray(data.payload))return false;
     let bytes;try{bytes=Buffer.byteLength(JSON.stringify(data));}catch{return false;}if(bytes>131072)return false;
@@ -959,11 +981,10 @@ const BMCombatTransport=(()=>{
     if(eventKey&&receipts.has(eventKey))return false;
     const registration=castId&&registered.get(socket.id+':'+castId);
     const parent=registration&&SUNCAT_SPELLS[registration.spellId];
-    const matches=registration&&(registration.spellId===(id??9999)||registration.spellId===95&&id===9999||parent?.procs?.some(p=>p.id===id));
+    const matches=registration&&(registration.spellId===(id??9999)||registration.spellId===9999&&id===9998||registration.spellId===95&&id===9999||parent?.procs?.some(p=>p.id===id));
     if(socket.data?.combatProtocol===2&&(!matches||registration.mapID!==a.mapID||registration.summonerIndex!==(payload.summonerIndex??null)))return false;
     const old=registration||casts.get(key),same=!!registration||castId&&old?.id===castId;
-    const agi=source.stat[3],speed=Math.max(1,agi[0]*agi[1]+agi[2]);
-    const basic=Math.max(110,Math.min(500,350/(1+.045*(speed-4))));
+    const basic=bmBasicAttackInterval(source.stat,payload.summonerIndex==null&&[null,9999,9998].includes(id)&&own.hallowSword);
     // Consumable cards can legitimately bypass learned-skill cooldowns. They remain
     // client-reported until inventory authority is migrated; never call this anti-cheat.
     const cooldown=payload.resource==='card'?110:Math.max(basic,Number(spell?.cooldown)||0);
@@ -997,7 +1018,7 @@ const BMCombatTransport=(()=>{
     clearDuel(socket.id,'respawn');for(const id of Object.keys(players))io.to(id).emit('pvp_aggro_clear',{enemyId:socket.id});
     publishPresence();return {ok:true};}
   function forget(id){for(const key of registered.keys())if(key.startsWith(id+':'))registered.delete(key);clearDuel(id,'disconnect');profiles.delete(id);rates.delete(id);deaths.delete(id);for(const key of casts.keys())if(key.startsWith(id+':'))casts.delete(key);for(const key of receipts.keys())if(key.startsWith(id+':'))receipts.delete(key);}
-  return {profile,update,near,relay,request,accept,forget,clearDuel,died,respawn,beginCast};
+  return {profile,update,near,relay,request,accept,forget,clearDuel,died,respawn,beginCast,meleeAttempt,strengthRoll};
 })();
 
 /* Account secrets are separate from public player IDs and narrative memory. */
@@ -1064,6 +1085,11 @@ const SUNCAT_AI = (() => {
     }
     function scope(meta, fn) { return context.run({...context.getStore(), ...meta}, fn); }
     async function call(fn, input, config, embedding = false) {
+        if (!process.env.GEMINI_API_KEY?.trim()) {
+            const error = Error('Suncat AI is offline. Configure GEMINI_API_KEY to enable it.');
+            error.code = 'AI_PAUSED';
+            throw error;
+        }
         const meta = context.getStore() || {}, owner = meta.socketId || 'NPC_SUNCAT';
         const chars = typeof input === 'string' ? input.length : JSON.stringify(input || {}).length;
         if (chars > 800000) throw Error('AI input is too large; original sources remain queued.');
@@ -11530,6 +11556,7 @@ const BMOnline = (() => {
       maxWards: clamp(data.maxWards, 3, 1e6),
       level: numeric(data.level, 0, 10000),
       className: safe(data.className, 40),
+      hallowSword: data.hallowSword === true,
       spells: Array.isArray(data.spells)
         ? data.spells.filter(Number.isInteger).slice(0, 512)
         : [],
@@ -11574,7 +11601,6 @@ const BMOnline = (() => {
     r.lastSeen = now();
   }
   const basicStrike=id=>id==null||Number(id)===9999||Number(id)===9998;
-  function basicInterval(stats){const a=stats?.[3]||[1,4,0],agi=Math.max(1,a[0]*a[1]+(a[2]||0));return Math.max(110,Math.min(500,350/(1+.045*(agi-4))));}
   function spec(p, id) {
     if (basicStrike(id))
       return {
@@ -11705,7 +11731,7 @@ const BMOnline = (() => {
     p.onlineCasts ??= {};
     const isBasic=!minion&&basicStrike(spellId);
     const castKey = data.targetId + ":" + (isBasic?"basic":spellId) + ":" + data.actionType;
-    if (t - (p.onlineCasts[castKey] || 0) < (isBasic?basicInterval(stats):200)) return false;
+    if (t - (p.onlineCasts[castKey] || 0) < (isBasic?bmBasicAttackInterval(stats,p.onlineVitals.hallowSword):200)) return false;
     if (beneficial) {
       if (!b || !sameParty(a, b) || target.isDead) return false;
       p.onlineCasts[castKey] = t;
@@ -12159,6 +12185,63 @@ const BMOnline = (() => {
         npcs: rows,
       });
   }
+  function pushMeleeContact(room, n, actor, spellId, contact, stats, killer, t) {
+    const length = Math.hypot(contact?.dx, contact?.dy);
+    if (!Number.isFinite(length) || length < .001) return null;
+    let dx = contact.dx / length, dy = contact.dy / length;
+    const ax = n.x - actor.x, ay = n.y - actor.y, away = Math.hypot(ax, ay);
+    if (away > .001 && dx * ax + dy * ay < away * .5) { dx = ax / away; dy = ay / away; }
+    const strength = n.stat?.[0] || [1, 4, 0];
+    const resistance = Math.max(.2, 1 - (strength[0] * strength[1] + (strength[2] || 0) - 4) * .05);
+    const charged = Number.isFinite(contact.power);
+    // The compact server spell table omits knockback; retain the two client basic values.
+    const impulse = charged ? 1.25 + 2 * Math.max(0, Math.min(1, contact.power)) : (Number(spellId) === 9998 ? 1.5 : 1.3);
+    let power = impulse * resistance;
+    if (Number(spellId) === 9999 && !charged) power = Math.max(.25, power);
+    const g = grid(room.mapID);
+    const enemy = v => /^foe(?:_|$)/.test(v.alignment || 'foe');
+    const protectedBody = v => room.mapID===999&&BMServerRefuge.contains(activeCustomMap?.safeRoom,v.x,v.y) ||
+      chapterForMap(room.mapID)&&v.index===884110&&room.npcs.some(o=>[884102,884103].includes(o.index)&&!o.dead);
+    function barrier(x, y) {
+      if (g === activeCustomMap?.maze && BMServerRefuge.contains(activeCustomMap?.safeRoom, x, y)) return 'stop';
+      const tile = g?.[Math.floor(y)]?.[Math.floor(x)], cell = buildingCell(g, x, y);
+      if (tile === undefined || tile<0 || cell.passage) return 'stop';
+      const feet = Math.max(0, ...cell.slabs.filter(s => s.top <= .51).map(s => s.top));
+      if (cell.slabs.some(s => s.bottom < feet + .85 && s.top > feet + .015)) return 'wall';
+      return BM_WORLD.surfaces?.[tile] ? 'stop' : 'wall';
+    }
+    function footprint(v,x,y) {
+      const radius=Math.min(2,v.radius>0?v.radius:.25);let result='clear';
+      for(let row=Math.floor(y-radius);row<=Math.floor(y+radius);row++)for(let col=Math.floor(x-radius);col<=Math.floor(x+radius);col++){
+        const xx=Math.max(col+.000001,Math.min(col+1-.000001,x)),yy=Math.max(row+.000001,Math.min(row+1-.000001,y));
+        if((xx-x)**2+(yy-y)**2>=radius*radius-.0000001||walk(g,xx,yy))continue;
+        const blocked=barrier(xx,yy);if(blocked==='wall')return blocked;result=blocked;
+      }
+      return result;
+    }
+    const result = BMEternalRules.resolvePush(n, dx, dy, Math.min(32, Math.floor(power * 4)) * .25, {
+      force: roll(stats?.[0]), units: room.npcs, step: .25,
+      alive: v => !v.dead,
+      eligible: (a, b) => enemy(a) && enemy(b) && !b.nonBlocking && !b.isCinematic && Math.abs((a.groundZ || 0) - (b.groundZ || 0)) <= 1.05,
+      radius: v => v.radius || .25,
+      save: v => protectedBody(v)?Infinity:Math.max(0,roll(BMEternalRules.resistanceDice(v.stat,v.level||0))),
+      terrain: footprint,
+      move: (v, x, y) => { v.x=x; v.y=y; v.pathUntil=0; },
+      crash: (v, loss, event) => {
+        if (!enemy(v) || v.dead || protectedBody(v)) return;
+        v.target=killer.id; v.hitAt=t;
+        const lethal=v.wards<=0&&v.shattered>t;
+        if(!lethal){
+          v.wards=Math.max(0, v.wards-loss);
+          if (v.wards <= 0) v.shattered=t+Math.max(2000,9000-(v.stat[1][0]*v.stat[1][1]+v.stat[1][2]-4)*200);
+        }
+        for(const id of party(killer)?.members||[]){const member=byId(id);if(player(member)?.mapID===room.mapID)
+          tell(member,'expedition_impact',{room:room.key,mapID:room.mapID,index:v.index,spawn:v.spawn,x:v.x,y:v.y,dx:event.dx,dy:event.dy,lethal,player:killer.socketId});}
+        if(lethal)killMonster(room,v,killer);
+      },
+    });
+    return { dx, dy, distance: result.distance, impacts: result.collisions.map(e => ({index:e.unit.index,spawn:e.unit.spawn,lethal:!!e.unit.dead})) };
+  }
   function monsterHit(socket, data) {
     const r = requireReady(socket),
       p = players[socket.id],
@@ -12224,9 +12307,11 @@ const BMOnline = (() => {
       n.index +
       ":" +
       (isBasic?"basic":data.spellId ?? "melee");
-    if (
+    if (isBasic && data.melee?.castId !== undefined) {
+      if (!BMCombatTransport.meleeAttempt(socket, data.melee.castId, 'expedition:' + room.key + ':' + n.index + ':' + n.spawn)) return;
+    } else if (
       t - (p.mobHits[stamp] || 0) <
-      (isBasic?basicInterval(stats):Math.max(200, Math.min(3000, s.cooldown || 500)))
+      (isBasic?bmBasicAttackInterval(stats,p.onlineVitals.hallowSword):Math.max(200, Math.min(3000, s.cooldown || 500)))
     )
       return;
     p.mobHits[stamp] = t;
@@ -12236,7 +12321,7 @@ const BMOnline = (() => {
     n.hitAt = t;
     if (n.wards <= 0 && n.shattered > t) {
       killMonster(room, n, r);
-      return;
+      return { landed: true, lethal: true, room: room.key, mapID: room.mapID, index: n.index, spawn: n.spawn };
     }
     const damage =
       Math.max(
@@ -12260,11 +12345,13 @@ const BMOnline = (() => {
         );
     if (s.bind)
       n.boundUntil = t + Math.min(12000, ((s.duration || 90) / 30) * 1000);
+    const melee = damage > 0 && isBasic && data.melee ? pushMeleeContact(room, n, actor, data.spellId, data.melee, stats, r, t) : null;
     room.revision++;
     for (const id of party(r).members) {
       const m = byId(id);
       if (player(m)?.mapID === room.mapID) sendRoom(m, room);
     }
+    return { landed: damage > 0, lethal: !!n.dead, room: room.key, mapID: room.mapID, index: n.index, spawn: n.spawn, melee };
   }
   function killMonster(room, n, killer) {
     if (n.dead) return;
@@ -17229,9 +17316,117 @@ const BMEternalRules = (() => {
   if(n.scoutStage===0&&sign*(n.x-80.5)<-4)return [n.x+sign*3,80.5];
   return goal;
  }
- function shove(w,n,e){
+ function resistanceDice(stats,level=0){
+  function dice(index){
+   let [count,sides,mod]=stats?.[index]||[1,4,0];mod=(Number(mod)||0)+(Number(level)||0);
+   const tiers=[4,6,8,10,12,20];
+   while(mod>=4){const i=tiers.indexOf(sides);if(i===tiers.length-1){count++;sides=4;}else if(i>=0)sides=tiers[i+1];else{const next=tiers.find(v=>v>sides);if(next===undefined)break;sides=next;}mod-=4;}
+   while(mod<=-4){const i=tiers.indexOf(sides);if(i>0)sides=tiers[i-1];else if(i===0&&count>1){count--;sides=20;}else break;mod+=4;}
+   return [count,sides,mod];
+  }
+  const strength=dice(0),agility=dice(3),average=s=>s[0]*(s[1]+1)/2+s[2];
+  return average(agility)>average(strength)?agility:strength;
+ }
+ // Trusted callers supply collision rules; the network packet never supplies damage.
+ function resolvePush(first,dx,dy,distance,c){
+  const length=Math.hypot(dx,dy),result={distance:0,moved:[],collisions:[],fallen:[]};
+  if(!c||!Number.isFinite(length)||length<=.000001||!Number.isFinite(distance)||distance<=0)return result;
+  dx/=length;dy/=length;
+  const units=Array.isArray(c.units)?c.units:[],visited=new Set([first]),crashed=new Set(),pairs=new Map(),moved=new Map();
+  const position=c.position||((n)=>n),alive=c.alive||((n)=>!n.dead&&n.hp!==0),active=c.active||(()=>true);
+  const radius=n=>{const r=Number(c.radius?c.radius(n):n.radius);return Number.isFinite(r)&&r>0?Math.min(2,r):.25;};
+  const step=Math.max(.01,Math.min(.25,Number(c.step)||.1));
+  function place(n,x,y){
+   const p=position(n),travel=Math.hypot(x-p.x,y-p.y);
+   if(travel<=.0000001)return;
+   c.move(n,x,y);moved.set(n,(moved.get(n)||0)+travel);
+  }
+  function crash(n,remaining,kind,other=null){
+   if(remaining<=.02||crashed.has(n)||!alive(n))return;
+   crashed.add(n);const loss=Math.min(3,3*remaining);
+   const event={unit:n,kind,remaining,loss,other,dx,dy};result.collisions.push(event);c.crash?.(n,loss,event);
+  }
+  function seen(a,b){
+   if(pairs.get(a)?.has(b)||pairs.get(b)?.has(a))return true;
+   if(!pairs.has(a))pairs.set(a,new Set());pairs.get(a).add(b);return false;
+  }
+  function contacts(n,travel){
+   const p=position(n),out=[];let firstAt=Infinity;
+   for(const v of units){
+    if(v===n||!alive(v)||c.eligible&&!c.eligible(n,v))continue;
+    const q=position(v),vx=q.x-p.x,vy=q.y-p.y,ahead=vx*dx+vy*dy,r=radius(n)+radius(v);
+    const square=vx*vx+vy*vy,side=square-ahead*ahead;
+    // Already-overlapping bodies must still be able to separate or slide away.
+    if(ahead<=.000001||side>=r*r-.0000001)continue;
+    const at=Math.max(0,ahead-Math.sqrt(Math.max(0,r*r-side)));
+    if(at>travel+.000001)continue;
+    if(at<firstAt-.000001){firstAt=at;out.length=0;}
+    if(Math.abs(at-firstAt)<=.000001)out.push(v);
+   }
+   return {at:firstAt,units:out};
+  }
+  function advance(n,budget,force,depth){
+   if(!alive(n)||!active()||budget<=.000001)return;
+   let remaining=budget;
+   while(remaining>.000001&&alive(n)&&active()){
+    const p=position(n),chunk=Math.min(step,remaining),contact=contacts(n,chunk),travel=Math.min(chunk,contact.at);
+    const x=p.x+dx*travel,y=p.y+dy*travel;
+    const terrain=travel>.000001?c.terrain(n,x,y,dx,dy):'clear';
+    if(terrain==='pit'){
+     place(n,x,y);const event={unit:n,kind:'fall',remaining,dx,dy};result.fallen.push(event);c.fall?.(n,event);break;
+    }
+    if(terrain!=='clear'){
+     if(terrain==='wall'){
+      let low=0,high=travel;
+      for(let i=0;i<16;i++){const mid=(low+high)/2;if(c.terrain(n,p.x+dx*mid,p.y+dy*mid,dx,dy)==='clear')low=mid;else high=mid;}
+      place(n,p.x+dx*low,p.y+dy*low);remaining=Math.max(0,remaining-low);crash(n,remaining,'wall');
+     }
+     break;
+    }
+    place(n,x,y);remaining=Math.max(0,remaining-travel);
+    if(contact.units.length){
+     const share=remaining/contact.units.length,incoming=force*(remaining/budget)/contact.units.length;
+     crash(n,remaining,'body',contact.units[0]);
+     if(remaining<=.02)break;
+     for(const v of contact.units){
+      if(seen(n,v)||visited.has(v)||depth>=2||visited.size>=8||!alive(v)||!active())continue;
+      const save=Number(c.save?.(v,n));
+      if(!Number.isFinite(save)||incoming<=save)continue;
+      visited.add(v);advance(v,share*.5,incoming*.5,depth+1);
+     }
+     break;
+    }
+   }
+  }
+  advance(first,distance,Math.max(0,Number(c.force)||0),0);
+  result.distance=moved.get(first)||0;result.moved=[...moved].map(([unit,distance])=>({unit,distance}));
+  return result;
+ }
+ function shove(w,n,e,impact){
   const dx=e.x-n.x,dy=e.y-n.y,dist=Math.hypot(dx,dy);
   if(!Number.isFinite(dist)||dist<=0||dist>8)return false;
+  if(impact){
+   function barrier(a,x,y){
+    if(pit(x,y))return 'pit';let blocked=false;
+    for(let row=Math.floor(y-.25);row<=Math.floor(y+.25);row++)for(let col=Math.floor(x-.25);col<=Math.floor(x+.25);col++){
+     const xx=Math.max(col,Math.min(col+1,x)),yy=Math.max(row,Math.min(row+1,y));
+     if((xx-x)**2+(yy-y)**2>=.25*.25-.0000001)continue;
+     const value=terrain.maze[row]?.[col];
+     if(value===undefined)blocked=true;
+     else if(value!==0&&![97,101].includes(value))return 'wall';
+    }
+    return blocked?'stop':clear(a.x,a.y,x,y)?'clear':'stop';
+   }
+   const context={...impact,units:w.troops,step:.1,radius:()=>.25,
+    alive:v=>v.hp>0,active:()=>w.winner===null,
+    eligible:(a,b)=>a.s===b.s&&b.s===1&&Math.abs(height(a.x,a.y)-height(b.x,b.y))<=1.05,
+    terrain:barrier,
+    move:(a,x,y)=>{a.x=x;a.y=y;},
+    crash:(a,loss,event)=>{if(hit(w,a,loss))impact.crash?.(a,loss,event);},
+    fall:(a,event)=>{if(hit(w,a,a.hp))impact.fall?.(a,event);}};
+   const result=resolvePush(n,dx,dy,dist,context);impact.result=result;
+   return result.moved.length>0||result.collisions.length>0||result.fallen.length>0;
+  }
   const x=n.x,y=n.y,steps=Math.ceil(dist/.1);let advanced=false;
   for(let i=1;i<=steps;i++){
    const xx=x+dx*i/steps,yy=y+dy*i/steps;
@@ -17274,9 +17469,9 @@ const BMEternalRules = (() => {
   if(w.winner!==null||!n||n.hp<=0||!Number.isFinite(amount)||amount<=0)return false;
   n.hp=Math.max(0,n.hp-amount);if(n.hp===0){w.dead[n.s]++;if(n.role==='leader'){w.winner=1-n.s;w.reset=30;}}return true;
  }
- function effect(w,n,e){
+ function effect(w,n,e,impact){
   if(!n||n.hp<=0||w.winner!==null)return false;
-  if(e.kind==='push')return shove(w,n,e);
+  if(e.kind==='push')return shove(w,n,e,impact);
   if(e.kind==='bind'&&Number.isFinite(e.seconds)){n.held=Math.max(n.held||0,w.clock+Math.min(8,Math.max(0,e.seconds)));return true;}
   return false;
  }
@@ -17343,12 +17538,24 @@ const BMEternalRules = (() => {
   }
  }
  function summary(w){return [0,1].map(s=>{const a=w.troops.filter(n=>n.s===s&&n.hp>0);return {alive:a.length,fighting:a.filter(n=>n.fight).length,losses:w.dead[s],cap:w.cap[s]};});}
- return {mapID,size,spawn,step,terrain,walk,clear,height,pit,tower,upgrade,make,hit,effect,order,tick,summary};
+ return {mapID,size,spawn,step,terrain,walk,clear,height,pit,tower,upgrade,make,hit,effect,order,tick,summary,resistanceDice,resolvePush};
 })();
 
 function installEternalBattle(io){
  const R=BMEternalRules, members=new Map(),room='eternal-143';
  let war=null,timer=null,idleSince=0,ticks=0;
+ const pushKey=(seed,id,cast)=>seed+':'+id+':'+(cast===undefined?'legacy':'cast:'+cast);
+ function collisionContext(sock,force){
+  const credited=new Set();
+  const credit=(n,fall=false)=>{if(n.hp>0||credited.has(n.id))return;credited.add(n.id);sock.emit('eternal:credit',{seed:war.seed,id:n.id,...(fall?{fall:true}:{})});};
+  return {force,
+   save(n){const stats=BM_WORLD.actors?.[Math.floor(n.type)]?.stat,dice=R.resistanceDice(stats,n.role==='leader'?8:2);let value=dice[2];for(let i=0;i<dice[0];i++)value+=1+Math.floor(Math.random()*dice[1]);return Math.max(0,value);},
+   crash(n,_loss,e){
+    io.to(room).emit('eternal:impact',{seed:war.seed,id:n.id,x:n.x,y:n.y,dx:e.dx,dy:e.dy,lethal:n.hp<=0,player:sock.id});credit(n);
+   },
+   fall(n){io.to(room).emit('eternal:fall',{seed:war.seed,id:n.id,x:n.x,y:n.y});credit(n,true);}
+  };
+ }
  function publish(){io.to(room).emit('eternal:open',war);}
  function begin(player){
   const seed=require('crypto').randomBytes(4).readUInt32LE();
@@ -17382,7 +17589,7 @@ function installEternalBattle(io){
    if(typeof ack!=='function'||!players[sock.id])return;
    if(_data?.fieldVersion!==143){ack({war:null});return;}
    if(!war||(!members.size&&Date.now()-idleSince>600000))begin(players[sock.id]);
-   if(!members.has(sock.id))members.set(sock.id,{id:sock.id,s:0,visitor:true,hp:1,...R.spawn,active:false,seen:0,lastOrder:0,hits:new Map(),pushes:new Map()});
+   if(!members.has(sock.id))members.set(sock.id,{id:sock.id,s:0,visitor:true,hp:1,...R.spawn,active:false,seen:0,lastOrder:0,hits:new Map(),pushes:new Map(),impacts:new Map()});
    players[sock.id].fieldInstance147='war-'+war.seed;
    sock.join(room);if(!timer){timer=setInterval(advance,R.step*1000);timer.unref?.();}ack({war,meleeVersion:144,contactVersion:147});
   });
@@ -17393,8 +17600,15 @@ function installEternalBattle(io){
   sock.on('eternal:hit',(p,ack)=>{const reply=value=>{if(typeof ack==='function')ack(value);};const m=members.get(sock.id);if(!m?.active||p?.seed!==war.seed||Date.now()-m.seen>4500)return reply({hit:false});
    const n=war.troops.find(n=>n.id===p.id&&n.s===1&&n.hp>0);
    if(!n||Math.abs(m.z-R.height(n.x,n.y))>(p.ranged?3:1.05)||Math.hypot(m.x-n.x,m.y-n.y)>(p.ranged?28:7)||!R.clear(m.x,m.y,n.x,n.y)||!Number.isFinite(p.loss))return reply({hit:false});
-   const now=Date.now();if(now-(m.hits.get(n.id)||0)<85)return reply({hit:false});
+   const now=Date.now(),castHit=p.castId!==undefined&&!p.ranged?BMCombatTransport.meleeAttempt(sock,p.castId,'eternal:hit:'+war.seed+':'+n.id):null;
+   if(p.castId!==undefined?!castHit:now-(m.hits.get(n.id)||0)<85)return reply({hit:false});
    if(m.hits.size>512)m.hits.clear();m.hits.set(n.id,now);if(!R.hit(war,n,Math.min(32,p.loss)))return reply({hit:false});
+   if(castHit)castHit.landed=true;
+   if(!p.ranged&&n.hp>0){
+    m.impacts??=new Map();for(const [key,value]of m.impacts)if(now-value.at>1500)m.impacts.delete(key);
+    if(m.impacts.size>=512)m.impacts.delete(m.impacts.keys().next().value);
+    m.impacts.set(pushKey(war.seed,n.id,p.castId),{unit:n,at:now,force:BMCombatTransport.strengthRoll(sock)});
+   }
    reply({hit:true,id:n.id,lethal:n.hp===0});
    if(n.hp===0)sock.emit('eternal:credit',{seed:war.seed,id:n.id});
    else if(!p.ranged){const dx=n.x-m.x,dy=n.y-m.y,len=Math.hypot(dx,dy)||1;
@@ -17402,8 +17616,15 @@ function installEternalBattle(io){
   });
   sock.on('eternal:effect',p=>{const m=members.get(sock.id);if(!m?.active||p?.seed!==war.seed||Date.now()-m.seen>4500)return;
    const n=war.troops.find(n=>n.id===p.id&&n.s===1);if(!n||n.hp<=0||Math.abs(m.z-R.height(n.x,n.y))>1.05||Math.hypot(m.x-n.x,m.y-n.y)>(p.kind==='push'?8:28)||!R.clear(m.x,m.y,n.x,n.y))return;
-   if(p.kind==='push'){const now=Date.now();if(now-(m.pushes.get(n.id)||0)<85)return;
-    if(m.pushes.size>512)m.pushes.clear();m.pushes.set(n.id,now);}
+   let impact=null;
+   if(p.kind==='push'){const now=Date.now();
+    if(p.castId!==undefined){if(!BMCombatTransport.meleeAttempt(sock,p.castId,'eternal:push:'+war.seed+':'+n.id,'eternal:hit:'+war.seed+':'+n.id))return;}
+    else if(now-(m.pushes.get(n.id)||0)<85)return;
+    if(m.pushes.size>512)m.pushes.clear();m.pushes.set(n.id,now);
+    const key=pushKey(war.seed,n.id,p.castId),receipt=m.impacts?.get(key);m.impacts?.delete(key);
+    if(receipt?.unit===n&&now-receipt.at<=1500)impact=collisionContext(sock,receipt.force);
+   }
+   if(impact){R.effect(war,n,p,impact);return;}
    if(R.effect(war,n,p)&&n.hp<=0){
     io.to(room).emit('eternal:fall',{seed:war.seed,id:n.id,x:n.x,y:n.y});
     sock.emit('eternal:credit',{seed:war.seed,id:n.id,fall:true});
