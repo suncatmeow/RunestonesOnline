@@ -27,13 +27,13 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "af7c64e14b629abb1a174582dc2167183539e5a2f738e5e1dad1cc41d99d7262",
+  "clientSha256": "775c6ecb1ef44e487d569d50edb7d862066506cbbc14239d05e920a85425f911",
   "serverSha256": "3ea5eec8c4fbb99b1af4d5df621f16bb8e9bb44d609e86ee5af7481af11fcd5d",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
-    "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
+    "implemented": "Living Hallows passes 1\u20138, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
     "next": "Eastern atlas layout and connected routes, then early Indian-subcontinent and Chinese settlement chapters, followed by cultivation. Cherry after dark/Vampire progression deferred by user. Gold unavailable. Islands/fisherman skipped; minigame leagues await discussion.",
-    "chronology": "Same-founder game adaptation; Nuada is a separate Tuatha leader, not Iobáth renamed."
+    "chronology": "Same-founder game adaptation; Nuada is a separate Tuatha leader, not Iob\u00e1th renamed."
   },
   "loreSources": [
     {
@@ -42,7 +42,7 @@
     },
     {
       "url": "https://celt.ucc.ie/published/T300011.html",
-      "use": "Falias–stone, Gorias–spear, Findias–Sword of Nuada, Murias–cauldron. Quest tasks and three field outcomes are game adaptations."
+      "use": "Falias\u2013stone, Gorias\u2013spear, Findias\u2013Sword of Nuada, Murias\u2013cauldron. Quest tasks and three field outcomes are game adaptations."
     },
     "https://www.english-heritage.org.uk/siteassets/home/visit/places-to-visit/tintagel-castle/history-and-legend/tintagel-castle-phased-plan-2020.pdf",
     "https://historicengland.org.uk/research/results/reports/6616/TintagelCastleandIslandCornwallArchaeologicalSurveyEnhancement",
@@ -135,7 +135,7 @@
     "totalAtlasCharts": 448,
     "projection": "Equal Earth (spherical equal-area)",
     "source": "Natural Earth 1:10m coastlines via the QGIS world map dataset",
-    "interpretation": "A continuous geographic atlas from 90° north to 90° south, represented by separately traversable regions. Local distances and relief are compressed for play."
+    "interpretation": "A continuous geographic atlas from 90\u00b0 north to 90\u00b0 south, represented by separately traversable regions. Local distances and relief are compressed for play."
   },
   "naming": {
     "maps": {
@@ -276,14 +276,14 @@
         "nameOrigin": "Ancient Sanskrit word for sea or ocean, adopted as a game label, not a recovered prehistoric proper name."
       },
       "100": {
-        "name": "Ériu · Northern Coast",
+        "name": "\u00c9riu \u00b7 Northern Coast",
         "aliases": [
           "Ireland"
         ],
         "nameOrigin": "Traditional Irish name used for an adapted fantasy region."
       },
       "102": {
-        "name": "Ériu · Southern Coast",
+        "name": "\u00c9riu \u00b7 Southern Coast",
         "aliases": [
           "Ireland"
         ],
@@ -302,14 +302,14 @@
       "Youxiong",
       "Huaxu"
     ],
-    "notes": "Historical, archaeological and mythical labels are game adaptations, not a claim that all cultures coexisted or used these names in 4500–2500 BCE.",
+    "notes": "Historical, archaeological and mythical labels are game adaptations, not a claim that all cultures coexisted or used these names in 4500\u20132500 BCE.",
     "mononofu169": {
       "card": "Mononofu",
       "searchAlso": [
         "Mononopu",
         "Samurai"
       ],
-      "note": "Mononofu is an old Japanese word for a warrior. The earlier form mononopu appears in the Man’yōshū, where it also refers to people serving the court.",
+      "note": "Mononofu is an old Japanese word for a warrior. The earlier form mononopu appears in the Man\u2019y\u014dsh\u016b, where it also refers to people serving the court.",
       "sources": [
         "https://oncoj.ninjal.ac.jp/texts_Japanese.html",
         "https://jmapps.ne.jp/kokugakuin/det.html?data_id=32360",
@@ -319,7 +319,7 @@
   },
   "questTracking": {
     "storage": "character memory.questLog97",
-    "open": "Player → Quests",
+    "open": "Player \u2192 Quests",
     "categories": [
       "major",
       "mini"
@@ -334,11 +334,11 @@
     "tracking": "One outlined focus; yellow stars remain for active authored objectives",
     "knownMainChapters": "Encountered chapters persist in the log; unseen quests are not pre-completed or auto-accepted",
     "classRumors": "Personal favors and rumors use memory.classRumors150. Tracking an earned rumor shows the teacher until discovery. The apprenticeship has its own entry and acceptance.",
-    "minimap": "Local markers show an available quest (?), a turn-in (!), or an active objective (★). Distant maps do not project markers onto this minimap.",
+    "minimap": "Local markers show an available quest (?), a turn-in (!), or an active objective (\u2605). Distant maps do not project markers onto this minimap.",
     "world": "Nearby quest actors and interactable objects receive a gold silhouette. It brightens when faced and clears after completion."
   },
   "performance": {
-    "nativeCherryPoseCache": "At most two sets, 8 directions × 4 frames × 160 × 160 RGBA: about 6.6 MB; reused across performances",
+    "nativeCherryPoseCache": "At most two sets, 8 directions \u00d7 4 frames \u00d7 160 \u00d7 160 RGBA: about 6.6 MB; reused across performances",
     "coastalFloorDrawing": "New ground surfaces coalesced into row spans at initialization; coast clipping prepared once",
     "spotlight": "One depth-clipped cone and pool per rendered stage, no growing particle lists",
     "audience": "WeakMap of small per-actor saved state; native sprite caches reused; no new particles, actors or animation textures.",
@@ -349,13 +349,13 @@
       "measuredMobilePerformance": false
     },
     "kraken105": {
-      "terrain": "One 100×100 chart; 348 island/landing dry tiles replacing the 57-tile old campsite; 11 low ruin wall slabs. Map borders unchanged.",
-      "animation": "Analytic clock-based ship position, five stationary crew animation states, four cached models × 8 directional frames × 128-pixel stamps. No path search each frame.",
+      "terrain": "One 100\u00d7100 chart; 348 island/landing dry tiles replacing the 57-tile old campsite; 11 low ruin wall slabs. Map borders unchanged.",
+      "animation": "Analytic clock-based ship position, five stationary crew animation states, four cached models \u00d7 8 directional frames \u00d7 128-pixel stamps. No path search each frame.",
       "network": "One bounded numeric clock field on the existing presence heartbeat; no new periodic message type.",
       "measuredMobilePerformance": false
     },
     "tintagel108": {
-      "terrain": "Precomputed 100×100 geometry; 2,416 total Tintagel slabs, with 1,073 newly authored cells; no more than four non-overlapping new layers per cell.",
+      "terrain": "Precomputed 100\u00d7100 geometry; 2,416 total Tintagel slabs, with 1,073 newly authored cells; no more than four non-overlapping new layers per cell.",
       "paths": "556 authored path cells. Floor clipping occurs on load/decoration rebuild and keeps the existing 32-tile draw culling.",
       "newNetworkMessages": 0,
       "measuredMobilePerformance": false
@@ -367,7 +367,7 @@
   },
   "historicalLiveInspection": {
     "checkedDateUtc": "2026-11-14",
-    "workspace": "Suncat’s workspace",
+    "workspace": "Suncat\u2019s workspace",
     "service": "BattleMage",
     "dashboardUrl": "https://dashboard.render.com/web/srv-d5l2cg1r0fns738tk8t0",
     "serviceUrl": "https://battlemage.onrender.com",
@@ -393,8 +393,10 @@
     "View the reworked Rogue and Tentacle illustrations and their earlier artwork.",
     "Arthur and the Suncat familiar have refined native models.",
     "Online Taliesin and Twilight begin with instrumental accompaniment while requesting fresh complete lyrics; bundled default verses are reserved for offline playback.",
-    "Twilight composes a complete 24-line song from an existing Ancient Story protagonist’s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
-    "Requested Cherry performances finish their complete generated song instead of stopping at the former three-minute timer."
+    "Twilight composes a complete 24-line song from an existing Ancient Story protagonist\u2019s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
+    "Requested Cherry performances finish their complete generated song instead of stopping at the former three-minute timer.",
+    "Twilight reuses its existing eight-bar instrumental ending after lyric lines 8 and 16, retaining the ending after line 24 and extending the full song to 128 bars.",
+    "First-person touch look turns the visible body and its eye offset with the final camera heading during 3D exploration."
   ],
   "previousRelease": {
     "version": 201,
@@ -410,7 +412,7 @@
       "The revised Knight, founding and tavern chapters render through their final lines",
       "The Lore shelf reaches the same book and retains both campaign histories",
       "An ordinary volume still has its normal page controls",
-      "Four revised chapters follow the approved chronology; Priest’s childhood, adult practice and first meeting with Solgata agree",
+      "Four revised chapters follow the approved chronology; Priest\u2019s childhood, adult practice and first meeting with Solgata agree",
       "Lore manual opens offline, displays all ten entries, and closes without quest or inventory changes",
       "Client-owned garden exposes a real plant, harvests it once and replays its receipt"
     ],
@@ -422,7 +424,7 @@
       "The revised Knight, founding and tavern chapters render through their final lines",
       "The Lore shelf reaches the same book and retains both campaign histories",
       "An ordinary volume still has its normal page controls",
-      "Four revised chapters follow the approved chronology; Priest’s childhood, adult practice and first meeting with Solgata agree",
+      "Four revised chapters follow the approved chronology; Priest\u2019s childhood, adult practice and first meeting with Solgata agree",
       "Lore manual opens offline, displays all ten entries, and closes without quest or inventory changes",
       "Client-owned garden exposes a real plant, harvests it once and replays its receipt"
     ],
@@ -469,8 +471,8 @@
     ],
     "forestAndGuild159": [
       "Started standalone client with new and saved characters and an in-process network transport.",
-      "Exercised the dance from the guild desk through an incorrect move, cancel, retry and completion; entered Cherry’s guest quest directly.",
-      "Completed the Orcynia battle, escort and report; tested the carter’s vigil and the captain’s watch.",
+      "Exercised the dance from the guild desk through an incorrect move, cancel, retry and completion; entered Cherry\u2019s guest quest directly.",
+      "Completed the Orcynia battle, escort and report; tested the carter\u2019s vigil and the captain\u2019s watch.",
       "Exercised spend, undo, retroactive bonuses, stacking multiple sources, reset, and reinvestment.",
       "Sampled 80 forest populations, checked spacing and rare spawns, night-watch guarantees and seven regional wildlife tables.",
       "Started the packaged server locally and verified the version endpoint."
@@ -490,7 +492,7 @@
     "havenLanding162": [
       "Tested the Fisher favor through the guild, by direct discovery, on repeat visits, and with in-progress and completed leads. The objective advances to the old shore priest.",
       "Checked water across both hull footprints, dry boarding, a locked passage, and round trips to Tingis with both the story and guild-rank unlocks.",
-      "Verified the captain’s watch and the separate western ferry round trip, eight mooring sprite directions, and the updated server actor catalog and saved Haven records."
+      "Verified the captain\u2019s watch and the separate western ferry round trip, eight mooring sprite directions, and the updated server actor catalog and saved Haven records."
     ],
     "originalClasses163": [
       "Exercised the seven teacher menus, field-actor stages and teacher turn-ins on fresh and saved clients. The full Warrior battle/escort/report and Haven referral regressions passed.",
@@ -499,12 +501,12 @@
     ],
     "v164": {
       "classAccess": "All seven original classes were checked through their field teachers and turn-ins. Battle Mage still requires the High Priestess.",
-      "guildAndHaven": "The seven guild menus, the absence of the old local class contacts and the chart mender’s actual position passed interaction checks.",
+      "guildAndHaven": "The seven guild menus, the absence of the old local class contacts and the chart mender\u2019s actual position passed interaction checks.",
       "cherry": "Verified first performance, second conversation, departure on the following visit and directions into the existing family rescue.",
       "dialogue": "Checked the awning description and sentence paging across four narrow dialogue boxes and in portrait Chromium.",
       "questMarkers": "Checked the local active silhouette, its facing response and disappearance at distance or after interaction. Cross-map stars were absent.",
       "studio": "Six dice animate across a menu refresh and a simulated browser visibility change.",
-      "loading": "Cold offline launch exercised in Chromium using a 412 × 875 viewport, with real portrait counts and the existing joke captions.",
+      "loading": "Cold offline launch exercised in Chromium using a 412 \u00d7 875 viewport, with real portrait counts and the existing joke captions.",
       "server": "The matching server answered /version with client 164 and server 1.10.96."
     },
     "v165": {
@@ -583,7 +585,7 @@
         },
         {
           "name": "Zombie",
-          "map": "Armorica · The ruined keep",
+          "map": "Armorica \u00b7 The ruined keep",
           "facings": 8,
           "attackPoses": 3,
           "seeds": 35,
@@ -606,11 +608,11 @@
     },
     "v173": {
       "retiredSprite": "Checked all six authored users, restored and custom actors and server ledger migration. The old sprite recipe is absent. Compared the 48 surviving regional sprite renders. Verified the native Priest mesh.",
-      "cardTable": "Rendered actual card faces with a native canvas. The 360 × 740 CSS viewport rendered at 1080 × 2220 for a 3× display and reverted to 360 × 740 for the mobile exploration profile. Tested both sides, numeric modes 4 to 8, Adventure battle, rotation, device pixel ratios and the 4-megapixel budget. Checked title and dice drawing.",
+      "cardTable": "Rendered actual card faces with a native canvas. The 360 \u00d7 740 CSS viewport rendered at 1080 \u00d7 2220 for a 3\u00d7 display and reverted to 360 \u00d7 740 for the mobile exploration profile. Tested both sides, numeric modes 4 to 8, Adventure battle, rotation, device pixel ratios and the 4-megapixel budget. Checked title and dice drawing.",
       "scope": "Renderer and save-data tests. Physical Android and live multiplayer not tested."
     },
     "v174": {
-      "galleryAndTarot": "Chromium at 360×640 and 640×300. Checked the reader fits the screen, pagination, filtered variant order, back to the original list position, rapid Previous/Next, all four positions in the four-card spread, the spread guide and offline interpretation.",
+      "galleryAndTarot": "Chromium at 360\u00d7640 and 640\u00d7300. Checked the reader fits the screen, pagination, filtered variant order, back to the original list position, rapid Previous/Next, all four positions in the four-card spread, the spread guide and offline interpretation.",
       "menu": "Rendered all seven emblems in portrait and landscape. Tested pause, settings, resume, keep playing and confirmed exit in standalone CPU, local and Tactics matches.",
       "cardBattles": "Checked all split/full and alternate deck combinations. Validated 78 unique tarot slots per constructed deck with 109 eligible alternates. Tested the Emperor tutorial and the Adventure NPC battle entry point, including Lycan Ace on the field, attack selection, Ice Dagger stat effects and saved card formats.",
       "interactions": "Checked forward-facing line of sight for Talk and Break, valid target locks, nearby loot and forage, disappearing bodies blocking grounded players and enemies and jumping clear. Tested reported Tintagel guard and shore priest locations, wall repair after load, and Priest class recognition through the correct NPC.",
@@ -621,11 +623,11 @@
       "scope": "Browser tests used Chromium with emulated mobile viewports. Physical Android, a live Suncat interpretation and public multiplayer were not tested."
     },
     "v175": {
-      "menus": "Rendered five main emblems and both submenu sets in Chromium at 360×640 and 640×360. Checked Card Battles, Tactics, pause/leave, Settings and return routes. The Gallery emblem uses the Tarot shield mesh.",
+      "menus": "Rendered five main emblems and both submenu sets in Chromium at 360\u00d7640 and 640\u00d7360. Checked Card Battles, Tactics, pause/leave, Settings and return routes. The Gallery emblem uses the Tarot shield mesh.",
       "cards": "Checked exact restoration of list scroll on an unchanged card, anchoring after Next and Previous, retained filter/tab/focus for a Walking Elder variant and phone rotation.",
-      "stories": "Opened the existing Before the Oak, The Fool’s Journey and Guild history collections. Checked chapter picker, Next/Previous and last chapter bounds in all three, the optional guild spoiler guide, and the route back to Gallery.",
+      "stories": "Opened the existing Before the Oak, The Fool\u2019s Journey and Guild history collections. Checked chapter picker, Next/Previous and last chapter bounds in all three, the optional guild spoiler guide, and the route back to Gallery.",
       "soundtrack": "Checked Chromium Web Audio with Taliesin, Twilight of the Gods and Shuffle. The same active song player and clock persisted across Gallery pages, including an open chapter and card detail. Pause survived returning to Music. Leaving Gallery restored the main menu score and Tarot selected its own scene.",
-      "tarot": "All four backdrop canvases matched the original rune drawing at 360×640 and 640×300. Checked their proportions, card visibility, card taps, returning to the same deal, spread help and offline interpretation controls.",
+      "tarot": "All four backdrop canvases matched the original rune drawing at 360\u00d7640 and 640\u00d7300. Checked their proportions, card visibility, card taps, returning to the same deal, spread help and offline interpretation controls.",
       "scope": "Chromium with mobile viewports; the release was not played on a physical Android device."
     },
     "atlas192": {
@@ -658,6 +660,26 @@
       "syntax": "Server and inline client scripts parse successfully.",
       "scope": "Mocked request/response and audio-scheduling checks; no live LLM generation, listening session or physical-device playtest in this pass.",
       "preservation": "All client source edits are confined to TaliesinModule, TwilightModule, ClassicMusicPlayer lyric transport, and Cherry requested-song completion. Ancient Story source arcs are unchanged."
+    },
+    "musicBridgeRevision22": {
+      "bridgeChecks": 5,
+      "existingClientChecks": 9,
+      "musicalComparison": "All 2048 expanded-score ticks match their corresponding original-score instrument and lyric events, with times shifted only for the inserted passages.",
+      "lyricOrder": "All 24 lines sung exactly once in order; no vocals in the three instrumental passages.",
+      "completion": "Final completion at 128 bars; inserted bridges do not end the song. Twilight shuffle respects the longer duration.",
+      "preservation": "Code differences confined to Twilight playTick and its playbackDuration branch. Server, package.json and package-lock.json are byte-identical to revision 21.",
+      "scope": "Simulated scheduling and request checks; no live model requests or audible playback in this pass."
+    },
+    "cameraBodyRevision23": {
+      "focusedChecks": 8,
+      "method": "Actual extracted camera render call sites and complete BMBodyView implementation with controlled equipment, terrain and canvas fixtures.",
+      "baselineRegression": "Revision 22 fails the body-follow check at a 180-degree touch turn: body-draw relative yaw is pi instead of zero. Revision 23 passes.",
+      "rotation": "Body alignment and rotated eye offset verified at +/-90, +/-180 and +/-360 degrees, while idle and across angle wrapping.",
+      "controls": "D-pad/keyboard peeking, third-person, 2D and non-exploration render inputs match revision 22. Moving, pitch, lock and strike inputs retain the intended body alignment.",
+      "collision": "Existing terrain and layered-geometry collision checks constrain the rotated eye offset and preserve eye-height bounds.",
+      "syntax": "All 14 inline and deferred JavaScript blocks parse successfully.",
+      "preservation": "Entire HTML is byte-identical to revision 22 outside the single localized body-facing replacement. Server, package.json and package-lock.json are byte-identical to revision 22.",
+      "limits": "Component verification only; full browser and physical-touchscreen gameplay were not run. The local Chromium launcher has no installed browser executable."
     }
   },
   "limitations": [
@@ -665,7 +687,7 @@
     "Suncat harvests a plant with a herbalism check. Pocket digging is played by the human. Fishing, mining, smithing and the three tavern games provide instructions only for Suncat."
   ],
   "questInventory": {
-    "open": "Player → Items → Quest Items",
+    "open": "Player \u2192 Items \u2192 Quest Items",
     "source": "Existing quest stacks and current saved carrying/delivery flags; no duplicate material stacks",
     "sprites": "Code-native pixel silhouettes for rope, chest, roll, parcel, letter, orders, ledger, food, draught, bandages, moonleaf, sunsage, lamp and generic keepsake; existing Cherry sprite retained",
     "unknownFutureFlags": "New story-only pickup flags need explicit projections; arbitrary boolean quest progress is not automatically treated as a carried object."
@@ -767,7 +789,7 @@
   "guildLore": {
     "entries": 39,
     "words": 14636,
-    "location": "Journal & Quests → Lore → Guild history",
+    "location": "Journal & Quests \u2192 Lore \u2192 Guild history",
     "mainStoryUnchanged": true,
     "entryIDsPreserved": true,
     "reader": "Previous and Next at the top and bottom of every chapter; expandable guide notes below original prose.",
@@ -780,20 +802,20 @@
     "originsBook": {
       "title": "Before the Oak",
       "chapters": [
-        "I · Warrior · The Ox with One Broken Horn",
-        "II · Knight · The Spare Reins",
-        "III · Mage · Company for a Stone",
-        "IV · Priest · The Second Fish",
-        "V · Rogue · The Price of a Handkerchief",
-        "VI · Dancer and Cherry · Two Shares at the Village Inn",
-        "VII · Hunter · The Brother at Supper",
-        "VIII · Solgata · The First Name in the Book",
-        "IX · Drunk · The Third Verse"
+        "I \u00b7 Warrior \u00b7 The Ox with One Broken Horn",
+        "II \u00b7 Knight \u00b7 The Spare Reins",
+        "III \u00b7 Mage \u00b7 Company for a Stone",
+        "IV \u00b7 Priest \u00b7 The Second Fish",
+        "V \u00b7 Rogue \u00b7 The Price of a Handkerchief",
+        "VI \u00b7 Dancer and Cherry \u00b7 Two Shares at the Village Inn",
+        "VII \u00b7 Hunter \u00b7 The Brother at Supper",
+        "VIII \u00b7 Solgata \u00b7 The First Name in the Book",
+        "IX \u00b7 Drunk \u00b7 The Third Verse"
       ]
     }
   },
   "testRealm777": {
-    "name": "Moonlit Meadow · The unclaimed cottage",
+    "name": "Moonlit Meadow \u00b7 The unclaimed cottage",
     "dimensions": [
       48,
       48
@@ -804,7 +826,7 @@
       "y": 35.8,
       "dir": 0
     },
-    "exit": "Use the nearby trail marker → Return to Haven, or .hack//teleport 2",
+    "exit": "Use the nearby trail marker \u2192 Return to Haven, or .hack//teleport 2",
     "cachedImages": 37,
     "authoredNPCs": 11,
     "worldClockUnchanged": true,
@@ -849,7 +871,7 @@
       "consumed": false
     },
     "contents": [
-      "previous owner’s door note",
+      "previous owner\u2019s door note",
       "notebook",
       "garden label",
       "cave warning",
@@ -1004,7 +1026,7 @@
       },
       {
         "id": 33,
-        "name": "Armorica · The ruined keep",
+        "name": "Armorica \u00b7 The ruined keep",
         "profile": "coast",
         "plants": 244,
         "raised": 0,
@@ -1039,7 +1061,7 @@
       },
       {
         "id": 40,
-        "name": "Iberia · La Rioja",
+        "name": "Iberia \u00b7 La Rioja",
         "profile": "field",
         "plants": 735,
         "raised": 0,
@@ -1050,7 +1072,7 @@
       },
       {
         "id": 42,
-        "name": "Deshret · The Red Land",
+        "name": "Deshret \u00b7 The Red Land",
         "profile": "dry",
         "plants": 902,
         "raised": 0,
@@ -1062,7 +1084,7 @@
       },
       {
         "id": 43,
-        "name": "Kemet · The river and the healing house",
+        "name": "Kemet \u00b7 The river and the healing house",
         "profile": "dry",
         "plants": 893,
         "raised": 0,
@@ -1097,7 +1119,7 @@
       },
       {
         "id": 46,
-        "name": "Hellas · The southern coast",
+        "name": "Hellas \u00b7 The southern coast",
         "profile": "coast",
         "plants": 1395,
         "raised": 0,
@@ -1108,7 +1130,7 @@
       },
       {
         "id": 47,
-        "name": "Rhine frontier · Gaul and Orcynia",
+        "name": "Rhine frontier \u00b7 Gaul and Orcynia",
         "profile": "forest",
         "plants": 3818,
         "raised": 0,
@@ -1281,7 +1303,7 @@
       },
       {
         "id": 100,
-        "name": "Oceanus Britannicus · North",
+        "name": "Oceanus Britannicus \u00b7 North",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1289,7 +1311,7 @@
       },
       {
         "id": 101,
-        "name": "Oceanus Britannicus · Inner",
+        "name": "Oceanus Britannicus \u00b7 Inner",
         "profile": "coast",
         "plants": 41,
         "raised": 0,
@@ -1300,7 +1322,7 @@
       },
       {
         "id": 102,
-        "name": "Oceanus Britannicus · West",
+        "name": "Oceanus Britannicus \u00b7 West",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1308,7 +1330,7 @@
       },
       {
         "id": 103,
-        "name": "Oceanus Britannicus · Coastal Sea",
+        "name": "Oceanus Britannicus \u00b7 Coastal Sea",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1316,7 +1338,7 @@
       },
       {
         "id": 104,
-        "name": "Oceanus Atlanticus · North",
+        "name": "Oceanus Atlanticus \u00b7 North",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1332,7 +1354,7 @@
       },
       {
         "id": 106,
-        "name": "Oceanus Atlanticus · Outer",
+        "name": "Oceanus Atlanticus \u00b7 Outer",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1348,7 +1370,7 @@
       },
       {
         "id": 108,
-        "name": "Oceanus Atlanticus · West",
+        "name": "Oceanus Atlanticus \u00b7 West",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1367,7 +1389,7 @@
       },
       {
         "id": 110,
-        "name": "Oceanus Atlanticus · Lusitania",
+        "name": "Oceanus Atlanticus \u00b7 Lusitania",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1386,7 +1408,7 @@
       },
       {
         "id": 112,
-        "name": "Oceanus Atlanticus · Pillars",
+        "name": "Oceanus Atlanticus \u00b7 Pillars",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1427,7 +1449,7 @@
       },
       {
         "id": 116,
-        "name": "Oceanus Atlanticus · South",
+        "name": "Oceanus Atlanticus \u00b7 South",
         "profile": "coast",
         "plants": 208,
         "raised": 0,
@@ -1493,7 +1515,7 @@
       },
       {
         "id": 123,
-        "name": "Orcynia · Northern Plains",
+        "name": "Orcynia \u00b7 Northern Plains",
         "profile": "field",
         "plants": 3651,
         "raised": 0,
@@ -1504,7 +1526,7 @@
       },
       {
         "id": 124,
-        "name": "Orcynia · Eastern Plains",
+        "name": "Orcynia \u00b7 Eastern Plains",
         "profile": "field",
         "plants": 4313,
         "raised": 0,
@@ -1515,7 +1537,7 @@
       },
       {
         "id": 125,
-        "name": "Orcynia · Eastern Marches",
+        "name": "Orcynia \u00b7 Eastern Marches",
         "profile": "field",
         "plants": 4234,
         "raised": 0,
@@ -1526,7 +1548,7 @@
       },
       {
         "id": 126,
-        "name": "Dacia · Northern Reach",
+        "name": "Dacia \u00b7 Northern Reach",
         "profile": "coast",
         "plants": 3150,
         "raised": 0,
@@ -1537,7 +1559,7 @@
       },
       {
         "id": 127,
-        "name": "Orcynia · Northern Coast",
+        "name": "Orcynia \u00b7 Northern Coast",
         "profile": "forest",
         "plants": 2169,
         "raised": 0,
@@ -1550,7 +1572,7 @@
       },
       {
         "id": 128,
-        "name": "Scandia · Southern Coast",
+        "name": "Scandia \u00b7 Southern Coast",
         "profile": "alpine",
         "plants": 1604,
         "raised": 0,
@@ -1588,7 +1610,7 @@
       },
       {
         "id": 132,
-        "name": "Orcynia · Western Coast",
+        "name": "Orcynia \u00b7 Western Coast",
         "profile": "forest",
         "plants": 4316,
         "raised": 0,
@@ -1601,7 +1623,7 @@
       },
       {
         "id": 133,
-        "name": "Dacia · Eastern Coast",
+        "name": "Dacia \u00b7 Eastern Coast",
         "profile": "coast",
         "plants": 2782,
         "raised": 0,
@@ -1649,7 +1671,7 @@
       },
       {
         "id": 137,
-        "name": "Ériu · Conaing’s Tower",
+        "name": "\u00c9riu \u00b7 Conaing\u2019s Tower",
         "profile": "coast",
         "plants": 762,
         "raised": 0,
@@ -1660,7 +1682,7 @@
       },
       {
         "id": 138,
-        "name": "Athens · The Migrants’ Quay",
+        "name": "Athens \u00b7 The Migrants\u2019 Quay",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1668,7 +1690,7 @@
       },
       {
         "id": 140,
-        "name": "Thrace · The Stoneworkers’ Estate",
+        "name": "Thrace \u00b7 The Stoneworkers\u2019 Estate",
         "profile": "field",
         "plants": 1567,
         "raised": 0,
@@ -1679,7 +1701,7 @@
       },
       {
         "id": 141,
-        "name": "Thrace · The Seized Harbour",
+        "name": "Thrace \u00b7 The Seized Harbour",
         "profile": "coast",
         "plants": 662,
         "raised": 0,
@@ -1690,7 +1712,7 @@
       },
       {
         "id": 142,
-        "name": "Aegean · The Free Shore",
+        "name": "Aegean \u00b7 The Free Shore",
         "profile": "coast",
         "plants": 993,
         "raised": 0,
@@ -1701,7 +1723,7 @@
       },
       {
         "id": 143,
-        "name": "Murias · The Common Hearth",
+        "name": "Murias \u00b7 The Common Hearth",
         "profile": "forest",
         "plants": 778,
         "raised": 0,
@@ -1714,7 +1736,7 @@
       },
       {
         "id": 144,
-        "name": "Alba · Briotán’s Harbour",
+        "name": "Alba \u00b7 Briot\u00e1n\u2019s Harbour",
         "profile": "coast",
         "plants": 817,
         "raised": 0,
@@ -1725,7 +1747,7 @@
       },
       {
         "id": 145,
-        "name": "Ériu · The Settled Shore",
+        "name": "\u00c9riu \u00b7 The Settled Shore",
         "profile": "coast",
         "plants": 795,
         "raised": 0,
@@ -1773,7 +1795,7 @@
       },
       {
         "id": 149,
-        "name": "Mag Tuired · The Contested Field",
+        "name": "Mag Tuired \u00b7 The Contested Field",
         "profile": "forest",
         "plants": 1600,
         "raised": 0,
@@ -1786,7 +1808,7 @@
       },
       {
         "id": 150,
-        "name": "Eastern Wilderness · The two trails",
+        "name": "Eastern Wilderness \u00b7 The two trails",
         "profile": "forest",
         "plants": 3580,
         "raised": 8,
@@ -1799,7 +1821,7 @@
       },
       {
         "id": 151,
-        "name": "Vampire Kingdom · The Night Court",
+        "name": "Vampire Kingdom \u00b7 The Night Court",
         "profile": "moonlit",
         "plants": 3744,
         "raised": 0,
@@ -2071,7 +2093,7 @@
       },
       {
         "id": 186,
-        "name": "Samudra · Western Reach",
+        "name": "Samudra \u00b7 Western Reach",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2079,7 +2101,7 @@
       },
       {
         "id": 187,
-        "name": "Samudra · Gulf Approach",
+        "name": "Samudra \u00b7 Gulf Approach",
         "profile": "coast",
         "plants": 218,
         "raised": 0,
@@ -2090,7 +2112,7 @@
       },
       {
         "id": 188,
-        "name": "Samudra · Open Waters",
+        "name": "Samudra \u00b7 Open Waters",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2098,7 +2120,7 @@
       },
       {
         "id": 189,
-        "name": "Samudra · Southwestern Waters",
+        "name": "Samudra \u00b7 Southwestern Waters",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2106,7 +2128,7 @@
       },
       {
         "id": 191,
-        "name": "Qedar · Southern Uplands",
+        "name": "Qedar \u00b7 Southern Uplands",
         "profile": "dry",
         "plants": 481,
         "raised": 12,
@@ -2118,7 +2140,7 @@
       },
       {
         "id": 192,
-        "name": "Qedar · Southern Coast",
+        "name": "Qedar \u00b7 Southern Coast",
         "profile": "dry",
         "plants": 276,
         "raised": 0,
@@ -2130,7 +2152,7 @@
       },
       {
         "id": 193,
-        "name": "Samudra · Outer Reach",
+        "name": "Samudra \u00b7 Outer Reach",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2138,7 +2160,7 @@
       },
       {
         "id": 194,
-        "name": "Samudra · Far Waters",
+        "name": "Samudra \u00b7 Far Waters",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -4086,7 +4108,7 @@
     "existingSeaActors": 16,
     "source": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/",
     "coastlineData": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_land.geojson",
-    "mythologicalPlacement": "Tory is the conventional game adaptation of Conaing/Conand’s offshore tower; not a claim of verified historical archaeology."
+    "mythologicalPlacement": "Tory is the conventional game adaptation of Conaing/Conand\u2019s offshore tower; not a claim of verified historical archaeology."
   },
   "guildRefinement132": {
     "chapters": 39,
@@ -4121,12 +4143,12 @@
       ]
     },
     "wardFix": "Both ward and item_ward with positive hits protect against tactical melee/projectile/dash; zero-hit wards do not intercept. Display includes item wards.",
-    "originality": "Written from this game’s established characters, commissions and mechanics. Broad genre pleasures inform pacing; no outside novel text or recreated scene was used."
+    "originality": "Written from this game\u2019s established characters, commissions and mechanics. Broad genre pleasures inform pacing; no outside novel text or recreated scene was used."
   },
   "loreRevision": {
     "title": "The Lower Stairs",
     "changes": [
-      "Reconciled the prison escape and the Magician’s trail across the journal, quest guide, and narrator.",
+      "Reconciled the prison escape and the Magician\u2019s trail across the journal, quest guide, and narrator.",
       "Used atlas names in the guild origins book, regional lore, and related quest text."
     ]
   },
@@ -4139,7 +4161,7 @@
       "x": 28.5,
       "y": 57.5,
       "person": true,
-      "line": "There was a little pin in the rushes. No bigger than a bee. I’ve kept it in my apron in case his mother comes."
+      "line": "There was a little pin in the rushes. No bigger than a bee. I\u2019ve kept it in my apron in case his mother comes."
     },
     {
       "map": 85,
@@ -4235,7 +4257,7 @@
       "map": 39,
       "index": 762110,
       "sprite": 16207,
-      "name": "Petta’s cousin",
+      "name": "Petta\u2019s cousin",
       "x": 41.5,
       "y": 10.5,
       "person": true,
@@ -4249,7 +4271,7 @@
       "x": 43.5,
       "y": 7.5,
       "person": false,
-      "line": "One corner is mended with a sailor’s knot. The rest is tied the way the fishers on this shore do it."
+      "line": "One corner is mended with a sailor\u2019s knot. The rest is tied the way the fishers on this shore do it."
     },
     {
       "map": 126,
@@ -4259,7 +4281,7 @@
       "x": 52.5,
       "y": 50.5,
       "person": true,
-      "line": "I can tell seed grain by touch in the dark. Last winter that was how I kept the levy from eating next year’s bread."
+      "line": "I can tell seed grain by touch in the dark. Last winter that was how I kept the levy from eating next year\u2019s bread."
     },
     {
       "map": 126,
@@ -4349,13 +4371,13 @@
       "x": 52.5,
       "y": 54.5,
       "person": true,
-      "line": "Ask who owns a field and you’ll get one answer at the gate and another at the far corner."
+      "line": "Ask who owns a field and you\u2019ll get one answer at the gate and another at the far corner."
     },
     {
       "map": 67,
       "index": 762122,
       "sprite": 16128,
-      "name": "Veia’s market balance",
+      "name": "Veia\u2019s market balance",
       "x": 54.5,
       "y": 50.5,
       "person": false,
@@ -4405,7 +4427,7 @@
       "map": 168,
       "index": 762127,
       "sprite": 16719,
-      "name": "Potter’s Daughter",
+      "name": "Potter\u2019s Daughter",
       "x": 45.5,
       "y": 64.5,
       "person": true,
@@ -4429,13 +4451,13 @@
       "x": 47.5,
       "y": 68.5,
       "person": true,
-      "line": "Twice on the pole for a shelf. Once for deep water. You’ll hear the difference when you need both hands on a line."
+      "line": "Twice on the pole for a shelf. Once for deep water. You\u2019ll hear the difference when you need both hands on a line."
     },
     {
       "map": 168,
       "index": 762130,
       "sprite": 16131,
-      "name": "Potter’s fish jar",
+      "name": "Potter\u2019s fish jar",
       "x": 50.5,
       "y": 66.5,
       "person": false,
@@ -4455,7 +4477,7 @@
       "map": 353,
       "index": 762132,
       "sprite": 16223,
-      "name": "Watcher’s Foster Son",
+      "name": "Watcher\u2019s Foster Son",
       "x": 3.5,
       "y": 96.5,
       "person": true,
@@ -4469,7 +4491,7 @@
       "x": 7.5,
       "y": 96.5,
       "person": true,
-      "line": "Find where the white mare drinks when nobody leads her. That’s the crossing I’d trust."
+      "line": "Find where the white mare drinks when nobody leads her. That\u2019s the crossing I\u2019d trust."
     },
     {
       "map": 353,
@@ -4489,7 +4511,7 @@
       "x": 52.5,
       "y": 50.5,
       "person": true,
-      "line": "Listen to the left wheel. Two creaks and a pause. I’d like it back in my yard before there’s a third."
+      "line": "Listen to the left wheel. Two creaks and a pause. I\u2019d like it back in my yard before there\u2019s a third."
     },
     {
       "map": 127,
@@ -4509,7 +4531,7 @@
       "x": 52.5,
       "y": 54.5,
       "person": true,
-      "line": "Two companies have sworn to put away their weapons. Both captains say I’m to give the first key to them."
+      "line": "Two companies have sworn to put away their weapons. Both captains say I\u2019m to give the first key to them."
     },
     {
       "map": 127,
@@ -4539,7 +4561,7 @@
       "x": 39.5,
       "y": 61.5,
       "person": true,
-      "line": "I know our boat by the noise of the oar in the socket. That noise out there this morning was my brother rowing a stranger’s boat."
+      "line": "I know our boat by the noise of the oar in the socket. That noise out there this morning was my brother rowing a stranger\u2019s boat."
     },
     {
       "map": 120,
@@ -4595,7 +4617,7 @@
       "frames": 6,
       "angles": 8,
       "attackPoses": 4,
-      "habitat": "Armorica · The ruined keep",
+      "habitat": "Armorica \u00b7 The ruined keep",
       "feasibleSeeds": 15
     },
     {
@@ -4638,15 +4660,15 @@
     "sites": [
       {
         "id": 3100,
-        "name": "Kemet · Nekhen",
+        "name": "Kemet \u00b7 Nekhen",
         "source": "https://www.hierakonpolis-online.org/index.php/explore-the-predynastic-settlement",
         "lon": 32.7797,
         "lat": 25.0977,
-        "periodNote": "Peak of predynastic settlement approximately 3700–3500 BCE."
+        "periodNote": "Peak of predynastic settlement approximately 3700\u20133500 BCE."
       },
       {
         "id": 3101,
-        "name": "Ta-Sety · Kerma",
+        "name": "Ta-Sety \u00b7 Kerma",
         "source": "https://whc.unesco.org/en/tentativelists/6594/",
         "lon": 30.4097,
         "lat": 19.6007,
@@ -4662,7 +4684,7 @@
       },
       {
         "id": 3103,
-        "name": "Teotihuacán · Temple of the Feathered Serpent",
+        "name": "Teotihuac\u00e1n \u00b7 Temple of the Feathered Serpent",
         "source": "https://lugares.inah.gob.mx/es/pagina-de-elemento/2736",
         "lon": -98.8461,
         "lat": 19.6818,
@@ -4670,7 +4692,7 @@
       },
       {
         "id": 3104,
-        "name": "Caral · Supe Valley",
+        "name": "Caral \u00b7 Supe Valley",
         "source": "https://whc.unesco.org/en/list/1269/",
         "lon": -77.5203,
         "lat": -10.8917,
@@ -4678,15 +4700,15 @@
       },
       {
         "id": 3105,
-        "name": "Poverty Point · Lower Mississippi earthworks",
+        "name": "Poverty Point \u00b7 Lower Mississippi earthworks",
         "source": "https://whc.unesco.org/en/list/1435/",
         "lon": -91.4072,
         "lat": 32.6367,
-        "periodNote": "Earthworks used approximately 3700–3100 years before present."
+        "periodNote": "Earthworks used approximately 3700\u20133100 years before present."
       },
       {
         "id": 3106,
-        "name": "Budj Bim · Gunditjmara waterways",
+        "name": "Budj Bim \u00b7 Gunditjmara waterways",
         "source": "https://whc.unesco.org/en/list/1577/",
         "lon": 141.8853,
         "lat": -38.0811,
@@ -4702,7 +4724,7 @@
       },
       {
         "id": 3108,
-        "name": "Kunlun · Mountain approach",
+        "name": "Kunlun \u00b7 Mountain approach",
         "source": "https://biodiversity.unesco.org/profile/site/ASCN19/",
         "lon": 94.026,
         "lat": 35.882,
@@ -4717,7 +4739,7 @@
     "journalEntryIds": 72,
     "authoredFamilies": [
       {
-        "family": "The Fool’s Journey",
+        "family": "The Fool\u2019s Journey",
         "entries": [
           {
             "id": "fools:1",
@@ -4788,31 +4810,31 @@
         "entries": [
           {
             "id": "class-rumor:warrior",
-            "title": "Favor · Provisions for the landing captain"
+            "title": "Favor \u00b7 Provisions for the landing captain"
           },
           {
             "id": "class-rumor:knight",
-            "title": "Favor · Soft-lined cheek strap"
+            "title": "Favor \u00b7 Soft-lined cheek strap"
           },
           {
             "id": "class-rumor:mage",
-            "title": "Favor · Silver-backed sighting mirror"
+            "title": "Favor \u00b7 Silver-backed sighting mirror"
           },
           {
             "id": "class-rumor:priest",
-            "title": "Favor · Fisher’s torn net"
+            "title": "Favor \u00b7 Fisher\u2019s torn net"
           },
           {
             "id": "class-rumor:rogue",
-            "title": "Favor · Green-thread letter"
+            "title": "Favor \u00b7 Green-thread letter"
           },
           {
             "id": "class-rumor:hunter",
-            "title": "Favor · Ash-smoked boar shoulder"
+            "title": "Favor \u00b7 Ash-smoked boar shoulder"
           },
           {
             "id": "class-rumor:dancer",
-            "title": "Rumor · Cherry"
+            "title": "Rumor \u00b7 Cherry"
           }
         ],
         "inPlay": "A person offers the favor, the object or witness is reached on the map, and the teacher receives the referral. Dancer has a family introduction.",
@@ -4863,11 +4885,11 @@
         "entries": [
           {
             "id": "guild-veterans",
-            "title": "The guild’s S-rank company"
+            "title": "The guild\u2019s S-rank company"
           },
           {
             "id": "guild-stronghold",
-            "title": "FINALE I · Sect Stronghold"
+            "title": "FINALE I \u00b7 Sect Stronghold"
           },
           {
             "id": "guild-finale",
@@ -4886,26 +4908,26 @@
           },
           {
             "id": "hunter-lodge",
-            "title": "Hunters’ Guild · Guest"
+            "title": "Hunters\u2019 Guild \u00b7 Guest"
           },
           {
             "id": "regional-rogue",
-            "title": "Rogue’s Guild · Guest"
+            "title": "Rogue\u2019s Guild \u00b7 Guest"
           },
           {
             "id": "regional-knight",
-            "title": "Knights of the Lake · Guest"
+            "title": "Knights of the Lake \u00b7 Guest"
           },
           {
             "id": "regional-mage",
-            "title": "Mages’ Guild · Guest"
+            "title": "Mages\u2019 Guild \u00b7 Guest"
           },
           {
             "id": "regional-hunter",
-            "title": "Hunters’ Guild invitation"
+            "title": "Hunters\u2019 Guild invitation"
           }
         ],
-        "inPlay": "The refuge’s ledger and collectors, the lodge trails and night watch, the border guard work and observatory place objectives in the world.",
+        "inPlay": "The refuge\u2019s ledger and collectors, the lodge trails and night watch, the border guard work and observatory place objectives in the world.",
         "evidence": "Journal registration and implementation review"
       },
       {
@@ -4913,27 +4935,27 @@
         "entries": [
           {
             "id": "guild-job-rogue",
-            "title": "Rogue’s Guild · Thread for the refuge"
+            "title": "Rogue\u2019s Guild \u00b7 Thread for the refuge"
           },
           {
             "id": "guild-job-knight",
-            "title": "Knights of the Lake · Iron for the gate"
+            "title": "Knights of the Lake \u00b7 Iron for the gate"
           },
           {
             "id": "guild-job-mage",
-            "title": "Mages’ Guild · Moonleaf ink"
+            "title": "Mages\u2019 Guild \u00b7 Moonleaf ink"
           },
           {
             "id": "guild-job-hunter",
-            "title": "Hunters’ Guild · Boar tusks"
+            "title": "Hunters\u2019 Guild \u00b7 Boar tusks"
           },
           {
             "id": "guild-job-priest",
-            "title": "Priest’s Guild · Moonleaf for the healing house"
+            "title": "Priest\u2019s Guild \u00b7 Moonleaf for the healing house"
           },
           {
             "id": "guild-job-warrior",
-            "title": "Warriors’ Guild · Furs for the watch"
+            "title": "Warriors\u2019 Guild \u00b7 Furs for the watch"
           }
         ],
         "inPlay": "Gather, trade for or process the specified goods, then turn them in at the local desk. Six journal slots cover eight contract variants.",
@@ -4944,11 +4966,11 @@
         "entries": [
           {
             "id": "frozen-chapel",
-            "title": "Priest · The winter names"
+            "title": "Priest \u00b7 The winter names"
           },
           {
             "id": "priest-southern-studies",
-            "title": "Priest · The southern physicians"
+            "title": "Priest \u00b7 The southern physicians"
           }
         ],
         "inPlay": "The chapel, healing house in Kemet, case records at the academy, and field patients form a route through placed people and objects.",
@@ -4959,11 +4981,11 @@
         "entries": [
           {
             "id": "warrior-cattle",
-            "title": "Warrior · The stolen herd"
+            "title": "Warrior \u00b7 The stolen herd"
           },
           {
             "id": "najerilla-ribbon",
-            "title": "Nájera and Anguiano · Across the river"
+            "title": "N\u00e1jera and Anguiano \u00b7 Across the river"
           }
         ],
         "inPlay": "Follow the herd tracks, bring cattle out of the den, and visit the family and bridge for the ribbon.",
@@ -4974,27 +4996,27 @@
         "entries": [
           {
             "id": "frontier-parcel",
-            "title": "The onward road · Caravan supplies"
+            "title": "The onward road \u00b7 Caravan supplies"
           },
           {
             "id": "aegean-route-book",
-            "title": "Across the Aegean · Route book"
+            "title": "Across the Aegean \u00b7 Route book"
           },
           {
             "id": "levant-medicine",
-            "title": "The delayed caravan · Medicine shipment"
+            "title": "The delayed caravan \u00b7 Medicine shipment"
           },
           {
             "id": "carpathian-invitation",
-            "title": "Dacia · Black wax"
+            "title": "Dacia \u00b7 Black wax"
           },
           {
             "id": "silver-thorn-estate",
-            "title": "The Silver Thorn · The missing copyist"
+            "title": "The Silver Thorn \u00b7 The missing copyist"
           },
           {
             "id": "athens-guild",
-            "title": "Athens · The northern expedition"
+            "title": "Athens \u00b7 The northern expedition"
           }
         ],
         "inPlay": "Travel to the caravan parcel and route book handoffs, deliver the medical shipment, present the Carpathian invitation, investigate the copyist and undertake the Athenian expedition.",
@@ -5005,10 +5027,10 @@
         "entries": [
           {
             "id": "avalon-crossing",
-            "title": "Avalon · The Chained Avatar"
+            "title": "Avalon \u00b7 The Chained Avatar"
           }
         ],
-        "inPlay": "Enter the Copper trial from the scout’s case, break the two keeper seals, defeat the Dragon and return to the springs. Alternate board rules depend on settlement progress.",
+        "inPlay": "Enter the Copper trial from the scout\u2019s case, break the two keeper seals, defeat the Dragon and return to the springs. Alternate board rules depend on settlement progress.",
         "evidence": "Journal registration and implementation review"
       },
       {
@@ -5016,15 +5038,15 @@
         "entries": [
           {
             "id": "living-hallows-tower",
-            "title": "Conaing’s Tower · Guests at the Watchfire"
+            "title": "Conaing\u2019s Tower \u00b7 Guests at the Watchfire"
           },
           {
             "id": "living-hallows-siege",
-            "title": "Conaing’s Tower · The Tower Holds"
+            "title": "Conaing\u2019s Tower \u00b7 The Tower Holds"
           },
           {
             "id": "living-hallows-voyage",
-            "title": "Athens · The Price of Passage"
+            "title": "Athens \u00b7 The Price of Passage"
           }
         ],
         "inPlay": "Tower supplies, sailor rescue and names, siege combat and launch, then transport, workers and decisions on the Athenian quay.",
@@ -5035,11 +5057,11 @@
         "entries": [
           {
             "id": "living-hallows-thrace",
-            "title": "Thrace · Hands That Raise Stone"
+            "title": "Thrace \u00b7 Hands That Raise Stone"
           },
           {
             "id": "living-hallows-escape",
-            "title": "Thrace · Hands Unbound"
+            "title": "Thrace \u00b7 Hands Unbound"
           }
         ],
         "inPlay": "Free the quarry crew, dry the lane, test the lantern, confront the watch with the crews, open the harbour and build the refuge.",
@@ -5050,14 +5072,14 @@
         "entries": [
           {
             "id": "living-hallows-north",
-            "title": "The Northern Schools · The Common Hearth"
+            "title": "The Northern Schools \u00b7 The Common Hearth"
           },
           {
             "id": "living-hallows-reunion",
-            "title": "Alba and Ériu · The Harbour Promise"
+            "title": "Alba and \u00c9riu \u00b7 The Harbour Promise"
           }
         ],
-        "inPlay": "Restore the common hearth, prepare the school draught at its cauldron, assist the guests and follow the harbour pledge through Alba and Ériu.",
+        "inPlay": "Restore the common hearth, prepare the school draught at its cauldron, assist the guests and follow the harbour pledge through Alba and \u00c9riu.",
         "evidence": "Browser assertions for the sluice, windbreak, boatman by the fire, chart requirement and beacon after re-entry."
       },
       {
@@ -5077,14 +5099,14 @@
           },
           {
             "id": "hallow-council83",
-            "title": "Mag Tuired · The Contested Field"
+            "title": "Mag Tuired \u00b7 The Contested Field"
           }
         ],
         "inPlay": "Open the Stone crossing and guide its traveller, put down the cinders or ward sentinels, entrust or recover the relics. Hear the camps, shelter families and resolve the contested ford.",
         "evidence": "All three preparation routes, three seals, six custody operations, joint council combat through all three waves, volunteer recovery, return and one-time accord payment."
       },
       {
-        "family": "Eastern trails and Dancer’s friendship",
+        "family": "Eastern trails and Dancer\u2019s friendship",
         "entries": [
           {
             "id": "eastern-waystones",
@@ -5092,7 +5114,7 @@
           },
           {
             "id": "dancer-between-journeys",
-            "title": "Dancer · Between journeys"
+            "title": "Dancer \u00b7 Between journeys"
           }
         ],
         "inPlay": "Cairn, wildlife, surveyor, repaired bridge, restored spring and grassland marker; share trail stories and watch Dancer rehearse.",
@@ -5110,7 +5132,7 @@
             "title": "The missing performer"
           }
         ],
-        "inPlay": "Place notes record the court. Cherry’s separate arc follows her letter, family, stage, kidnapping, castle seals, boss fight and return.",
+        "inPlay": "Place notes record the court. Cherry\u2019s separate arc follows her letter, family, stage, kidnapping, castle seals, boss fight and return.",
         "evidence": "Journal registration and implementation review"
       },
       {
@@ -5467,7 +5489,7 @@
       },
       {
         "id": "a_stronghold_1",
-        "name": "FINALE I · Sect Stronghold",
+        "name": "FINALE I \u00b7 Sect Stronghold",
         "type": "stronghold",
         "board": "A",
         "initialActions": 0
@@ -5523,7 +5545,7 @@
       },
       {
         "id": "gerWell",
-        "name": "The Witch Queen’s request",
+        "name": "The Witch Queen\u2019s request",
         "type": "bounty",
         "board": "Settled ger",
         "initialActions": null
@@ -5579,7 +5601,7 @@
       {
         "name": "Ger well and Avalon hollow hart",
         "kind": "settled-guild commissions",
-        "evidence": "The envoy or scout reveals a field enemy. The keeper returns after the Well Shade is defeated. Avalon’s second Copper offer leads to the hollow hart."
+        "evidence": "The envoy or scout reveals a field enemy. The keeper returns after the Well Shade is defeated. Avalon\u2019s second Copper offer leads to the hollow hart."
       },
       {
         "name": "Wilderness visit, contracts and accomplishments",
@@ -5753,7 +5775,7 @@
       "places": [
         {
           "id": 3100,
-          "name": "Kemet · Nekhen",
+          "name": "Kemet \u00b7 Nekhen",
           "landscapeAndMaterial": "Excavated wadi brewery and pottery yard",
           "references": [
             "https://www.hierakonpolis-online.org/index.php/explore-the-predynastic-settlement",
@@ -5763,8 +5785,8 @@
         },
         {
           "id": 3101,
-          "name": "Ta-Sety · Kerma",
-          "landscapeAndMaterial": "Mud-brick Western Deffufa, Nile landing and potters’ work area",
+          "name": "Ta-Sety \u00b7 Kerma",
+          "landscapeAndMaterial": "Mud-brick Western Deffufa, Nile landing and potters\u2019 work area",
           "references": [
             "https://whc.unesco.org/en/tentativelists/6594/",
             "https://whc.unesco.org/en/tentativelists/651"
@@ -5780,7 +5802,7 @@
         },
         {
           "id": 3103,
-          "name": "Teotihuacán · Temple of the Feathered Serpent",
+          "name": "Teotihuac\u00e1n \u00b7 Temple of the Feathered Serpent",
           "landscapeAndMaterial": "Ciudadela court, stair and feathered serpent reliefs",
           "references": [
             "https://lugares.inah.gob.mx/es/pagina-de-elemento/2736",
@@ -5789,7 +5811,7 @@
         },
         {
           "id": 3104,
-          "name": "Caral · Supe Valley",
+          "name": "Caral \u00b7 Supe Valley",
           "landscapeAndMaterial": "Dry terrace, circular court, platforms and a fibre-wrapped stone load",
           "references": [
             "https://whc.unesco.org/en/list/1269/",
@@ -5798,7 +5820,7 @@
         },
         {
           "id": 3105,
-          "name": "Poverty Point · Lower Mississippi earthworks",
+          "name": "Poverty Point \u00b7 Lower Mississippi earthworks",
           "landscapeAndMaterial": "Six curving earthen ridges, central plaza, elevated mound and bayou",
           "references": [
             "https://whc.unesco.org/en/list/1435/"
@@ -5806,7 +5828,7 @@
         },
         {
           "id": 3106,
-          "name": "Budj Bim · Gunditjmara waterways",
+          "name": "Budj Bim \u00b7 Gunditjmara waterways",
           "landscapeAndMaterial": "Managed channels, pooled water, basalt banks and a woven eel basket",
           "references": [
             "https://whc.unesco.org/en/list/1577/",
@@ -5823,7 +5845,7 @@
         },
         {
           "id": 3108,
-          "name": "Kunlun · Mountain approach",
+          "name": "Kunlun \u00b7 Mountain approach",
           "landscapeAndMaterial": "Plateau mountain pass, paired ridgelines, scree and meltwater fan. The path is an original condensed scene.",
           "references": [
             "https://biodiversity.unesco.org/profile/site/ASCN19/"
@@ -6405,7 +6427,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 21,
+  "clientRevision": 23,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -6424,7 +6446,7 @@
     "baseRevision": 14,
     "baseClientSha256": "26bd1ad15dd2edda517b358fa959a89a73decbc597246bfcd95fe3669b126234",
     "baseServerSha256": "29863c744a29647c2cade417009a1bec1dc418e247591a19ef8e9125488868bb",
-    "artGuide": "Creator Studio → Home or Sprites → The Egret process",
+    "artGuide": "Creator Studio \u2192 Home or Sprites \u2192 The Egret process",
     "duelRules": "BMDuelRules and the duel field in the card encyclopedia",
     "dancerCards": [
       1180,
@@ -6437,7 +6459,7 @@
       4820,
       4823
     ],
-    "serenade": "Lake Turkana · Bowl at the Water’s Edge",
+    "serenade": "Lake Turkana \u00b7 Bowl at the Water\u2019s Edge",
     "placement": "Creator appearances; no map placements",
     "notes": "See EGRET-PROCESS.md, CARD-AUTHORING.md and REVISION-15.md in the companion audit kit."
   },
@@ -6734,6 +6756,60 @@
       "syntax": "Server and inline client scripts parse successfully.",
       "scope": "Mocked request/response and audio-scheduling checks; no live LLM generation, listening session or physical-device playtest in this pass.",
       "preservation": "All client source edits are confined to TaliesinModule, TwilightModule, ClassicMusicPlayer lyric transport, and Cherry requested-song completion. Ancient Story source arcs are unchanged."
+    }
+  },
+  "musicBridgeRevision22": {
+    "scope": "Reuse Twilight\u2019s instrumental ending after every eight lyric lines; only score scheduling and Twilight shuffle completion change.",
+    "structure": [
+      "8-bar intro",
+      "lyrics 1-8",
+      "8-bar instrumental bridge",
+      "lyrics 9-16",
+      "8-bar instrumental bridge",
+      "lyrics 17-24",
+      "original 8-bar instrumental ending"
+    ],
+    "scoreBars": 128,
+    "originalScoreBars": 112,
+    "tempo": 152,
+    "nominalSeconds": 202.10526315789474,
+    "addedSeconds": 25.263157894736842,
+    "prefetchBar": 104,
+    "finalEndingBar": 120,
+    "serverChanged": false,
+    "serverVersion": "1.10.143",
+    "validation": {
+      "bridgeChecks": 5,
+      "existingClientChecks": 9,
+      "musicalComparison": "All 2048 expanded-score ticks match their corresponding original-score instrument and lyric events, with times shifted only for the inserted passages.",
+      "lyricOrder": "All 24 lines sung exactly once in order; no vocals in the three instrumental passages.",
+      "completion": "Final completion at 128 bars; inserted bridges do not end the song. Twilight shuffle respects the longer duration.",
+      "preservation": "Code differences confined to Twilight playTick and its playbackDuration branch. Server, package.json and package-lock.json are byte-identical to revision 21.",
+      "scope": "Simulated scheduling and request checks; no live model requests or audible playback in this pass."
+    }
+  },
+  "cameraBodyRevision23": {
+    "scope": "First camera pass: body-follow in first-person touch controls only.",
+    "gate": {
+      "scene": "explore",
+      "view": "3d",
+      "cameraMode": "first_person",
+      "controls": "touch"
+    },
+    "behavior": "The existing body-facing input uses final camera yaw, aligning both the visible body and its world-space eye offset without rewriting movement or camera state.",
+    "serverChanged": false,
+    "serverVersion": "1.10.143",
+    "nextPass": "Weapon-handedness consistency remains a separate pending correction.",
+    "validation": {
+      "focusedChecks": 8,
+      "method": "Actual extracted camera render call sites and complete BMBodyView implementation with controlled equipment, terrain and canvas fixtures.",
+      "baselineRegression": "Revision 22 fails the body-follow check at a 180-degree touch turn: body-draw relative yaw is pi instead of zero. Revision 23 passes.",
+      "rotation": "Body alignment and rotated eye offset verified at +/-90, +/-180 and +/-360 degrees, while idle and across angle wrapping.",
+      "controls": "D-pad/keyboard peeking, third-person, 2D and non-exploration render inputs match revision 22. Moving, pitch, lock and strike inputs retain the intended body alignment.",
+      "collision": "Existing terrain and layered-geometry collision checks constrain the rotated eye offset and preserve eye-height bounds.",
+      "syntax": "All 14 inline and deferred JavaScript blocks parse successfully.",
+      "preservation": "Entire HTML is byte-identical to revision 22 outside the single localized body-facing replacement. Server, package.json and package-lock.json are byte-identical to revision 22.",
+      "limits": "Component verification only; full browser and physical-touchscreen gameplay were not run. The local Chromium launcher has no installed browser executable."
     }
   }
 }
