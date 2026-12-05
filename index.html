@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-05-bm-v202-r26"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r26</title>
+      <meta name="suncat-build" content="2026-12-05-bm-v202-r27"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r27</title>
       <style>
         html,body {
           width:100%;
@@ -24575,6 +24575,8 @@ MusicModuleRuntime.install(CrownModule, {
 
         this.scoreTick = (scoreTick + 1) % (144 * 16);
         if (!this.scoreTick) this.songCycle++;
+        // Each eight-line section continues in the next key; the full lyric set stays together.
+        const harmonicCycle = cycle * 3 + Math.floor(bar / 48);
         // After lyrics 8 and 16, reuse the ending and its quiet eight-bar lead-in before vocals resume.
         bar = bar >= 104 ? bar - 32 : bar >= 96 ? bar - 96 : bar >= 88 ? bar + 16 : bar >= 56 ? bar - 16 : bar >= 48 ? bar - 48 : bar >= 40 ? bar + 64 : bar;
         const intro = bar < 8;
@@ -24590,7 +24592,7 @@ MusicModuleRuntime.install(CrownModule, {
                 ? [8, 5, 7, 0][Math.floor((bar - 104) / 2)]
                 : progression[line % 4];
 
-        const tonic = 50 + [0, -2, 0, 3][cycle % 4];
+        const tonic = 50 + [0, -2, 0, 3][harmonicCycle % 4];
         const third = [0, 5].includes(degree) ? 3 : 4;
         const chord = [degree, degree + third, degree + 7];
         const energy = intro ? .45 : coda ? .55 : [.60, .68, .76, .87, 1, .78][stage];

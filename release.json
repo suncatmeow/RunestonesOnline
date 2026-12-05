@@ -27,7 +27,7 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "61cfd6cacbb5c3a9d3d607daba6b963c294c436740e84e5c0bb42bee377f256c",
+  "clientSha256": "65e6ba615b5fc6ff7b0aa4a64aa84a9fd5a8310fed47167baa4d6d0c2f214a38",
   "serverSha256": "9b46690388bdab899e2a672fca764a0e616c812cd3eb3e0af9c8a0cad2b00d43",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
@@ -362,7 +362,7 @@
     }
   },
   "devlog": {
-    "current": "v202 r20",
+    "current": "v202 r27",
     "history": "Minigame Manual"
   },
   "historicalLiveInspection": {
@@ -400,7 +400,8 @@
     "Twilight waits for the existing authenticated character join before requesting lyrics, and accepts slow legacy server responses within a95-second client window.",
     "The server retains one newly generated unplayed Twilight song after an acknowledgment timeout, so the next request recovers it instead of discarding it and paying for another generation.",
     "The HTML title and build marker identify the current client revision.",
-    "First-person weapon, shield and body orientation now agrees with the existing exterior model hand; eye offsets and the associated blade/spin-kick contact direction use the same basis."
+    "First-person weapon, shield and body orientation now agrees with the existing exterior model hand; eye offsets and the associated blade/spin-kick contact direction use the same basis.",
+    "Twilight advances to the next key every eight lyric lines while retaining the same 24-line lyric set."
   ],
   "previousRelease": {
     "version": 201,
@@ -6460,7 +6461,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 26,
+  "clientRevision": 27,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
