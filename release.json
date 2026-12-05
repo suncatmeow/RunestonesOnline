@@ -27,7 +27,7 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "df46bdedda8276446a13139b4a02358e4c02df256dbbbfc9f4ceb1ec419d3020",
+  "clientSha256": "61cfd6cacbb5c3a9d3d607daba6b963c294c436740e84e5c0bb42bee377f256c",
   "serverSha256": "9b46690388bdab899e2a672fca764a0e616c812cd3eb3e0af9c8a0cad2b00d43",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
@@ -395,11 +395,11 @@
     "Online Taliesin and Twilight begin with instrumental accompaniment while requesting fresh complete lyrics; bundled default verses are reserved for offline playback.",
     "Twilight composes a complete 24-line song from an existing Ancient Story protagonist\u2019s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
     "Requested Cherry performances finish their complete generated song instead of stopping at the former three-minute timer.",
-    "Twilight reuses its existing eight-bar instrumental ending after lyric lines 8 and 16, retaining the ending after line 24 and extending the full song to 128 bars.",
+    "Twilight reuses its eight-bar instrumental ending after lyric lines 8 and 16, follows each with the original quiet eight-bar lead-in and build, and retains the final ending after line 24; the complete arrangement is 144 bars.",
     "First-person touch look turns the visible body and its eye offset with the final camera heading during 3D exploration.",
     "Twilight waits for the existing authenticated character join before requesting lyrics, and accepts slow legacy server responses within a95-second client window.",
     "The server retains one newly generated unplayed Twilight song after an acknowledgment timeout, so the next request recovers it instead of discarding it and paying for another generation.",
-    "The HTML title and build marker identify revision24; the first-person camera pass and exact ending passages after lyrics8,16,24 are preserved.",
+    "The HTML title and build marker identify the current client revision.",
     "First-person weapon, shield and body orientation now agrees with the existing exterior model hand; eye offsets and the associated blade/spin-kick contact direction use the same basis."
   ],
   "previousRelease": {
@@ -6460,7 +6460,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 25,
+  "clientRevision": 26,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -6908,6 +6908,37 @@
       "syntax": "All14 inline and deferred JavaScript blocks parse successfully.",
       "scope": "Only six orientation calculations, two explanatory comments and the HTML build labels differ from revision24. Exterior sprite rendering, equipment anchors, first-person camera-follow call site and all music code are unchanged. Server and package files are byte-identical to revision24.",
       "limits": "Controlled geometry/contact-runtime checks and a rendered Knight comparison; no full in-game or physical-touchscreen playtest and no live deployment."
+    }
+  },
+  "twilightLeadInRevision26": {
+    "scope": "Restore the quiet instrumental lead-in and build after each inserted Twilight ending before the next verse resumes.",
+    "source": "Reuse original score bars 0-7 immediately after the inserted original ending bars 104-111; no new notes, instruments or tempo changes.",
+    "afterLyricLines": [
+      8,
+      16
+    ],
+    "leadInBars": 8,
+    "quietBars": 4,
+    "buildBars": 4,
+    "scoreBars": 144,
+    "tempo": 152,
+    "nominalSeconds": 227.3684210526316,
+    "addedSecondsSinceRevision25": 25.263157894736842,
+    "prefetchBar": 120,
+    "finalEndingBar": 136,
+    "sameSongKeyAndLyrics": true,
+    "serverChanged": false,
+    "serverVersion": "1.10.144",
+    "delivery": "Client-only arrangement correction. The matching bundle retains server 1.10.144 from the earlier lyric recovery repair. No live deployment performed.",
+    "validation": {
+      "productionRuntimeChecks": 9,
+      "musicalComparison": "Across two fresh songs, both inserted eight-bar lead-ins match every corresponding original intro instrument event in the current song key. Quiet bells, drum rests and the existing build and tom fill are preserved.",
+      "vocals": "All 48 lines across two songs play once in order with original harmonies. No vocals occur during the copied endings or lead-ins; lines 9 and 17 resume after the full transition.",
+      "recovery": "Delayed 25-second and 80-second startup replies, delayed next-song generation, authentication readiness, cancellation and stale-reply protection continue to pass.",
+      "completion": "Actual shuffle duration and Cherry requested-song completion wait for the final ending at 144 bars.",
+      "syntax": "All 14 inline and deferred JavaScript blocks parse successfully.",
+      "preservation": "Exact full-file comparison permits only five Twilight score timing calculations, one arrangement comment and the two build labels. Camera, weapon, other music, server and package code remain byte-identical to revision 25.",
+      "limits": "Deterministic production-runtime scheduling with controlled network replies and Web Audio emission; no audible listening or physical-device playtest."
     }
   }
 }
