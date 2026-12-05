@@ -21805,6 +21805,7 @@ MusicModuleRuntime.install(Battle8Module, {
             this.strumQueue = [];   
             this.melodyMemory = []; 
             this.lyricsQueue = [];
+            this.lyricBarQueue = [];
             this.vocalQueue = []
             this.lyricMemory = []; // <-- NEW: Tracks recent lyrics
             
@@ -21818,6 +21819,9 @@ MusicModuleRuntime.install(Battle8Module, {
             this._setupAudioGraph(ctx, dest);
 
             this.requestLyrics=runtime?.requestVocal||null;
+            this.lyricsOnline=runtime?.lyricsOnline||(()=>!!this.requestLyrics);
+            this.wasLyricsOnline=false;
+            this.waitForCompleteSong=false;
             this.remoteLyrics=[];
             this.composeNext();
             this.start();
@@ -21843,8 +21847,11 @@ MusicModuleRuntime.install(Battle8Module, {
 
       composeNext() {
             if(this.isAborted)return;
-            const now=this.ctx.currentTime;
-            if(this.requestLyrics&&!this.isFetching&&this.remoteLyrics.length<4&&now>=(this.lyricsRetryAt||0)){
+            const now=this.ctx.currentTime,online=!!this.lyricsOnline();
+            if(online&&!this.wasLyricsOnline)this.lyricsRetryAt=0;
+            this.wasLyricsOnline=online;
+            if(online&&this.lyricProtocol!=='legacy')this.waitForCompleteSong=true;
+            if(online&&this.requestLyrics&&!this.isFetching&&this.remoteLyrics.length<4&&now>=(this.lyricsRetryAt||0)){
                 this.isFetching=true;
                 this.requestLyrics({batch:true,lastLyric:this.lyricMemory.at(-1)||'',lyricMemory:this.lyricMemory.slice(-6)},reply=>{
                     if(this.isAborted)return;
@@ -21852,24 +21859,34 @@ MusicModuleRuntime.install(Battle8Module, {
                     let lines=reply?.ok&&Array.isArray(reply.lines)?reply.lines:[];
                     // Keep compatibility with the original tag-string endpoint.
                     if(typeof reply==='string'){
+                        this.lyricProtocol='legacy';
+                        if(!this.firstSongTagged)this.waitForCompleteSong=false;
                         const ui=reply.match(/\[LYRICS_UI\]([\s\S]*?)\[\/LYRICS_UI\]/)?.[1];
                         const phonetic=reply.match(/\[LYRICS_PHONETIC\]([\s\S]*?)\[\/LYRICS_PHONETIC\]/)?.[1];
                         lines=ui?[{ui,phonetic:phonetic||ui}]:[];
                     }
                     lines=lines.slice(0,24).filter(line=>line&&typeof line.ui==='string'&&line.ui.trim()&&line.ui.trim()!=='-'&&line.ui.length<=120)
-                        .map(line=>({ui:line.ui.replace(/[<>\[\]]/g,'').trim(),phonetic:String(line.phonetic||line.ui).replace(/[<>\[\]]/g,'').trim().slice(0,120)}));
+                        .map(line=>({ui:line.ui.replace(/[<>\[\]]/g,'').trim(),phonetic:String(line.phonetic||line.ui).replace(/[<>\[\]]/g,'').trim().slice(0,120)}))
+                        .filter(line=>line.ui&&line.ui!=='-'&&line.phonetic&&line.phonetic!=='-');
+                    if(typeof reply!=='string'&&(reply?.lines?.length!==24||lines.length!==24))lines=[];
+                    // Only a complete structured song can end a paid performance; legacy single-line replies still work.
+                    if(!this.firstSongTagged&&reply?.ok&&reply.lines?.length===24&&lines.length===24){
+                        this.lyricProtocol='batch';this.waitForCompleteSong=true;
+                        lines[23].endOfFirstSong=true;this.firstSongTagged=true;
+                    }
                     this.remoteLyrics.push(...lines);this.remoteLyrics=this.remoteLyrics.slice(0,32);
                     this.lyricsRetryAt=lines.length?0:this.ctx.currentTime+30;
-                    this.lyricSource=lines.length?'server':'local';
+                    this.lyricSource=lines.length?'server':this.lyricsOnline()?'waiting':'local';
                 });
             }
             const verses=['Silver on the water','Lanterns on the shore','Footsteps through the forest','Home is not so far','The stars remember names','The road returns to dawn','I carry one small song','Until the night is gone'];
             const remote=this.remoteLyrics.shift();
-            const line=remote||{ui:verses[(this.localVerseIndex=(this.localVerseIndex??-1)+1)%verses.length]};
-            this.parseAiResponse('[LYRICS_UI]'+line.ui+'[/LYRICS_UI][LYRICS_PHONETIC]'+(line.phonetic||line.ui)+'[/LYRICS_PHONETIC]');
+            const line=remote||(online?{ui:'',phonetic:''}:{ui:verses[(this.localVerseIndex=(this.localVerseIndex??-1)+1)%verses.length]});
+            this.lyricSource=remote?'server':online?'waiting':'local';
+            this.parseAiResponse('[LYRICS_UI]'+line.ui+'[/LYRICS_UI][LYRICS_PHONETIC]'+(line.phonetic||line.ui)+'[/LYRICS_PHONETIC]',!!line.endOfFirstSong);
       }
 
-      parseAiResponse(aiText) {
+      parseAiResponse(aiText,endOfFirstSong=false) {
             const getTag = (tag) => {
                 const regex = new RegExp(`\\[${tag}\\](.*?)(?:\\[\\/${tag}\\]|$)`, 's');
                 const match = aiText.match(regex);
@@ -21889,6 +21906,8 @@ MusicModuleRuntime.install(Battle8Module, {
             let textBarArr = new Array(16).fill(null);
             textBarArr[0] = uiString; 
             this.lyricsQueue.push(...textBarArr); // Stays perfectly 1:1 with vocalQueue length!
+            const lyricBar={source:this.lyricSource,endOfFirstSong,started:false,blocked:false};
+            this.lyricBarQueue.push(...new Array(16).fill(lyricBar));
 
             if (uiString !== "") {
                 this.lyricMemory.push(uiString);
@@ -22063,7 +22082,18 @@ MusicModuleRuntime.install(Battle8Module, {
         const thumbNote = this.thumbQueue.length > 0 ? this.thumbQueue.shift() : null;
         const fingerNote = this.fingersQueue.length > 0 ? this.fingersQueue.shift() : null;
         const strumNote = this.strumQueue.length > 0 ? this.strumQueue.shift() : null; 
-        const vocalSyllable = this.vocalQueue.length > 0 ? this.vocalQueue.shift() : null;
+        let vocalSyllable = this.vocalQueue.length > 0 ? this.vocalQueue.shift() : null;
+        const lyricBar=this.lyricBarQueue.length>0?this.lyricBarQueue.shift():null;
+        if(lyricBar?.source==='local'){
+            // Finish a phrase already begun offline; an unsung local phrase cannot start after reconnection.
+            if(this.lyricsOnline()&&!lyricBar.started)lyricBar.blocked=true;
+            if(lyricBar.blocked)vocalSyllable=null;
+            else if(vocalSyllable)lyricBar.started=true;
+        }
+        if(lyricBar?.endOfFirstSong&&!Number.isFinite(this.firstSongEndsAt)){
+            this.firstSongFinalTick=tick+16;
+            this.firstSongEndsAt=t+4*60/this.tempo;
+        }
 
         // 1. PLAY THE LYRE MELODY
             if (fingerNote !== null && typeof fingerNote === 'number' && !isNaN(fingerNote)) {
@@ -22095,7 +22125,8 @@ MusicModuleRuntime.install(Battle8Module, {
             }
 
         // 3. UI EVENT: Display the lyrics
-            const currentLyric = this.lyricsQueue.length > 0 ? this.lyricsQueue.shift() : null;
+            let currentLyric = this.lyricsQueue.length > 0 ? this.lyricsQueue.shift() : null;
+            if(lyricBar?.blocked)currentLyric=null;
 
             if (currentLyric && currentLyric !== "") {
                 // Strip dashes, AND aggressively strip any rogue brackets
@@ -22190,6 +22221,8 @@ MusicModuleRuntime.install(Battle8Module, {
                 }
                 if (ticksUntilNext === 1 && this.vocalQueue[0] === null) ticksUntilNext = 4; 
                 const targetDuration = Math.min(ticksUntilNext * tickDuration, secondsPerBeat * 1.5);
+                // The last bar may carry a held syllable or the chorus's 48 ms delayed harmony past its downbeat grid.
+                if(tick<this.firstSongFinalTick)this.firstSongEndsAt=Math.max(this.firstSongEndsAt,t+targetDuration+.05);
 
                 // --- THE 16-BAR MACRO STRUCTURE ---
                 // measure cycles from 0 to 15. 
@@ -24327,10 +24360,19 @@ MusicModuleRuntime.install(CrownModule, {
         this.lyricQueue = [];
         this.isFetchingLyrics = false;
         this.requestLyrics = runtime?.requestLastLight || null;
+        this.lyricsOnline = runtime?.lyricsOnline || (() => !!this.requestLyrics);
         this.lyricMemory = [];
         this.lyricsRetryAt = 0;
+        this.lyricsWereOnline = false;
+        this.lyricSource = 'waiting';
+        this.nextLyricsDue = true;
+        this.scoreTick = 0;
+        this.songCycle = 0;
+        this.songHasVocals = false;
+        this.waitForCompleteSong = false;
+        this.firstSongEndsAt = undefined;
 
-        // Multiple diverse fallback pools to guarantee variety instantly
+        // Bundled verses are available only when the lyric connection is offline.
         this.lyricPools = [
             [
                 'Hold the line', 'The walls fall', 'Hope grows cold', 'Do not yield',
@@ -24358,7 +24400,7 @@ MusicModuleRuntime.install(CrownModule, {
             ]
         ];
         this.poolIndex = 0;
-        this.currentLyrics = [...this.lyricPools[0]];
+        this.currentLyrics = null;
 
         this.progressions = [
             [0, 8, 5, 7],
@@ -24393,9 +24435,18 @@ MusicModuleRuntime.install(CrownModule, {
         const token = ++this.session;
 
         this.tick = 0;
-        // Rotate local pool instantly so it never starts with the exact same lines
-        this.poolIndex = (this.poolIndex + 1) % this.lyricPools.length;
-        this.currentLyrics = [...this.lyricPools[this.poolIndex]];
+        this.scoreTick = 0;
+        this.songCycle = 0;
+        this.songHasVocals = false;
+        this.currentLyrics = null;
+        this.lyricQueue.length = 0;
+        this.isFetchingLyrics = false;
+        this.lyricsRetryAt = 0;
+        this.lyricsWereOnline = false;
+        this.lyricSource = 'waiting';
+        this.nextLyricsDue = true;
+        this.waitForCompleteSong = false;
+        this.firstSongEndsAt = undefined;
         this.nextTime = this.ctx.currentTime + .1;
 
         this.master.gain.linearRampToValueAtTime(1.0, this.nextTime + .3);
@@ -24405,17 +24456,26 @@ MusicModuleRuntime.install(CrownModule, {
     }
 
     fetchAndQueueLyrics(token) {
-        if (!this.requestLyrics || !this.isPlaying || token !== this.session ||
+        const online = this.lyricsOnline();
+        if (online && !this.lyricsWereOnline) this.lyricsRetryAt = 0;
+        this.lyricsWereOnline = online;
+        if (online && !this.waitForCompleteSong) {
+            this.waitForCompleteSong = true;
+            this.firstSongEndsAt = undefined;
+        }
+        if (!online || !this.requestLyrics || !this.isPlaying || token !== this.session ||
+            (!this.nextLyricsDue && this.lyricSource === 'generated') ||
             this.isFetchingLyrics || this.lyricQueue.length || this.ctx.currentTime < this.lyricsRetryAt) return;
 
         this.isFetchingLyrics = true;
         this.lyricsRetryAt = this.ctx.currentTime + 30;
 
-        this.requestLyrics({lyricMemory: this.lyricMemory.join('\n')}, result => {
+        const recent = [...this.lyricMemory, ...(this.lyricSource === 'generated' ? this.currentLyrics || [] : [])].slice(-72);
+        this.requestLyrics({lyricMemory: recent.join('\n')}, result => {
             if (token !== this.session || !this.isPlaying) return;
             this.isFetchingLyrics = false;
 
-            if (result && Array.isArray(result.lines) && result.lines.length === 24) {
+            if (result?.ok !== false && Array.isArray(result?.lines) && result.lines.length === 24) {
                 const lines = result.lines.map(line =>
                     typeof line === 'string' ? line.trim() : ''
                 );
@@ -24423,10 +24483,13 @@ MusicModuleRuntime.install(CrownModule, {
                 if (lines.every(line =>
                     /^[a-zA-Z' ]{1,40}$/.test(line) &&
                     line.split(/\s+/).length <= 3
-                )) {
+                ) && lines.join('\n').toLowerCase() !== (this.currentLyrics || []).join('\n').toLowerCase()) {
                     this.lyricQueue.push(lines);
+                    this.lyricsRetryAt = 0;
+                    return;
                 }
             }
+            this.lyricsRetryAt = this.ctx.currentTime + Math.max(1, Math.min(60, Number(result?.retryAfterMs) / 1000 || 30));
         });
     }
 
@@ -24453,28 +24516,67 @@ MusicModuleRuntime.install(CrownModule, {
     }
 
     playTick(tick, t) {
-        const step = tick % 16;
-        const absoluteBar = Math.floor(tick / 16);
-        const bar = absoluteBar % 112;
-        const cycle = Math.floor(absoluteBar / 112);
+        let scoreTick = this.scoreTick;
+        let step = scoreTick % 16;
+        let bar = Math.floor(scoreTick / 16);
+        const cycle = this.songCycle;
         const dt = 60 / this.tempo / 4;
+        const online = this.lyricsOnline();
 
-        const intro = bar < 8;
-        const coda = bar >= 104;
+        // Finish an already-sung local phrase, then await a complete online song.
+        if (online && this.lyricSource === 'offline' && step === 0 && bar % 4 === 0 && bar < 104) {
+            this.currentLyrics = null;
+            this.lyricSource = 'waiting';
+            this.songHasVocals = false;
+            scoreTick = step = bar = 0;
+        }
 
-        // When a new play cycle begins, rotate in fresh AI lyrics or fallback pool
+        // Only a song boundary may replace an active tale.
         if (bar === 0 && step === 0) {
-            if (cycle > 0) this.lyricMemory = [...this.lyricMemory, ...this.currentLyrics].slice(-48);
+            if (this.songHasVocals && this.lyricSource === 'generated')
+                this.lyricMemory = [...this.lyricMemory, ...this.currentLyrics].slice(-48);
+            this.songHasVocals = false;
             if (this.lyricQueue.length > 0) {
                 this.currentLyrics = this.lyricQueue.shift();
-            } else {
-                // Fallback rotation if AI hasn't returned yet
+                this.lyricSource = 'generated';
+            } else if (!online) {
                 this.poolIndex = (this.poolIndex + 1) % this.lyricPools.length;
                 this.currentLyrics = [...this.lyricPools[this.poolIndex]];
+                this.lyricSource = 'offline';
+            } else {
+                this.currentLyrics = null;
+                this.lyricSource = 'waiting';
             }
+            this.nextLyricsDue = !this.currentLyrics;
             this.fetchAndQueueLyrics(this.session);
         }
 
+        // Repeat the eight-bar instrumental intro until all 24 lines are ready.
+        if (bar === 8 && step === 0 && !this.currentLyrics) {
+            if (this.lyricQueue.length) {
+                this.currentLyrics = this.lyricQueue.shift();
+                this.lyricSource = 'generated';
+                this.nextLyricsDue = false;
+            } else if (!online) {
+                this.poolIndex = (this.poolIndex + 1) % this.lyricPools.length;
+                this.currentLyrics = [...this.lyricPools[this.poolIndex]];
+                this.lyricSource = 'offline';
+            } else {
+                scoreTick = step = bar = 0;
+            }
+        }
+        if (bar === 88 && step === 0) {
+            this.nextLyricsDue = true;
+            this.fetchAndQueueLyrics(this.session);
+        }
+        if (bar === 104 && step === 0 && this.songHasVocals && this.firstSongEndsAt === undefined &&
+            (!this.waitForCompleteSong || this.lyricSource === 'generated'))
+            this.firstSongEndsAt = t + 8 * 4 * 60 / this.tempo;
+
+        this.scoreTick = (scoreTick + 1) % (112 * 16);
+        if (!this.scoreTick) this.songCycle++;
+        const intro = bar < 8;
+        const coda = bar >= 104;
         const line = Math.max(0, Math.min(23, Math.floor((bar - 8) / 4)));
         const stage = Math.floor(line / 4);
         const phraseBar = (bar - 8 + 112) % 4;
@@ -24496,7 +24598,9 @@ MusicModuleRuntime.install(CrownModule, {
                 this.tone(t, tonic + note, dt * 14, 'pad', .055, (i - 1) * .4);
             });
 
-            if (!intro && !coda && phraseBar === 0) {
+            if (!intro && !coda && phraseBar === 0 && this.currentLyrics &&
+                !(online && this.lyricSource === 'offline')) {
+                this.songHasVocals = true;
                 this.singLine(this.currentLyrics[line], t, tonic, chord, stage, dt);
             }
 
@@ -28464,9 +28568,11 @@ class ClassicMusicPlayer {
   rt.clearTimeout=id=>{globalThis.clearTimeout(id);globalThis.clearInterval(id);rt.timers.delete(id);rt.intervals.delete(id);};rt.clearInterval=rt.clearTimeout;
   // An acknowledgement or timeout belongs to this player and its audio scope.
   // Worker previews and generated compositions receive no network transport.
+  const currentLyricTransport=()=>typeof lyricTransport==='function'?lyricTransport():lyricTransport;
+  rt.lyricsOnline=()=>!!currentLyricTransport()?.connected;
   const requestLyrics=(id,event,payload,callback)=>{
    if(host.disposed)return;
-   const transport=typeof lyricTransport==='function'?lyricTransport():lyricTransport;
+   const transport=currentLyricTransport();
    if(host.entry?.id!==id||!transport?.connected){callback({ok:false});return;}
    let settled=false;
    const finish=result=>{if(settled)return;settled=true;rt.clearTimeout(timeout);if(!host.disposed)host.run(()=>callback(result));};
@@ -28556,7 +28662,7 @@ class ClassicMusicPlayer {
    if(!await BMMusicSamples.prepare(this.ctx,Cat,this.native,keys,()=>this.disposed))return;
    this.sampleBytes=[...this.native.contextBuffers.values()].reduce((n,b)=>n+b.length*b.numberOfChannels*4,0);
   }
-  // Taliesin starts its offline score in its constructor; do not start twice.
+  // Taliesin starts its accompaniment in its constructor; do not start twice.
   if(!this.native.isPlaying)await this.enter(()=>this.native.start());
   if(this.disposed)return;
   this.playing=true;this.persistent=false;this.started=this.ctx.currentTime+this.leadSeconds;this.rangeEnd=this.listening?Infinity:seconds;
@@ -122457,7 +122563,9 @@ const BMCherryPerformance=(()=>{
  function pulse(d){const r=request(d);if(!r)return;if(!inside(d)||d.isDead||d.isDying||r.sawNight&&!night(d)){finish(d,!r.started);return;}if(night(d))r.sawNight=true;
   const c=BattleMusic.current,p=c?.player;if(c?.scene.requestId!==r.id||!p?.playing||p.ctx.state!=='running'||document.hidden){lastPlayer=null;return;}
   const at=p.ctx.currentTime;if(lastPlayer===p)r.elapsed+=Math.max(0,Math.min(1,at-lastAudio));lastPlayer=p;lastAudio=at;
-  if(r.elapsed>=r.duration&&c.scene.performanceTurn===show?.turn){const line=p.lyricCues?.findLast(c=>c.start<=at&&c.end+.2>=at);if(!line)ended(c.scene,p);}
+  const complete=p.native?.waitForCompleteSong,ends=p.native?.firstSongEndsAt;
+  const songEnded=complete?Number.isFinite(ends)&&at>=ends:r.elapsed>=r.duration;
+  if(songEnded&&c.scene.performanceTurn===show?.turn){const line=p.lyricCues?.findLast(c=>c.start<=at&&c.end+.2>=at);if(complete||!line)ended(c.scene,p);}
  }
  function scene(d,mode){pulse(d);if(!inside(d)||!scheduled(d)){show=null;return null;}if(![8,'tactics','battle','explore','dialogue','npc_chat','shop','guild_menu','gambler','pause','journal','grimoire','deck_menu','player','trainer','class_paths'].includes(mode))return null;
   const r=request(d),wanted=songs[r?.song]||songs.twilight,identity=r?.id||'evening',online=BMOnline.connected();

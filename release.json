@@ -1,8 +1,8 @@
 {
   "application": "BattleMage Runestones",
   "version": 202,
-  "serverVersion": "1.10.142",
-  "date": "2026-12-03",
+  "serverVersion": "1.10.143",
+  "date": "2026-12-05",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
@@ -27,8 +27,8 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "b1119704cce1206f16554250726b44ea52694f1c2bdfef577d83fb801d0ec4c7",
-  "serverSha256": "86189b382b76b8a374b17f406e94283cdddb2ca19a189efff616f03d9a36b0fd",
+  "clientSha256": "af7c64e14b629abb1a174582dc2167183539e5a2f738e5e1dad1cc41d99d7262",
+  "serverSha256": "3ea5eec8c4fbb99b1af4d5df621f16bb8e9bb44d609e86ee5af7481af11fcd5d",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
     "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
@@ -391,7 +391,10 @@
   "changes": [
     "Browse all physical card printings or only their 3D sprites.",
     "View the reworked Rogue and Tentacle illustrations and their earlier artwork.",
-    "Arthur and the Suncat familiar have refined native models."
+    "Arthur and the Suncat familiar have refined native models.",
+    "Online Taliesin and Twilight begin with instrumental accompaniment while requesting fresh complete lyrics; bundled default verses are reserved for offline playback.",
+    "Twilight composes a complete 24-line song from an existing Ancient Story protagonist’s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
+    "Requested Cherry performances finish their complete generated song instead of stopping at the former three-minute timer."
   ],
   "previousRelease": {
     "version": 201,
@@ -647,6 +650,14 @@
       "previousWalkingReachabilityRegressions": [],
       "physicalDistrictCrossings": 20,
       "indoorPassageGeometry": 14
+    },
+    "musicLyricsRevision21": {
+      "serverChecks": 15,
+      "taliesinChecks": 9,
+      "clientIntegrationChecks": 9,
+      "syntax": "Server and inline client scripts parse successfully.",
+      "scope": "Mocked request/response and audio-scheduling checks; no live LLM generation, listening session or physical-device playtest in this pass.",
+      "preservation": "All client source edits are confined to TaliesinModule, TwilightModule, ClassicMusicPlayer lyric transport, and Cherry requested-song completion. Ancient Story source arcs are unchanged."
     }
   },
   "limitations": [
@@ -6394,7 +6405,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 20,
+  "clientRevision": 21,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -6689,5 +6700,40 @@
       8000089,
       8000098
     ]
+  },
+  "musicLyricsRevision21": {
+    "scope": "Fresh online vocal lyrics only; camera/body-facing and weapon-handedness fixes remain pending.",
+    "online": "A live lyric socket requests a new song. Delayed, refused or invalid generation keeps the accompaniment instrumental; it does not authorize default lyrics.",
+    "offline": "Bundled vocal verses remain available when the lyric socket is disconnected. An already-started phrase can finish through reconnection; unsung local phrases cannot begin online.",
+    "twilight": {
+      "lines": 24,
+      "wordsPerLine": [
+        1,
+        3
+      ],
+      "storySources": [
+        "The Battle of Camlann",
+        "Ragnarok (The Twilight of the Gods)",
+        "Trito and the Three-Headed Serpent",
+        "Bran the Blessed and the Talking Head",
+        "The Nibelung"
+      ],
+      "prefetchBar": 88,
+      "scoreBars": 112,
+      "nominalTempo": 152,
+      "recentTales": 4,
+      "recentSongSets": 4,
+      "retryProtection": "Existing AI authorization and budget, one request per socket in flight, 30-second generation throttle and 20-second caller deadline."
+    },
+    "taliesin": "Preserves the existing 24-line tale generator, musical arrangement and low-water refill; replaces online default startup with instrumental bars.",
+    "delivery": "Install both updated index.html and server.js from this matched five-file bundle for the full behavior. No live deployment was performed.",
+    "validation": {
+      "serverChecks": 15,
+      "taliesinChecks": 9,
+      "clientIntegrationChecks": 9,
+      "syntax": "Server and inline client scripts parse successfully.",
+      "scope": "Mocked request/response and audio-scheduling checks; no live LLM generation, listening session or physical-device playtest in this pass.",
+      "preservation": "All client source edits are confined to TaliesinModule, TwilightModule, ClassicMusicPlayer lyric transport, and Cherry requested-song completion. Ancient Story source arcs are unchanged."
+    }
   }
 }
