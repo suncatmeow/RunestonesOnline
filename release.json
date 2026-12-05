@@ -1,7 +1,7 @@
 {
   "application": "BattleMage Runestones",
   "version": 202,
-  "serverVersion": "1.10.143",
+  "serverVersion": "1.10.144",
   "date": "2026-12-05",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
@@ -27,8 +27,8 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "775c6ecb1ef44e487d569d50edb7d862066506cbbc14239d05e920a85425f911",
-  "serverSha256": "3ea5eec8c4fbb99b1af4d5df621f16bb8e9bb44d609e86ee5af7481af11fcd5d",
+  "clientSha256": "098b5fa9de772c860a627014ba9796aa956bf0471523ac9234246222fe6da060",
+  "serverSha256": "9b46690388bdab899e2a672fca764a0e616c812cd3eb3e0af9c8a0cad2b00d43",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
     "implemented": "Living Hallows passes 1\u20138, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
@@ -396,7 +396,10 @@
     "Twilight composes a complete 24-line song from an existing Ancient Story protagonist\u2019s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
     "Requested Cherry performances finish their complete generated song instead of stopping at the former three-minute timer.",
     "Twilight reuses its existing eight-bar instrumental ending after lyric lines 8 and 16, retaining the ending after line 24 and extending the full song to 128 bars.",
-    "First-person touch look turns the visible body and its eye offset with the final camera heading during 3D exploration."
+    "First-person touch look turns the visible body and its eye offset with the final camera heading during 3D exploration.",
+    "Twilight waits for the existing authenticated character join before requesting lyrics, and accepts slow legacy server responses within a95-second client window.",
+    "The server retains one newly generated unplayed Twilight song after an acknowledgment timeout, so the next request recovers it instead of discarding it and paying for another generation.",
+    "The HTML title and build marker identify revision24; the first-person camera pass and exact ending passages after lyrics8,16,24 are preserved."
   ],
   "previousRelease": {
     "version": 201,
@@ -680,6 +683,21 @@
       "syntax": "All 14 inline and deferred JavaScript blocks parse successfully.",
       "preservation": "Entire HTML is byte-identical to revision 22 outside the single localized body-facing replacement. Server, package.json and package-lock.json are byte-identical to revision 22.",
       "limits": "Component verification only; full browser and physical-touchscreen gameplay were not run. The local Chromium launcher has no installed browser executable."
+    },
+    "twilightRecoveryRevision24": {
+      "productionRuntimeChecks": 8,
+      "authenticationReadinessChecks": 8,
+      "serverChecks": 19,
+      "existingClientChecks": 9,
+      "existingTaliesinChecks": 9,
+      "startupRegression": "Revision23 loses valid25-second legacy lyric acknowledgments at its22-second transport cutoff. Revision24 accepts25-second and80-second responses without song switching.",
+      "serverRegression": "A completed25-second generation survives the20-second caller deadline, is recovered by the next poll, is consumed once and incurs only one generation/accounting pass.",
+      "requestReadiness": "The existing authenticated join is awaited, shared across callers, reconnect-safe and settled after denial or identity-storage failure. No lyric request is emitted while authentication is pending or after player disposal.",
+      "scoreVerification": "Complete SourceLibrary and ClassicMusicPlayer production dispatch, timers, schedule, playTick and singLine run across two fresh songs. All48 lyric lines remain ordered; all six8-bar passages match the original2:44.21 coda event-for-event.",
+      "delayedNextSong": "45-second and80-second next-song acknowledgments recover automatically without replaying prior lyrics.",
+      "syntax": "All14 inline/deferred JavaScript blocks and server.js parse successfully.",
+      "preservation": "Twilight128-bar score/lifecycle, Taliesin module, first-person body-follow fix and body renderer are byte-identical to revision23. Client changes are limited to labels, lyric transport wiring and authentication completion; server changes are confined to serveTwilightLyrics.",
+      "limits": "Deterministic execution with controlled network replies and WebAudio emissions; no live model generation, audible listening session or physical-device gameplay. No live deployment performed."
     }
   },
   "limitations": [
@@ -6427,7 +6445,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 23,
+  "clientRevision": 24,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -6810,6 +6828,46 @@
       "syntax": "All 14 inline and deferred JavaScript blocks parse successfully.",
       "preservation": "Entire HTML is byte-identical to revision 22 outside the single localized body-facing replacement. Server, package.json and package-lock.json are byte-identical to revision 22.",
       "limits": "Component verification only; full browser and physical-touchscreen gameplay were not run. The local Chromium launcher has no installed browser executable."
+    }
+  },
+  "twilightRecoveryRevision24": {
+    "scope": "Repair first-play and next-song lyric recovery while preserving the original ending passage and all prior camera changes.",
+    "clientResponseDeadlineSeconds": 95,
+    "serverCallerDeadlineSeconds": 20,
+    "serverGenerationThrottleSeconds": 30,
+    "readySongsPerSocket": 1,
+    "authentication": "Existing BMOnlineAuth and SuncatIdentity checks are preserved. Online-but-authenticating playback stays instrumental.",
+    "offlinePolicy": "Bundled lyric sets remain offline-only; no new online fallback lyrics are added.",
+    "score": {
+      "bars": 128,
+      "instrumentalBars": 8,
+      "afterLyricLines": [
+        8,
+        16,
+        24
+      ],
+      "originalCodaStartSeconds": 164.21052631578948,
+      "nominalCodaStartSeconds": [
+        63.1578947368421,
+        126.3157894736842,
+        189.47368421052633
+      ]
+    },
+    "delivery": "Use the updated HTML and matching server.js for the full repair. Server late-result retention requires installing server1.10.144. These files have not been deployed.",
+    "validation": {
+      "productionRuntimeChecks": 8,
+      "authenticationReadinessChecks": 8,
+      "serverChecks": 19,
+      "existingClientChecks": 9,
+      "existingTaliesinChecks": 9,
+      "startupRegression": "Revision23 loses valid25-second legacy lyric acknowledgments at its22-second transport cutoff. Revision24 accepts25-second and80-second responses without song switching.",
+      "serverRegression": "A completed25-second generation survives the20-second caller deadline, is recovered by the next poll, is consumed once and incurs only one generation/accounting pass.",
+      "requestReadiness": "The existing authenticated join is awaited, shared across callers, reconnect-safe and settled after denial or identity-storage failure. No lyric request is emitted while authentication is pending or after player disposal.",
+      "scoreVerification": "Complete SourceLibrary and ClassicMusicPlayer production dispatch, timers, schedule, playTick and singLine run across two fresh songs. All48 lyric lines remain ordered; all six8-bar passages match the original2:44.21 coda event-for-event.",
+      "delayedNextSong": "45-second and80-second next-song acknowledgments recover automatically without replaying prior lyrics.",
+      "syntax": "All14 inline/deferred JavaScript blocks and server.js parse successfully.",
+      "preservation": "Twilight128-bar score/lifecycle, Taliesin module, first-person body-follow fix and body renderer are byte-identical to revision23. Client changes are limited to labels, lyric transport wiring and authentication completion; server changes are confined to serveTwilightLyrics.",
+      "limits": "Deterministic execution with controlled network replies and WebAudio emissions; no live model generation, audible listening session or physical-device gameplay. No live deployment performed."
     }
   }
 }
