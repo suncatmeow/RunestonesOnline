@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-03-bm-v202-r20"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202</title>
+      <meta name="suncat-build" content="2026-12-05-bm-v202-r25"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r25</title>
       <style>
         html,body {
           width:100%;
@@ -24524,7 +24524,7 @@ MusicModuleRuntime.install(CrownModule, {
         const online = this.lyricsOnline();
 
         // Finish an already-sung local phrase, then await a complete online song.
-        if (online && this.lyricSource === 'offline' && step === 0 && bar % 4 === 0 && bar < 104) {
+        if (online && this.lyricSource === 'offline' && step === 0 && bar % 4 === 0 && bar < 120) {
             this.currentLyrics = null;
             this.lyricSource = 'waiting';
             this.songHasVocals = false;
@@ -24565,16 +24565,18 @@ MusicModuleRuntime.install(CrownModule, {
                 scoreTick = step = bar = 0;
             }
         }
-        if (bar === 88 && step === 0) {
+        if (bar === 104 && step === 0) {
             this.nextLyricsDue = true;
             this.fetchAndQueueLyrics(this.session);
         }
-        if (bar === 104 && step === 0 && this.songHasVocals && this.firstSongEndsAt === undefined &&
+        if (bar === 120 && step === 0 && this.songHasVocals && this.firstSongEndsAt === undefined &&
             (!this.waitForCompleteSong || this.lyricSource === 'generated'))
             this.firstSongEndsAt = t + 8 * 4 * 60 / this.tempo;
 
-        this.scoreTick = (scoreTick + 1) % (112 * 16);
+        this.scoreTick = (scoreTick + 1) % (128 * 16);
         if (!this.scoreTick) this.songCycle++;
+        // Reuse the original eight-bar ending after lyrics 8 and 16, then finish it after lyric 24.
+        bar = bar >= 88 ? bar - 16 : bar >= 80 ? bar + 24 : bar >= 48 ? bar - 8 : bar >= 40 ? bar + 64 : bar;
         const intro = bar < 8;
         const coda = bar >= 104;
         const line = Math.max(0, Math.min(23, Math.floor((bar - 8) / 4)));
@@ -28555,7 +28557,7 @@ class ClassicVocalBuffer {
 }
 
 class ClassicMusicPlayer {
- constructor(ctx,destination,{seed=1,combat=false,listening=false,fullVocals=false,sfx=()=>{},lyricTransport=null,beforeStart=null}={}){
+ constructor(ctx,destination,{seed=1,combat=false,listening=false,fullVocals=false,sfx=()=>{},lyricTransport=null,prepareLyrics=null,beforeStart=null}={}){
   this.ctx=ctx;this.output=ctx.createGain();this.output.gain.value=0;this.output.connect(destination);
   this.beforeStart=beforeStart;this.volume=.72;this.playing=false;this.disposed=false;this.errors=[];this.dropped=0;
   this.nodes=new Map();this.sources=new Set();this.params=new WeakMap();this.voiceNodes=[];
@@ -28574,10 +28576,21 @@ class ClassicMusicPlayer {
    if(host.disposed)return;
    const transport=currentLyricTransport();
    if(host.entry?.id!==id||!transport?.connected){callback({ok:false});return;}
-   let settled=false;
+   const transportId=transport.id;
+   let settled=false,timeout=null;
    const finish=result=>{if(settled)return;settled=true;rt.clearTimeout(timeout);if(!host.disposed)host.run(()=>callback(result));};
-   const timeout=rt.setTimeout(()=>finish({ok:false,error:'Lyrics timed out.'}),22000);
-   try{transport.emit(event,payload,finish);}catch(_){finish({ok:false});}
+   const send=()=>{
+    if(host.disposed)return;
+    if(host.entry?.id!==id||transport!==currentLyricTransport()||!transport.connected||transport.id!==transportId){finish({ok:false,retryAfterMs:1000});return;}
+    // Older live servers may finish composing after the former 22-second client cutoff.
+    timeout=rt.setTimeout(()=>finish({ok:false,error:'Lyrics timed out.'}),id===55?95000:22000);
+    try{transport.emit(event,payload,finish);}catch(_){finish({ok:false});}
+   };
+   // A connected socket must finish the existing character sign-in before requesting a song.
+   if(id===55&&prepareLyrics)Promise.resolve().then(()=>host.disposed?{ok:false}:prepareLyrics()).then(result=>{
+    if(!result?.ok){finish(result||{ok:false});return;}send();
+   },()=>finish({ok:false}));
+   else send();
   };
   if(lyricTransport){
    rt.requestVocal=(payload,callback)=>requestLyrics(46,'suncat_compose_vocal',payload,callback);
@@ -44775,7 +44788,9 @@ render(scene, dt) {
                     const forwardSwing=scene.cameraMode==='first_person'&&host.startGame==='explore'&&strike&&
                         strike.kind!=='fence'&&strike.kind!=='spinKick'&&
                         (host.BMPlayerMotion.winding(strike)||performance.now()-strike.at<strike.duration);
-                    const bodyFacing=scene.currentAngle;
+                    // First-person touch look turns the body and its eye offset together.
+                    const bodyFollowsTouchLook=host.startGame==='explore'&&host.window.gameViewMode==='3d'&&scene.cameraMode==='first_person'&&host.window.settingsControlsMode==='touch';
+                    const bodyFacing=bodyFollowsTouchLook?finalAngle:scene.currentAngle;
                     const firstPersonBody=scene.cameraMode==='first_person' && actualCamDist<.02 && host.startGame==='explore'
                         ? globalThis.BMBodyView.camera(scene,host.playerSprite,isPlayerMoving,scene.pitch,Math.min(viewW,viewH),bodyFacing,myFloorZ,scene.camZ) : null;
                     if(firstPersonBody){camX=firstPersonBody.x;camY=firstPersonBody.y;}
@@ -101551,7 +101566,17 @@ const BattleMusic = (() => {
   const repertoirePolicy={decay:.8,floor:.1,mapSeconds:150,battleSeconds:112,menuSeconds:90};
   const jukeboxShuffleSeconds=180;
   function jukeboxRotates(scene){return scene.kind==='jukebox'&&(scene.jukeboxMode==='mixed'||scene.jukeboxMode==='classic'&&scene.classicId==='shuffle'||scene.jukeboxMode==='serenade'&&scene.profile==='shuffle');}
-  function playbackDuration(scene,player){return scene.performance==='cherry'&&player.entry?Infinity:jukeboxRotates(scene)?jukeboxShuffleSeconds:player.rangeEnd;}
+  function playbackDuration(scene,player){
+    if(scene.performance==='cherry'&&player.entry)return Infinity;
+    if(jukeboxRotates(scene)){
+      if(player.entry?.id===55&&player.native){
+        const end=player.native.firstSongEndsAt;
+        return Number.isFinite(end)?Math.max(jukeboxShuffleSeconds,end-player.started):Infinity;
+      }
+      return jukeboxShuffleSeconds;
+    }
+    return player.rangeEnd;
+  }
   const catalog=C.SourceLibrary.engine.songLookup;
   let visit={owner:null,stamp:null,epoch:0,count:0,mapStarted:false,last:null,recent:[]},menuCount=0;
   function syncVisit(s){
@@ -101918,7 +101943,7 @@ const BattleMusic = (() => {
     try{
       let p,player;
       if(choice.source==='classic'){
-        player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,beforeStart:()=>handoff(scene,token)});
+        player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,prepareLyrics:()=>BMActivity.join(),beforeStart:()=>handoff(scene,token)});
         incoming.player=player;
         try{await player.play(choice.classicId,scene.requestId?180:scene.kind==='jukebox'?jukeboxShuffleSeconds:['combat','boss'].includes(scene.kind)?repertoirePolicy.battleSeconds:scene.kind==='menu'?repertoirePolicy.menuSeconds:repertoirePolicy.mapSeconds);if(!player.playing)throw Error(player.errors[0]||'Classic score interrupted');p=player.project;}
         catch(error){player.dispose();if(token!==generation)return;if(scene.requestId)throw error;choice={...choice,source:'generated',classicId:null};lastStatus='Preparing a replacement for '+scene.profile;}
@@ -105308,11 +105333,27 @@ function saveJournalEntries(entries, storageKey) {
 
 // Durable, acknowledged records. UI actions call this once at their commit point.
 const BMActivity=(()=>{
-    const key='runestones_activity_outbox';let pending=[],busy=false,next=0,lastError='',joinedSocket=null,joinedName='',joiningSocket=null;
+    const key='runestones_activity_outbox';let pending=[],busy=false,next=0,lastError='',joinedSocket=null,joinedName='',joining=null;
     try{pending=JSON.parse(BMStorage.getItem(key)||'[]');if(!Array.isArray(pending))pending=[];}catch{pending=[];}
     function persist(){try{BMStorage.setItem(key,JSON.stringify(pending));lastError='';}catch{lastError='Activity records could not be saved on this device.';}}
     function identity(){let id=BMStorage.getItem('runestones_player_id');if(!id){id='player_'+newStoryId();BMStorage.setItem('runestones_player_id',id);}return id;}
-    function join(){if(!socket?.connected)return;let name=playerName||'Player';if([0,1,2,3,'options','options2'].includes(startGame))try{name=JSON.parse(BMStorage.getItem('battlemage_save')||'null')?.name||name;}catch{}if(joinedSocket===socket.id){if(joinedName!==name){joinedName=name;socket.emit('setIdentity',{name,sprite:playerSprite});}return;}if(joiningSocket===socket.id)return;const transport=socket,id=transport.id;joiningSocket=id;BMOnlineAuth.join(transport,{name,onlineVersion:1,suncatJournalSync:2,persistentId:identity(),perception:BMStorage.getItem('runestones_perception')||undefined},result=>{joiningSocket=null;if(socket!==transport||!transport.connected||transport.id!==id)return;if(!result.ok){lastError=result.error||'Online journal sign-in failed.';return;}joinedSocket=id;joinedName=name;lastError='';Dungeon.saveGame();transport.emit('setIdentity',{name,sprite:playerSprite});transport.emit('toggle_narration',window.settingsNarration!==false);});}
+    function join(){
+        if(!socket?.connected)return Promise.resolve({ok:false,error:'The server connection is offline.'});
+        let name=playerName||'Player';if([0,1,2,3,'options','options2'].includes(startGame))try{name=JSON.parse(BMStorage.getItem('battlemage_save')||'null')?.name||name;}catch{}
+        if(joinedSocket===socket.id){if(joinedName!==name){joinedName=name;socket.emit('setIdentity',{name,sprite:playerSprite});}return Promise.resolve({ok:true});}
+        if(joining?.transport===socket&&joining.id===socket.id)return joining.promise;
+        const transport=socket,id=transport.id,attempt={transport,id,promise:null};let resolve;
+        attempt.promise=new Promise(done=>{resolve=done;});joining=attempt;
+        const failed=error=>{if(joining===attempt)joining=null;const message=error?.message||'Online journal sign-in failed.';if(socket===transport&&transport.id===id)lastError=message;resolve({ok:false,error:message});};
+        try{BMOnlineAuth.join(transport,{name,onlineVersion:1,suncatJournalSync:2,persistentId:identity(),perception:BMStorage.getItem('runestones_perception')||undefined},result=>{
+            if(joining===attempt)joining=null;
+            if(socket!==transport||!transport.connected||transport.id!==id){resolve({ok:false,retryAfterMs:1000});return;}
+            if(!result?.ok){lastError=result?.error||'Online journal sign-in failed.';resolve(result||{ok:false,error:lastError});return;}
+            joinedSocket=id;joinedName=name;lastError='';resolve(result);
+            Dungeon.saveGame();transport.emit('setIdentity',{name,sprite:playerSprite});transport.emit('toggle_narration',window.settingsNarration!==false);
+        })?.catch?.(failed);}catch(error){failed(error);}
+        return attempt.promise;
+    }
 
     function record(kind,text,details={}){
         const actorId=identity();
@@ -114281,13 +114322,14 @@ const BMStrike=(()=>{
     BMTouch.live()&&!d.isDead&&!d.isDying&&!d.isLoading&&!BMTavernPeace.protectedActor(d)&&!BMRefuge.inside(d);}
   function edge(c,elapsed,x,y,z,heading){
     if(c.kick){
-      const turn=sample(kickTurns,elapsed/c.pose.duration*12),angle=heading+Math.PI-turn;
+      const turn=sample(kickTurns,elapsed/c.pose.duration*12),angle=heading+Math.PI+turn;
       const dx=Math.sin(angle),dy=-Math.cos(angle),length=c.reach-.25;
       return {ax:x+dx*.18,ay:y+dy*.18,az:z+.26,bx:x+dx*length,by:y+dy*length,bz:z+.26,width:.10,x,y,z,heading};
     }
     const b=blade(c.pose,cutFrame(c.pose,elapsed)),dx=Math.sin(heading),dy=-Math.cos(heading),rx=-dy,ry=dx;
-    const hand=.16-b.cross*.14,ax=x+dx*.20+rx*hand,ay=y+dy*.20+ry*hand,az=z+.60;
-    const angle=heading+b.yaw,length=(c.reach-.20)*b.extent,horizontal=length*Math.cos(b.lift);
+    // Exterior sprites map model +X to the body's left; contact follows that same basis.
+    const hand=b.cross*.14-.16,ax=x+dx*.20+rx*hand,ay=y+dy*.20+ry*hand,az=z+.60;
+    const angle=heading-b.yaw,length=(c.reach-.20)*b.extent,horizontal=length*Math.cos(b.lift);
     return {ax,ay,az,bx:ax+Math.sin(angle)*horizontal,by:ay-Math.cos(angle)*horizontal,bz:az+Math.sin(b.lift)*length,width:c.pose.combo===2?.065:.09,x,y,z,heading};
   }
   function burst(c,d){
@@ -114360,7 +114402,7 @@ const BMStrike=(()=>{
       }else if(!BMPlayerMotion.eligibleEnemy(n)||!d.npcs.includes(n))continue;
       c.hit.add(item.key); // One defense roll per contacted body, including a dodge or block.
       const p=c.impact,dx=dist>.001?(n.x-e.x)/dist:Math.sin(e.heading),dy=dist>.001?(n.y-e.y)/dist:-Math.cos(e.heading);
-      const lateral=c.kick||c.pose.combo===2?0:Math.sign(cuts[c.pose.combo%5].yaw[4]-cuts[c.pose.combo%5].yaw[1])*.16;
+      const lateral=c.kick||c.pose.combo===2?0:Math.sign(cuts[c.pose.combo%5].yaw[1]-cuts[c.pose.combo%5].yaw[4])*.16;
       const vx=dx-dy*lateral,vy=dy+dx*lateral,length=Math.hypot(vx,vy)||1;
       Object.assign(p,{x:at.x,y:at.y,worldZ:at.z,vx:p.baseSpeed*vx/length,vy:p.baseSpeed*vy/length});
       if(item.id)socket.emit('battle_action',{targetId:item.id,actionType:'OVERWORLD_HIT',payload:{spellId:p.spellId}});
@@ -114482,7 +114524,8 @@ const BMBodyView = (() => {
         const cp=Math.cos(tilt),sp=Math.sin(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw);
         const near=pose.height*.027;
         const pts=pose.vertices.map(v=>{
-            const x=v[0]-eye[0], down=v[1]-eye[1], forward=eye[2]-v[2];
+            // Match the exterior rear view before applying camera-relative yaw.
+            const x=eye[0]-v[0], down=v[1]-eye[1], forward=eye[2]-v[2];
             const z=forward*cy+x*sy;
             return [x*cy-forward*sy,down*cp-z*sp,z*cp+down*sp];
         });
@@ -114517,7 +114560,7 @@ const BMBodyView = (() => {
         const restID=BMEquipment.state(sprite,false,false);
         if(restingEye?.id!==restID){
             const rest=load(restID,0,null,[])||pose;
-            restingEye={id:restID,right:rest.origin[0]/rest.height,forward:-rest.origin[2]/rest.height};
+            restingEye={id:restID,right:-rest.origin[0]/rest.height,forward:-rest.origin[2]/rest.height};
         }
         const right=restingEye.right*size.height,forward=restingEye.forward*size.height+lean*scale;
         const dx=Math.cos(facing)*right+Math.sin(facing)*forward;

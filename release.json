@@ -27,7 +27,7 @@
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited."
   },
-  "clientSha256": "098b5fa9de772c860a627014ba9796aa956bf0471523ac9234246222fe6da060",
+  "clientSha256": "df46bdedda8276446a13139b4a02358e4c02df256dbbbfc9f4ceb1ec419d3020",
   "serverSha256": "9b46690388bdab899e2a672fca764a0e616c812cd3eb3e0af9c8a0cad2b00d43",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
@@ -399,7 +399,8 @@
     "First-person touch look turns the visible body and its eye offset with the final camera heading during 3D exploration.",
     "Twilight waits for the existing authenticated character join before requesting lyrics, and accepts slow legacy server responses within a95-second client window.",
     "The server retains one newly generated unplayed Twilight song after an acknowledgment timeout, so the next request recovers it instead of discarding it and paying for another generation.",
-    "The HTML title and build marker identify revision24; the first-person camera pass and exact ending passages after lyrics8,16,24 are preserved."
+    "The HTML title and build marker identify revision24; the first-person camera pass and exact ending passages after lyrics8,16,24 are preserved.",
+    "First-person weapon, shield and body orientation now agrees with the existing exterior model hand; eye offsets and the associated blade/spin-kick contact direction use the same basis."
   ],
   "previousRelease": {
     "version": 201,
@@ -698,6 +699,20 @@
       "syntax": "All14 inline/deferred JavaScript blocks and server.js parse successfully.",
       "preservation": "Twilight128-bar score/lifecycle, Taliesin module, first-person body-follow fix and body renderer are byte-identical to revision23. Client changes are limited to labels, lyric transport wiring and authentication completion; server changes are confined to serveTwilightLyrics.",
       "limits": "Deterministic execution with controlled network replies and WebAudio emissions; no live model generation, audible listening session or physical-device gameplay. No live deployment performed."
+    },
+    "weaponHandRevision25": {
+      "viewChecks": 7,
+      "meleeChecks": 8,
+      "authoredMeshChecks": 3,
+      "baselineRegression": "Revision24 projects the real weapon hand on the opposite lateral side from the exterior rear view and places the slash contact sweep on its mirrored side.",
+      "viewMethod": "Complete BMBodyView, existing camera call site and real exterior rotation/projection functions with asymmetric weapon/shield/body fixtures, relative yaw, pitch and lateral eye offset.",
+      "cameraPreservation": "Full touch turns and released/idle input keep zero relative body yaw. Existing terrain and layered-geometry checks constrain the corrected eye offset.",
+      "contactGeometry": "210 authored slash-pose/heading cases align the actual weaponGrip basis and contact endpoints; fractional poses retain forward reach, height, length, contact width and timing.",
+      "combatPreservation": "Wall clipping and one-impact-per-body behavior are retained. Spin-kick contact follows the authored turn. Punch, staff, dagger, chop and charged fence retain existing centered contact routes, phases and timing.",
+      "authoredMesh": "Actual Knight drawSpritePaths/buildPlayerKnight, bones, primitives, equipment attachments, weaponGrip and trail generation verified in idle, walk, side cut, backhand, thrust and spin-kick poses. Inside/outside vertices and anchors match; every transformed vertex agrees with exterior rotation at three relative yaws.",
+      "syntax": "All14 inline and deferred JavaScript blocks parse successfully.",
+      "scope": "Only six orientation calculations, two explanatory comments and the HTML build labels differ from revision24. Exterior sprite rendering, equipment anchors, first-person camera-follow call site and all music code are unchanged. Server and package files are byte-identical to revision24.",
+      "limits": "Controlled geometry/contact-runtime checks and a rendered Knight comparison; no full in-game or physical-touchscreen playtest and no live deployment."
     }
   },
   "limitations": [
@@ -6445,7 +6460,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 24,
+  "clientRevision": 25,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -6868,6 +6883,31 @@
       "syntax": "All14 inline/deferred JavaScript blocks and server.js parse successfully.",
       "preservation": "Twilight128-bar score/lifecycle, Taliesin module, first-person body-follow fix and body renderer are byte-identical to revision23. Client changes are limited to labels, lyric transport wiring and authentication completion; server changes are confined to serveTwilightLyrics.",
       "limits": "Deterministic execution with controlled network replies and WebAudio emissions; no live model generation, audible listening session or physical-device gameplay. No live deployment performed."
+    }
+  },
+  "weaponHandRevision25": {
+    "scope": "Second camera/body pass: consistent weapon hand across first-person and exterior views.",
+    "canonicalHand": "Preserves the existing authored exterior model and equipment anchors. First-person now agrees with that same hand; no global hand reassignment or sprite mirroring.",
+    "projection": "Correct model lateral coordinates before camera yaw and apply the same sign to the resting eye offset.",
+    "contact": "Correct slash grip offset, blade yaw, spin-kick contact turn and lateral cut deflection to follow the visible authored pose. Reach, lift, width, damage and timing calculations are retained.",
+    "cameraBodyFollowPreserved": true,
+    "musicRevision24Preserved": true,
+    "serverChanged": false,
+    "serverVersion": "1.10.144",
+    "delivery": "Client-only pass. Replace index.html when updating from revision24. The full bundle includes the earlier server1.10.144 music repair; no live deployment was performed.",
+    "validation": {
+      "viewChecks": 7,
+      "meleeChecks": 8,
+      "authoredMeshChecks": 3,
+      "baselineRegression": "Revision24 projects the real weapon hand on the opposite lateral side from the exterior rear view and places the slash contact sweep on its mirrored side.",
+      "viewMethod": "Complete BMBodyView, existing camera call site and real exterior rotation/projection functions with asymmetric weapon/shield/body fixtures, relative yaw, pitch and lateral eye offset.",
+      "cameraPreservation": "Full touch turns and released/idle input keep zero relative body yaw. Existing terrain and layered-geometry checks constrain the corrected eye offset.",
+      "contactGeometry": "210 authored slash-pose/heading cases align the actual weaponGrip basis and contact endpoints; fractional poses retain forward reach, height, length, contact width and timing.",
+      "combatPreservation": "Wall clipping and one-impact-per-body behavior are retained. Spin-kick contact follows the authored turn. Punch, staff, dagger, chop and charged fence retain existing centered contact routes, phases and timing.",
+      "authoredMesh": "Actual Knight drawSpritePaths/buildPlayerKnight, bones, primitives, equipment attachments, weaponGrip and trail generation verified in idle, walk, side cut, backhand, thrust and spin-kick poses. Inside/outside vertices and anchors match; every transformed vertex agrees with exterior rotation at three relative yaws.",
+      "syntax": "All14 inline and deferred JavaScript blocks parse successfully.",
+      "scope": "Only six orientation calculations, two explanatory comments and the HTML build labels differ from revision24. Exterior sprite rendering, equipment anchors, first-person camera-follow call site and all music code are unchanged. Server and package files are byte-identical to revision24.",
+      "limits": "Controlled geometry/contact-runtime checks and a rendered Knight comparison; no full in-game or physical-touchscreen playtest and no live deployment."
     }
   }
 }
