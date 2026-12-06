@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-05-bm-v202-r27"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r27</title>
+      <meta name="suncat-build" content="2026-12-05-bm-v202-r28"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r28</title>
       <style>
         html,body {
           width:100%;
@@ -29643,6 +29643,9 @@ class Field{
     }
     //GAMEPLAY FUNCTIONS
     react(dt){
+      // BM_ORACLE_ROUND_HOOKS_V1
+      const oracleRoundToken = globalThis.BMOracleRound?.beforeReact(this);
+      try {
       
       if (host.Player[1].isCPU === 1 && host.Player[1].opponent.option === 5 && host.Player[1].option !== 5) {
           host.Player[1].cpuTurn();
@@ -29963,6 +29966,7 @@ class Field{
             const actor=host.Player[host.attacker],action=actor.look[host.eLOOK.A];
             const selected=action===1||action===2?actor.hand[actor.look[host.eLOOK.H]]:null;
             const tableRule=selected?.duel;
+            globalThis.BMOracleRound?.beginAction(actor,selected,action);
             if((action===1||action===2)&&(!selected||!actor.aMonster[0]||!actor.opponent.aMonster[0])){
               this.finishTableAction(actor,selected,false);return;
             }
@@ -32948,6 +32952,7 @@ class Field{
           break;    
         }//end switch.option
       if (this.foe == 1){this.flip()}
+      } finally { globalThis.BMOracleRound?.afterReact(this, oracleRoundToken); }
     }//end react
     cardID(index){//card zoom
       //Player[0].cardID(Player[0].deck[0].index);//example of using card zoom
@@ -33192,8 +33197,10 @@ class Field{
       }
 
       if (this.foe == 1) { this.flip() }
+      globalThis.BMOracleRound?.sync();
     }
     btnDo(index){//with handleInput
+      if(globalThis.BMOracleBattle?.blocked())return false;
       switch(index){
         case 'mc'://menu close
           this.option = 0;
@@ -36258,6 +36265,7 @@ class Card{
               void 0, (0, host.drawShape)('rec',0,0,1,x-.0139,y-.0139,2.26,3.6,0,0,0,0,'rgba(255,255,255,.0369)',0);
           } else {
               // -- RENDER FACE UP CARD --
+              globalThis.BMOracleRound?.revealCard(this);
               host.ctx.textAlign= 'left';
               switch(this.type){
                   case 0: //monster
@@ -37030,6 +37038,7 @@ class stone{
       }
     }
     changeOwner(newowner){
+      const oraclePreviousOwner = this.owner;
       switch (this.owner){
         case 0://player currently owns
           switch (this.stat){
@@ -37235,6 +37244,7 @@ class stone{
 
         }//end this.ownerswitch
       this.owner = newowner;
+      globalThis.BMOracleRound?.runeChanged(this,oraclePreviousOwner,newowner);
     }//end changeowner
     
     }
@@ -37322,6 +37332,7 @@ function frame(dt, now = Date.now()) {
             
 }
 function input(pos) {
+if(globalThis.BMOracleBattle?.blocked())return true;
 if (host.Player[1].option != 2 && host.Player[1].option != 4 && host.Player[1].option < 6 && host.Player[0].draw == 0 && host.Player[1].draw == 0&&(host.startGame > 3||host.startGame == 'battle')){//PLAYER CLICKING
                             switch(host.Player[0].option){
                             case 0://Initiate Click Menus and Buttons
@@ -76668,6 +76679,7 @@ const BMChatComposer=(()=>{
             });
     //MOUSE & TOUCH - HANDLEINPUT
         function handleInput(e) {
+            if(globalThis.BMOracleBattle?.blocked())return;
             if(BMMenuInput.blocked(e))return;
             if(BMShell.active()||BMCamp.active())return;
 
@@ -107165,6 +107177,482 @@ const BMShopModels=(()=>{
     return {mesh};
 })();
 
+// BEGIN ORACLE ROUND TRACKER
+// The Oracle remembers one completed, committed card round, never a hand or a match history.
+const BMOracleRound = (() => {
+  const LIMIT = 20;
+  const STAT_NAMES = ['STR', 'CON', 'INT', 'AGI'];
+  const CONDITIONS = [['hasBind', 'Bind'], ['hasLunacy', 'Lunacy'], ['hasIntimidate', 'Intimidate']];
+  let match = null, epoch = 0, nextRound = 1, current = null, previous = null, armed = false, error = '';
+
+  const clean = (value, limit = 90) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
+  const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const sideName = side => side === 0 ? 'Player' : 'Opponent';
+  const creatureName = (side, creature) => sideName(side) + "'s " + (creature?.playerCard ? 'Player card' : creature?.name || 'creature');
+  const choiceOption = value => Number.isInteger(value) && value >= 0 && value <= 4;
+  const tableOption = value => choiceOption(value) || value === 5;
+  const acknowledgment = side => side?.preOpt === 6 || side?.preOpt === 7;
+
+  function clear() {
+    match = null; epoch++; nextRound = 1; current = previous = null; armed = false;
+  }
+  function reset() { clear(); error = ''; }
+  function context() {
+    const mode = typeof startGame === 'undefined' ? null : startGame;
+    if (!(mode === 'battle' || mode === 'match_pause' || (Number.isInteger(mode) && mode >= 4 && mode <= 7))) return null;
+    const sides = typeof Player === 'undefined' ? null : Player;
+    if (!sides?.[0] || !sides?.[1]) return null;
+    const runes = [typeof sRune === 'undefined' ? null : sRune, typeof cRune === 'undefined' ? null : cRune,
+      typeof iRune === 'undefined' ? null : iRune, typeof aRune === 'undefined' ? null : aRune];
+    return {sides, runes, paused: mode === 'match_pause'};
+  }
+  function live(ctx) { return ctx && !ctx.paused && match && ctx.sides[0] === match[0] && ctx.sides[1] === match[1]; }
+  function ensure(ctx) {
+    if (!ctx) { if (match) clear(); return false; }
+    if (!live(ctx)) { clear(); match = [ctx.sides[0], ctx.sides[1]]; }
+    return true;
+  }
+  function settledTable(ctx) {
+    return ctx.sides.every(side => side.aMonster?.[0] && !side.draw && tableOption(side.option) && !acknowledgment(side));
+  }
+  function freshChoice(ctx) { return settledTable(ctx) && ctx.sides.some(side => choiceOption(side.option)); }
+  function bothReady(ctx) { return settledTable(ctx) && ctx.sides.every(side => side.option === 5); }
+  function board(ctx) {
+    return ctx.sides.map(side => {
+      const creature = side.aMonster?.[0];
+      return {
+        creature: creature ? {ref: creature, playerCard: Number(creature.index) === 91,
+          name: Number(creature.index) === 91 ? 'Player' : clean(creature.name) || 'creature',
+          stats: STAT_NAMES.map((_, i) => {
+            const dice = typeof creature.getBuffDice === 'function' ? creature.getBuffDice(i, true) : null;
+            return dice ? [number(dice.numDice), number(dice.diceSides), number(dice.flatMod)]
+              : (creature.stat?.[i] || [0, 0, 0]).slice(0, 3).map(number);
+          })} : null,
+        attachments: (side.aMonster || []).slice(1, 33).map(card => ({ref: card,
+          name: Number(card.index) === 91 ? 'Player' : clean(card.name) || 'card', index: card.index})),
+        conditions: CONDITIONS.map(([field]) => Math.max(0, number(side[field])))
+      };
+    });
+  }
+  function add(text, key) {
+    if (!current || current.events.length >= LIMIT || current.keys.has(key)) return;
+    const value = clean(text, 240);
+    if (!value) return;
+    current.keys.add(key); current.events.push(value);
+  }
+  function diceText(stat) {
+    const [count, sides, modifier] = stat;
+    return count + 'd' + sides + (modifier > 0 ? '+' + modifier : modifier < 0 ? String(modifier) : '');
+  }
+  function changes(before, after, key) {
+    if (!current || !before) return;
+    for (let side = 0; side < 2; side++) {
+      const old = before[side], now = after[side], name = creatureName(side, now.creature || old.creature);
+      if (old.creature?.ref !== now.creature?.ref) {
+        if (old.creature && now.creature) add(sideName(side) + ' replaced ' + old.creature.name + ' with ' + now.creature.name + '.', key + ':replace:' + side);
+        else if (now.creature) add(sideName(side) + ' brought ' + now.creature.name + ' onto the field.', key + ':enter:' + side);
+        else if (old.creature && !current.defeated.has(side)) add(creatureName(side, old.creature) + ' left the field.', key + ':leave:' + side);
+        continue;
+      }
+      if (!now.creature) continue;
+      const added = now.attachments.filter(card => !old.attachments.some(prior => prior.ref === card.ref) && ![12, 18, 58].includes(card.index));
+      const removed = old.attachments.filter(card => !now.attachments.some(next => next.ref === card.ref) && ![12, 18, 58].includes(card.index));
+      if (added.length) add(name + ' gained ' + added.slice(0, 5).map(card => card.name).join(', ') + '.', key + ':attach:' + side);
+      if (removed.length) add(name + ' lost ' + removed.slice(0, 5).map(card => card.name).join(', ') + '.', key + ':detach:' + side);
+      CONDITIONS.forEach(([, label], i) => {
+        if (old.conditions[i] === now.conditions[i]) return;
+        add(now.conditions[i] > 0 ? name + ': ' + label + ' counter ' + now.conditions[i] + '.'
+          : label + ' ended for ' + name + '.', key + ':condition:' + side + ':' + i);
+      });
+      const stats = STAT_NAMES.filter((_, i) => old.creature.stats[i].some((value, j) => value !== now.creature.stats[i][j]));
+      if (stats.length) add(name + ': ' + stats.map(stat => {
+        const i = STAT_NAMES.indexOf(stat);
+        return stat + ' ' + diceText(old.creature.stats[i]) + ' to ' + diceText(now.creature.stats[i]);
+      }).join('; ') + '.', key + ':stats:' + side);
+    }
+  }
+  function runeEvent(stat, from, to) {
+    if (!current || ![0, 1, 2].includes(from) || ![0, 1, 2].includes(to) || from === to) return;
+    const name = STAT_NAMES[stat] + ' rune';
+    const text = to === 2 ? 'The ' + name + ' returned to the table.'
+      : sideName(to) + ' claimed the ' + name + ' from ' + (from === 2 ? 'the table' : sideName(from).toLowerCase()) + '.';
+    add(text, 'rune:' + stat + ':' + from + ':' + to);
+  }
+  function reconcileRunes(ctx) {
+    if (!current) return;
+    ctx.runes.forEach((rune, stat) => {
+      const owner = rune?.owner;
+      if (current.entered && current.runes[stat] !== owner) runeEvent(stat, current.runes[stat], owner);
+      current.runes[stat] = owner;
+    });
+  }
+  function commit(ctx) {
+    if (current) return;
+    current = {number: nextRound, events: [], keys: new Set(), done: new Set(), defeated: new Set(),
+      action: null, entered: false, ended: false, board: board(ctx), runes: ctx.runes.map(rune => rune?.owner)};
+    armed = false;
+  }
+  function blocking(side, selected, kind) {
+    const rule = selected?.duel;
+    const allowed = rule?.clear || [];
+    let fields;
+    if (rule) fields = (rule.mode === 'spell' ? ['lunacy', 'intimidate'] : ['bind', 'lunacy']).filter(name => !allowed.includes(name));
+    else if (kind === 0) fields = ['bind', 'intimidate'];
+    else if (kind === 1) fields = ['bind', ...([19, 20].includes(selected?.index) ? [] : ['lunacy'])];
+    else fields = [...([19, 20].includes(selected?.index) ? [] : ['lunacy']), 'intimidate'];
+    for (const name of fields) {
+      const entry = {bind: ['hasBind', 'Bind'], lunacy: ['hasLunacy', 'Lunacy'], intimidate: ['hasIntimidate', 'Intimidate']}[name];
+      if (number(side[entry[0]]) > 0) return entry[1];
+    }
+    return '';
+  }
+  function beginAction(actor, selected, kind) {
+    const ctx = context();
+    if (!live(ctx) || !current || !current.entered) return;
+    const side = ctx.sides.indexOf(actor), slot = number(ctx.sides[0].turnCurrent);
+    if (side < 0 || ![1, 2].includes(slot) || current.done.has(slot)) return;
+    if (current.action) return;
+    const publicBoard = board(ctx);
+    current.action = {side, slot, kind, selected, revealed: false, publicCard: '',
+      before: publicBoard, subject: creatureName(side, publicBoard[side].creature),
+      target: creatureName(1 - side, publicBoard[1 - side].creature),
+      blocked: blocking(actor, selected, kind),
+      invalid: !actor.aMonster?.[0] || !actor.opponent?.aMonster?.[0] || ((kind === 1 || kind === 2) && !selected)};
+  }
+  function revealCard(card) {
+    const ctx = context(), action = current?.action;
+    if (!live(ctx) || !action || action.blocked || action.selected !== card) return;
+    action.revealed = true; action.publicCard = Number(card.index) === 91 ? 'Player' : clean(card.name) || 'a card';
+  }
+  function finishAction(ctx) {
+    const action = current?.action;
+    if (!action || current.done.has(action.slot)) return;
+    const [first, second] = ctx.sides;
+    const terminal = first.option === 8 || first.option === 9 || first.option === 10;
+    const advanced = first.turnCurrent !== action.slot && [1, 2].includes(first.turnCurrent);
+    if (!terminal && !advanced) return;
+    const key = 'action:' + action.slot;
+    const actor = ctx.sides[action.side], opponent = ctx.sides[1 - action.side];
+    const played = action.revealed ? action.publicCard : '';
+    if (action.blocked) add(action.subject + ' could not act because of ' + action.blocked + '.', key);
+    else if (action.invalid) add(action.subject + ' could not complete the selected action.', key);
+    else if (first.option === 8 && second.option === 8.3) {
+      add((played ? action.subject + ' used ' + played + '; ' : '') + 'both active creatures were removed.', key);
+      current.defeated.add(0); current.defeated.add(1);
+    } else if (first.option === 8 && [8.1, 8.2].includes(second.option)) {
+      const lost = second.option === 8.1 ? 1 : 0;
+      add(action.subject + (played ? ' used ' + played + ' and defeated ' : ' defeated ') + action.target + '.', key);
+      current.defeated.add(lost);
+    } else if (action.kind === 0) add(action.subject + ' attacked ' + action.target + '; the defender resisted.', key);
+    else if (played) {
+      const rule = action.selected?.duel;
+      if (rule?.fizzle) add(action.subject + "'s " + played + ' fizzled.', key);
+      else if (rule?.roll || action.selected?.subType === 'debuff' || action.selected?.subType === 5) {
+        const a = Number(actor.look?.[5]), b = Number(opponent.look?.[5]);
+        if (Number.isFinite(a) && Number.isFinite(b)) {
+          const won = a > b || (a === b && actor.hasLuckyCharm === 1 && !opponent.hasLuckyCharm);
+          add(action.subject + (action.kind === 2 ? ' cast ' : ' used ') + played + (won ? ' successfully.' : '; the opponent resisted.'), key);
+        } else add(action.subject + ' resolved ' + played + '.', key);
+      } else add(action.subject + (action.kind === 2 ? ' cast ' : ' used ') + played + '.', key);
+    } else add(action.subject + (action.kind === 2 ? ' attempted to cast a spell.' : ' attempted to use an item.'), key);
+    const after = board(ctx);
+    changes(action.before, after, key);
+    current.board = after;
+    current.done.add(action.slot); current.action = null;
+    if (terminal) current.ended = true;
+  }
+  function complete(ctx) {
+    if (!current) return;
+    finishAction(ctx);
+    reconcileRunes(ctx);
+    changes(current.board, board(ctx), 'round-end');
+    previous = {number: current.number, events: current.events.slice(0, LIMIT)};
+    nextRound = current.number + 1; current = null; armed = true;
+  }
+  function sync() {
+    const ctx = context();
+    if (ctx?.paused) {
+      if (match && (ctx.sides[0] !== match[0] || ctx.sides[1] !== match[1])) clear();
+      return;
+    }
+    if (!ensure(ctx)) return;
+    const choice = freshChoice(ctx), ready = bothReady(ctx);
+    if (!current && choice) armed = true;
+    if (!current && (ready || (armed && ctx.sides.every(side => side.option === 6)))) commit(ctx);
+    if (!current) return;
+    if (ctx.sides.some(side => typeof side.option === 'number' && side.option >= 6 && side.option < 10)) current.entered = true;
+    finishAction(ctx); reconcileRunes(ctx);
+    if (current.entered && (choice || (ready && current.ended))) {
+      complete(ctx);
+      if (ready) commit(ctx);
+    }
+  }
+  function beforeReact(field) {
+    sync();
+    const ctx = context();
+    return live(ctx) && ctx.sides.includes(field) ? {epoch, first: match[0], second: match[1]} : null;
+  }
+  function afterReact(field, token) {
+    const ctx = context();
+    if (!token || token.epoch !== epoch || !live(ctx) || !ctx.sides.includes(field) ||
+        token.first !== ctx.sides[0] || token.second !== ctx.sides[1]) return;
+    sync();
+  }
+  function runeChanged(rune, from, to) {
+    const ctx = context();
+    if (!live(ctx) || !current?.entered || ctx.runes[rune?.stat] !== rune || rune.owner !== to || from === to) return;
+    reconcileRunes(ctx);
+  }
+  function snapshot() {
+    sync();
+    return {round: current?.number || nextRound, lastRound: previous ? {number: previous.number, events: previous.events.slice()} : null};
+  }
+  // Observation must never interrupt a duel if a malformed legacy card is encountered.
+  const safe = (fn, fallback = null) => (...args) => {
+    try { return fn(...args); }
+    catch (failure) { clear(); error = clean(failure?.message || failure, 180); return typeof fallback === 'function' ? fallback() : fallback; }
+  };
+  return {sync: safe(sync), beforeReact: safe(beforeReact), afterReact: safe(afterReact), beginAction: safe(beginAction),
+    revealCard: safe(revealCard), runeChanged: safe(runeChanged), snapshot: safe(snapshot, () => ({round: 1, lastRound: null})),
+    reset, getError: () => error};
+})();
+globalThis.BMOracleRound = BMOracleRound;
+// END ORACLE ROUND TRACKER
+
+// BEGIN BATTLE ORACLE
+const BMOracleBattle=(()=>{
+    const stats=['STR','CON','INT','AGI'];
+    const inputEvents=['pointerdown','pointermove','pointerup','pointercancel','mousedown','mousemove','mouseup','touchstart','touchmove','touchend','touchcancel','click','dblclick','contextmenu','wheel','keydown','keyup','keypress'];
+    let trigger,root,reading,status,fieldDetails,closeButton,session=null,match=null,cache=null,lastSnapshot=null,serial=0,releaseUntil=0;
+    const now=()=>performance.now();
+    const uid=prefix=>prefix+'_'+Date.now().toString(36)+'_'+(++serial).toString(36)+'_'+Math.random().toString(36).slice(2,10);
+    const stop=e=>{e?.preventDefault?.();e?.stopImmediatePropagation?.();};
+    const scene=()=>startGame==='battle'?'world':typeof startGame==='number'&&startGame>=4&&startGame<=7?'table':'';
+    function blocked(){return !!session||now()<releaseUntil;}
+    function choiceAvailable(){
+        if(!scene()||typeof Player==='undefined'||!Player[0]||!Player[1]||cardIDO===1)return false;
+        const [you,opponent]=Player;
+        if(![0,1,3].includes(you.option)||![0,1,3,5].includes(opponent.option)||you.draw!==0||opponent.draw!==0)return false;
+        if([6,7].includes(you.preOpt)||[6,7].includes(opponent.preOpt)||!you.aMonster?.[0]||!opponent.aMonster?.[0])return false;
+        if(typeof BMShell!=='undefined'&&BMShell.active())return false;
+        const stones=[sRune,cRune,iRune,aRune];
+        if(stones.some(r=>!r)||[0,1].some(owner=>stones.every(r=>r.owner===owner)))return false;
+        return true;
+    }
+    function matchState(){
+        const family=scene();
+        if(!family||!Player?.[0]||!Player?.[1])return null;
+        if(!match||match.you!==Player[0]||match.opponent!==Player[1]||match.family!==family){
+            if(session)close(null,false);
+            match={you:Player[0],opponent:Player[1],family,id:uid('battle')};cache=null;lastSnapshot=null;
+        }
+        return match;
+    }
+    function canRead(){return choiceAvailable()&&!blocked();}
+    const bounded=(value,limit)=>String(value??'').trim().slice(0,limit);
+    function describeCard(card,active=false){
+        if(!card)return null;
+        const out={id:Number(card.index),name:bounded(card.name,160),suit:bounded(card.suit,40),rank:bounded(card.rank,80),type:Number(card.type),description:bounded(card.desc,500)};
+        if(!Number.isFinite(out.id)||!['0','1','2'].includes(String(out.type)))throw Error('This field card cannot be read.');
+        // The avatar's description is personal perception text, outside this field-only reading.
+        if(out.id===91){out.name='Player';out.description='';}
+        if(active){
+            out.effectiveDice=stats.map((stat,i)=>{
+                const dice=card.getBuffDice(i,true);
+                const row={stat,count:dice.numDice,sides:dice.diceSides,modifier:dice.flatMod};
+                if(!Number.isSafeInteger(row.count)||row.count<0||row.count>10000||!Number.isSafeInteger(row.sides)||row.sides<1||row.sides>1000||!Number.isSafeInteger(row.modifier)||Math.abs(row.modifier)>100000)throw Error('This figure’s current dice cannot be read.');
+                return row;
+            });
+        }
+        return out;
+    }
+    function conditions(field){
+        const rows=[];
+        for(const [key,name]of [['hasBind','Bind'],['hasLunacy','Lunacy'],['hasIntimidate','Intimidate']]){
+            const remaining=Number(field[key])||0;
+            if(remaining>0){if(!Number.isSafeInteger(remaining)||remaining>10000)throw Error('This condition cannot be read.');rows.push({name,remaining});}
+        }
+        for(const [key,name]of [['hasLovers','Lovers growth counter'],['hasAmulet','Amulet growth counter']]){
+            const value=Number(field[key])||0;if(value>0)rows.push({name:name+': '+value});
+        }
+        if(field.hasScalesOfJustice===1)rows.push({name:'Scales of Justice effect active'});
+        for(const card of field.aMonster.slice(1)){
+            if([7,17,30].includes(Number(card.index))&&card.effectTriggered===1)rows.push({name:bounded(card.name,50)+' reaction used'});
+        }
+        if(rows.length>24)throw Error('This field has too many conditions to read.');
+        return rows;
+    }
+    function publicTable(){
+        const current=matchState();if(!current||!choiceAvailable())return null;
+        const roundState=globalThis.BMOracleRound?.snapshot()||{round:1,lastRound:null};
+        const sides=Player.slice(0,2).map((field,i)=>{
+            if(field.aMonster.length>33)throw Error('This field has too many attachments to read.');
+            return {side:i?'opponent':'you',active:describeCard(field.aMonster[0],true),attachments:field.aMonster.slice(1).map(c=>describeCard(c)),conditions:conditions(field)};
+        });
+        const runes=[sRune,cRune,iRune,aRune].map((r,i)=>{
+            if(![0,1,2].includes(r.owner))throw Error('The runestones are still settling.');
+            return {stat:stats[i],owner:r.owner===0?'you':r.owner===1?'opponent':'table'};
+        });
+        return {version:1,matchId:current.id,phase:'action_choice',round:roundState.round,sides,runes,lastRound:roundState.lastRound?{number:roundState.lastRound.number,events:roundState.lastRound.events.slice()}:null};
+    }
+    function snapshot(){
+        const data=publicTable();if(!data)return null;
+        const key=JSON.stringify(data);
+        if(!lastSnapshot||lastSnapshot.key!==key)lastSnapshot={key,id:uid('field')};
+        return {...data,id:lastSnapshot.id};
+    }
+    function signature(data){const {id,...table}=data;return JSON.stringify(table);}
+    function current(s){
+        if(session!==s||!match||s.you!==Player[0]||s.opponent!==Player[1]||s.family!==scene()||!choiceAvailable())return false;
+        try{const data=publicTable();return !!data&&signature(data)===s.key;}catch{return false;}
+    }
+    function clearHeldInput(){
+        if(typeof BMMenuInput!=='undefined'&&typeof BMMenuInput.reset==='function')BMMenuInput.reset();
+        else BMTouch.cancel();
+        window.activeMoveKey=null;window.activeCtrlKey=false;
+    }
+    function element(tag,parent,text,className){
+        const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;parent?.append(node);return node;
+    }
+    function ensure(){
+        if(root)return;
+        const style=element('style',document.head);style.textContent=`
+#bm-battle-oracle-trigger{position:fixed;right:calc(max(7px,env(safe-area-inset-right)) + 52px);top:max(7px,env(safe-area-inset-top));z-index:957;min-width:44px;min-height:44px;padding:7px 11px;border:1px solid #937748;border-radius:6px;background:#15110beF;color:#e6d09e;font:600 14px/1.2 Georgia,serif;box-shadow:0 2px 10px #0008;touch-action:manipulation}
+#bm-battle-oracle-trigger:focus-visible,#bm-battle-oracle button:focus-visible,#bm-battle-oracle summary:focus-visible,#bm-battle-oracle-reading:focus-visible{outline:2px solid #f4d694;outline-offset:3px}
+#bm-battle-oracle-trigger[hidden],#bm-battle-oracle[hidden]{display:none!important}
+#bm-battle-oracle{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;background:#050505d9;color:#efdfbc;font:16px/1.55 Georgia,serif;touch-action:pan-y;overscroll-behavior:contain}
+#bm-battle-oracle .oracle-window{display:flex;flex-direction:column;box-sizing:border-box;width:min(100%,38rem);max-height:100%;min-height:0;padding:clamp(16px,4vw,26px);border:1px solid #8d7144;border-radius:12px;background:radial-gradient(ellipse at top,#292015,#100e0b 70%);box-shadow:0 18px 60px #000b}
+#bm-battle-oracle header{flex:none;margin-bottom:10px}
+#bm-battle-oracle .oracle-kicker{margin:0 0 3px;color:#c6a877;font:12px/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#bm-battle-oracle h2{font-size:clamp(23px,6vw,30px);font-weight:normal;line-height:1.15;margin:0}
+#bm-battle-oracle .oracle-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:2px 4px 6px 1px;user-select:text;-webkit-user-select:text}
+#bm-battle-oracle-status{font:14px/1.5 system-ui,sans-serif;color:#c6bba8;margin:0 0 14px}
+#bm-battle-oracle-reading{white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(17px,4.4vw,20px);line-height:1.65;margin:0 0 18px}
+#bm-battle-oracle-reading:empty{display:none}
+#bm-battle-oracle details{border-top:1px solid #4b3d29;padding-top:12px;color:#cfc2ac;font:13px/1.5 system-ui,sans-serif}
+#bm-battle-oracle summary{cursor:pointer;color:#dfc89c;min-height:30px;touch-action:manipulation}
+#bm-battle-oracle details p{margin:7px 0;overflow-wrap:anywhere}
+#bm-battle-oracle footer{flex:none;padding-top:16px;display:flex;justify-content:flex-end}
+#bm-battle-oracle button{min-height:44px;padding:10px 18px;border:1px solid #937748;border-radius:6px;background:#302515;color:#f2ddb4;font:600 15px/1.3 system-ui,sans-serif;touch-action:manipulation}
+@media(max-height:400px){#bm-battle-oracle{padding:6px}#bm-battle-oracle .oracle-window{padding:12px}#bm-battle-oracle header{margin-bottom:5px}#bm-battle-oracle footer{padding-top:8px}}
+`;
+        trigger=element('button',document.body,'Oracle');trigger.id='bm-battle-oracle-trigger';trigger.type='button';trigger.hidden=true;
+        trigger.title='Interpret the battle field';trigger.setAttribute('aria-label','Interpret the battle field');trigger.setAttribute('aria-haspopup','dialog');
+        trigger.addEventListener('click',open);
+        trigger.addEventListener('keydown',e=>{if(e.repeat&&['Enter',' ','Spacebar'].includes(e.key))stop(e);});
+        for(const type of inputEvents)trigger.addEventListener(type,e=>e.stopPropagation());
+        root=element('div',document.body);root.id='bm-battle-oracle';root.hidden=true;
+        root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','bm-battle-oracle-title');
+        const box=element('section',root,undefined,'oracle-window'),header=element('header',box);
+        element('p',header,'The field speaks','oracle-kicker');const title=element('h2',header,'Battle Oracle');title.id='bm-battle-oracle-title';
+        const scroll=element('div',box,undefined,'oracle-scroll');
+        status=element('p',scroll);status.id='bm-battle-oracle-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+        reading=element('div',scroll);reading.id='bm-battle-oracle-reading';reading.tabIndex=0;
+        fieldDetails=element('details',scroll);
+        const footer=element('footer',box);closeButton=element('button',footer,'Return to battle');closeButton.type='button';closeButton.addEventListener('click',close);
+        for(const type of inputEvents)root.addEventListener(type,e=>e.stopPropagation());
+        for(const type of inputEvents)window.addEventListener(type,intercept,{capture:true,passive:false});
+        window.addEventListener('focusin',e=>{if(session&&!root.contains(e.target)){e.stopPropagation();closeButton.focus();}},{capture:true});
+    }
+    function intercept(e){
+        if(!session){if(now()<releaseUntil)stop(e);return;}
+        if(e.type==='keydown'&&e.repeat&&['Enter',' ','Spacebar'].includes(e.key)){stop(e);return;}
+        if(e.type==='keydown'&&e.key==='Escape'){close(e);return;}
+        if(e.type==='keydown'&&e.key==='Tab'){
+            stop(e);const controls=[...root.querySelectorAll('button,summary,[tabindex="0"]')].filter(n=>!n.disabled&&!n.hidden);
+            const i=controls.indexOf(document.activeElement),next=(i+(e.shiftKey?-1:1)+controls.length)%controls.length;
+            (controls[next]||closeButton).focus();return;
+        }
+        if(!root.contains(e.target))stop(e);
+    }
+    function showField(data){
+        fieldDetails.replaceChildren();fieldDetails.open=false;element('summary',fieldDetails,'Field at interpretation · Round '+data.round);
+        if(Player[0].isCPU===0&&Player[1].isCPU===0&&!Player[0].battleOpponentId)element('p',fieldDetails,'In a local two-player battle, “you” is the lower field.');
+        for(const side of data.sides){
+            const title=side.side==='you'?'Your figure':'Opposing figure',card=side.active;
+            element('p',fieldDetails,title+': '+(card?.name||'None')+'.');
+            if(card)element('p',fieldDetails,card.effectiveDice.map(d=>d.stat+' '+d.count+'d'+d.sides+(d.modifier>0?'+'+d.modifier:d.modifier<0?d.modifier:'')).join(' · '));
+            if(side.attachments.length)element('p',fieldDetails,'Attached: '+side.attachments.map(c=>c.name).join(', ')+'.');
+            if(side.conditions.length)element('p',fieldDetails,'Conditions: '+side.conditions.map(c=>c.name+(c.remaining===undefined?'':' ('+c.remaining+' remaining)')).join('; ')+'.');
+        }
+        element('p',fieldDetails,'Runestones: '+data.runes.map(r=>r.stat+' — '+(r.owner==='you'?'yours':r.owner==='opponent'?'opponent’s':'unclaimed')).join('; ')+'.');
+        if(data.lastRound)element('p',fieldDetails,'Previous completed round: '+(data.lastRound.events.length?data.lastRound.events.join(' '):'Both players’ committed actions have finished.'));
+    }
+    function detach(s){
+        clearTimeout(s.timer);s.timer=null;
+        if(s.disconnect)s.transport?.off?.('disconnect',s.disconnect);s.disconnect=null;
+    }
+    function fail(s,message){
+        if(session!==s||!s.pending)return;
+        s.pending=false;detach(s);status.textContent=bounded(message,240)||'The Oracle could not finish. You can return to battle.';
+    }
+    function close(e,restoreFocus=true){
+        stop(e);const previous=session;if(!previous)return false;
+        session=null;previous.pending=false;detach(previous);releaseUntil=now()+250;
+        if(root){root.hidden=true;reading.textContent='';status.textContent='';fieldDetails.replaceChildren();}
+        clearHeldInput();
+        if(restoreFocus&&choiceAvailable()&&trigger){trigger.hidden=false;trigger.disabled=false;trigger.focus();}
+        return true;
+    }
+    async function request(s){
+        try{
+            if(!s.transport?.connected){fail(s,'The Oracle needs a server connection. You can return to battle.');return;}
+            s.disconnect=()=>{if(session===s)close(null,false);};s.transport.on?.('disconnect',s.disconnect);
+            const joined=await BMActivity.join();
+            if(!s.pending||session!==s)return;
+            if(!current(s)||socket!==s.transport||s.transport.id!==s.socketId||!s.transport.connected){close(null,false);return;}
+            if(!joined?.ok){
+                const recovery=document.querySelector('[role="dialog"][aria-label="Recover online journal"]');
+                if(joined?.code==='RECOVERY_REQUIRED'||recovery){
+                    close(null,false);recovery?.querySelector('input')?.focus();return;
+                }
+                fail(s,'The Oracle could not connect. You can return to battle and try again.');return;
+            }
+            s.transport.emit('request_battle_oracle',{requestId:s.requestId,snapshot:s.data},reply=>{
+                if(session!==s||!s.pending)return;
+                if(!current(s)||socket!==s.transport||s.transport.id!==s.socketId||!s.transport.connected){close(null,false);return;}
+                if(reply?.requestId!==s.requestId||reply?.snapshotId!==s.data.id){fail(s,'This reading no longer matches the field. You can return to battle.');return;}
+                if(!reply.ok){fail(s,reply.error||'The Oracle could not finish. You can return to battle.');return;}
+                const text=typeof reply.reading==='string'?reply.reading.trim():'';
+                if(!text||text.length>1800){fail(s,'The Oracle could not finish this reading. You can return to battle.');return;}
+                s.pending=false;detach(s);cache={key:s.key,reading:text};status.textContent='Round '+s.data.round+' · Your action is still yours to choose.';reading.textContent=text;
+            });
+        }catch{fail(s,'The Oracle could not connect. You can return to battle.');}
+    }
+    function open(e){
+        stop(e);if(!canRead())return false;
+        matchState();
+        // The lock exists before snapshot creation, authentication, or any request can yield.
+        const s={you:Player[0],opponent:Player[1],family:scene(),transport:typeof socket==='undefined'?null:socket,pending:true,requestId:uid('oracle'),timer:null,disconnect:null};
+        session=s;clearHeldInput();ensure();root.hidden=false;trigger.hidden=true;reading.textContent='';closeButton.focus();
+        try{
+            s.data=snapshot();if(!s.data){close(null,false);return false;}
+            s.key=signature(s.data);s.socketId=s.transport?.id;showField(s.data);
+            if(cache?.key===s.key){s.pending=false;status.textContent='Round '+s.data.round+' · Your action is still yours to choose.';reading.textContent=cache.reading;return true;}
+            status.textContent='Listening to the field… You can return to battle at any time.';
+            s.timer=setTimeout(()=>fail(s,'The Oracle is taking too long. You can return to battle and try again.'),45000);
+            void request(s);
+        }catch(error){fail(s,error?.message||'This field could not be read. You can return to battle.');}
+        return true;
+    }
+    function sync(){
+        const family=scene();
+        if(session&&!current(session))close(null,false);
+        if(!family){
+            if(trigger)trigger.hidden=true;
+            // Settings can briefly cover an unchanged match; all other exits discard its reading.
+            if(startGame!=='match_pause'){match=null;cache=null;lastSnapshot=null;}
+            return;
+        }
+        matchState();if(!root&&choiceAvailable())ensure();
+        if(trigger){trigger.hidden=!choiceAvailable()||!!session;trigger.disabled=blocked();}
+        if(session?.pending&&(socket!==session.transport||!session.transport?.connected||session.transport.id!==session.socketId))close(null,false);
+    }
+    return {open,close,sync,canRead,choiceAvailable,blocked,snapshot};
+})();
+globalThis.BMOracleBattle=BMOracleBattle;
+// END BATTLE ORACLE
+
 const BMShell=(()=>{
     let root,inner,nav,body,heading,footer,mode='',key='',itemTab='equip',selected=null,filter='ALL',limit=100;
     let menuPage='home',lastFrame=0,lastRefresh=0,listScroll=0,previousState=null,dataStamp='';
@@ -107505,24 +107993,26 @@ const BMShell=(()=>{
     function matchKind(){
         if(startGame==='tactics'&&Dungeon.tacticsReturn?.menu)return 'Tactics';
         if(preGame===3&&typeof startGame==='number'&&startGame>=4&&startGame<=8)return 'Card Battles';
+        if(startGame==='battle'&&BMOracleBattle.choiceAvailable())return 'Card Battles';
         return '';
     }
     function syncMatchGear(){
         const kind=matchKind();if(!kind&&!matchGear)return;
         if(!matchGear){
             matchGear=button(document.body,'⚙',()=>{
+                if(BMOracleBattle.blocked())return;
                 const kind=matchKind();if(!kind)return;
                 pausedMatch={scene:startGame,kind};pausePage='menu';startGame='match_pause';
                 BMTouch.cancel();invalidate();sync();body.querySelector('button')?.focus();
             });
             matchGear.id='bm-match-gear';matchGear.title='Match settings';
-            matchGear.setAttribute('aria-label','Pause match and open settings');blockEvents(matchGear);
+            matchGear.setAttribute('aria-label','Open match settings');blockEvents(matchGear);
         }
         matchGear.hidden=!kind;
     }
     function matchPause(){
         if(!pausedMatch){startGame=3;invalidate();return;}
-        heading.textContent=pausePage==='settings'?'Settings':pausedMatch.kind+' paused';nav.hidden=true;
+        heading.textContent=pausePage==='settings'?'Settings':pausedMatch.scene==='battle'?'Battle menu':pausedMatch.kind+' paused';nav.hidden=true;
         const show=page=>{pausePage=page;invalidate();sync();};
         if(pausePage==='settings'){
             settings();button(footer,'Back to pause menu',()=>show('menu'));return;
@@ -107535,7 +108025,7 @@ const BMShell=(()=>{
         }
         button(choices,'Resume',resume,'primary');
         button(choices,'Settings',()=>show('settings'));
-        button(choices,'Return to main menu',()=>show('leave'));
+        if(pausedMatch.scene!=='battle')button(choices,'Return to main menu',()=>show('leave'));
         function resume(){
             startGame=pausedMatch.scene;pausedMatch=null;invalidate();sync();matchGear?.focus();
         }
@@ -108668,6 +109158,7 @@ const BMShell=(()=>{
     function sync(){
         if(document.hidden&&mode==='studio')return;
         BMAdvancement.sync();BMMenuInput.sync();syncMatchGear();
+        globalThis.BMOracleRound?.sync();BMOracleBattle.sync();
         if(galleryViewer){
             if(startGame===galleryViewer.scene&&!BMBooks.active){drawArt(performance.now());return;}
             galleryViewer.dismiss(false);
@@ -108929,6 +109420,7 @@ const BM_RELEASE=(()=>{
 })();globalThis.BM_RELEASE=BM_RELEASE;
 const BM_GAME_STATE = 'Runestones is a playable demo. Begin in Haven to explore, learn a class and follow the guild’s stories. Play card battles in Adventure, face the CPU or a second player on one device, or command a party in Tactics. Explore from pole to pole by land, sea and ice. Visit ancient settlements on foot and watch wildlife along the trails and wetlands. Read Tarot under the Wand, or visit the Gallery to browse cards, listen to music and read lore.';
 const BM_DEVLOG = [
+ ['v202 r28 · The Battle Oracle','Read the field beside Settings while choosing an action. The Oracle considers the active figures, their attachments, conditions and runestones, with a brief echo of the previous completed round. Return to battle to make your choice.'],
  ['v202 r20 · Gallery and card art','Browse every printing in All, or cycle through the sprite collection. Compare the Rogue and Tentacle illustrations in the gallery. Arthur and Suncat have new field models.'],
  ['v202 r19 · Egret Extras','Find illustrated printings under Cards → Egret Extras. The unmounted Knight, Sea Serpent, Kraken and Djinn have new models. Wyvern is one summon across all its habitats.'],
  ['v202 r18 · The four Queens','Each Queen has three collectible illustrations. Original 78 holds the classic sprite, Egret Art holds the first painting, and Extra Cards holds the latest painting. Each Queen shares one model across all three.'],
@@ -111581,7 +112073,7 @@ BMEngine.sync(startGame);
 /* A gesture belongs to the screen where it began, through its final click. */
 const BMMenuInput=(()=>{
   let scene='',epoch=0,last=null;const pointers=new Map(),held=new Map();
-  const menus='#bm-atlas,#bm-creator,#bm-shell,#bm-match-gear,#bm-camp,#bm-gambler,#bm-artisan,#bm-fieldwork,#bm-book-reader,#bm-serenade-jukebox,#bm-intro,dialog';
+  const menus='#bm-atlas,#bm-creator,#bm-shell,#bm-match-gear,#bm-battle-oracle,#bm-battle-oracle-trigger,#bm-camp,#bm-gambler,#bm-artisan,#bm-fieldwork,#bm-book-reader,#bm-serenade-jukebox,#bm-intro,dialog';
   const owner=e=>e.target?.closest?.(menus)||null;
   function reset(){
     epoch++;BMTouch.cancel();BMPlayerMotion.cancelDodge();Dungeon.clickInput=null;
