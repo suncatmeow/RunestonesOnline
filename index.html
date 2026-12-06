@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-05-bm-v202-r30"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r30</title>
+      <meta name="suncat-build" content="2026-12-05-bm-v202-r31"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r31</title>
       <style>
         html,body {
           width:100%;
@@ -356,7 +356,7 @@ const BMOnlineAuth=(()=>{
       const socketId=transport.id,identitySecret=secretFor(payload.persistentId);await BMStorage.flush();
       if(!transport.connected||transport.id!==socketId){done({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});return;}
       const result=await request(transport,{...payload,identitySecret});
-      if(result.code==='RECOVERY_REQUIRED'){denied.set(transport,payload.persistentId);ask(transport,payload,done);}
+      if(result.code==='RECOVERY_REQUIRED'){denied.set(transport,payload.persistentId);if(!options.quiet||options.interactive)ask(transport,payload,done);}
       done(result);
     }catch(e){done({ok:false,code:'AUTH_FAILED',error:e.message,retryAfterMs:5000});}
   }
@@ -28764,6 +28764,16 @@ class ClassicMusicPlayer {
   if(song.lyricQueue?.length)return 'Lyrics ready · singing begins after the intro.';
   if(song.isFetchingLyrics)return this.lyricRequest.phase==='authenticating'?'Connecting for fresh lyrics…':'Composing fresh lyrics…';
   return (this.lyricRequest.message||'Waiting for fresh lyrics.')+' Retrying automatically.';
+ }
+ suspendForTab(){
+  // Twilight schedules against the audio clock. Keep its completed song and any
+  // pending lyric reply while a temporary tab suspension freezes that clock.
+  if(this.disposed||this.entry?.id!==55||!this.playing||!this.native?.isPlaying)return false;
+  this.tabSuspended=true;this.rt.clearTimeout(this.native.timer);this.native.timer=null;return true;
+ }
+ resumeFromTab(){
+  if(!this.tabSuspended||this.disposed||!this.playing||this.ctx.state!=='running')return;
+  this.tabSuspended=false;this.native?.schedule();
  }
  dispose(fadeSeconds=.025){
   if(this.disposed)return;this.disposed=true;this.playing=false;this.vocalBuffer?.dispose();if(this.preparer)this.preparer.token++;
@@ -59065,9 +59075,10 @@ const BMObstacles=(()=>{
         let ioScript = document.createElement('script');
         ioScript.src = "https://cdn.socket.io/4.7.2/socket.io.min.js";
         ioScript.onload = function() {
-        if (navigator.onLine && !(window.BM_CREATOR_PREVIEW||window.BM_LAYER_PREVIEW)) {
+        if (!(window.BM_CREATOR_PREVIEW||window.BM_LAYER_PREVIEW)) {
                 socket = io(window.BM_SERVER_URL || 'https://battlemage.onrender.com', {
-                    // Stop trying after 3 failed attempts so it doesn't spam your console
+                    // Keep each automatic reconnect cycle bounded. A visible tab can resume it.
+                    autoConnect: navigator.onLine !== false,
                     reconnectionAttempts: 3, 
                     reconnectionDelay: 2000
                 });
@@ -59076,7 +59087,7 @@ const BMObstacles=(()=>{
             }
         // SOCKET LISTENERS
             BMCombatNet.install(socket);if(typeof BMSuncatMemory!=='undefined')BMSuncatMemory.install(socket);
-            socket.on('connect',()=>{if(BMStorage.getItem('runestones_player_id')||BMStorage.getItem('battlemage_save'))BMActivity.join();});
+            BMActivity.install(socket);
             socket.on("suncat_changed_favor", (favorChangeAmount) => {
                 console.log(`[Suncat Favor] Adjusted by: ${favorChangeAmount}`);
                 updateFavor(favorChangeAmount); // Your existing function!
@@ -102041,7 +102052,8 @@ const BattleMusic = (() => {
     try{
       let p,player;
       if(choice.source==='classic'){
-        player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,prepareLyrics:()=>BMActivity.join(),beforeStart:()=>handoff(scene,token)});
+        if(choice.classicId===55)void BMActivity.reconnect();
+        player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,prepareLyrics:()=>BMActivity.reconnect(),beforeStart:()=>handoff(scene,token)});
         incoming.player=player;
         try{await player.play(choice.classicId,scene.requestId?180:scene.kind==='jukebox'?jukeboxShuffleSeconds:['combat','boss'].includes(scene.kind)?repertoirePolicy.battleSeconds:scene.kind==='menu'?repertoirePolicy.menuSeconds:repertoirePolicy.mapSeconds);if(!player.playing)throw Error(player.errors[0]||'Classic score interrupted');p=player.project;}
         catch(error){player.dispose();if(token!==generation)return;if(scene.requestId)throw error;choice={...choice,source:'generated',classicId:null};lastStatus='Preparing a replacement for '+scene.profile;}
@@ -102071,9 +102083,11 @@ const BattleMusic = (() => {
   function tick(){
     if(!engine?.ctx)return;const s=readScene(),t=now();
     if(engine._audioEnabled!==s.enabled){engine._audioEnabled=s.enabled;engine.masterGain.gain.setTargetAtTime(s.enabled?(engine.outputVolume??.8):0,engine.ctx.currentTime,.04);}
-    if(!s.enabled||s.hidden){if(!paused){paused=true;stopPlayers();}return;}
+    if(!s.enabled){if(!paused){paused=true;stopPlayers();}return;}
+    if(s.hidden){suspendTab();return;}
     if(paused){paused=false;desired=null;}
     if(engine.ctx.state!=='running'||hold)return;
+    current?.player?.resumeFromTab?.();
     const observed=resolve(s,t),scene=pacing.select(observed,t);if(desired?.key!==scene.key)failures=0;desired=scene;
     globalThis.BMBranches?.verse(current?.scene,current?.player);updateAmbience(s,scene,t);if(!['combat','boss'].includes(scene.kind))stopPickup();
     const duck=(scene.duck??1)*(globalThis.BMDirector?.duck(scene)??1),musicLevel=settings.music*duck;if(engine._musicLevel!==musicLevel){engine._musicLevel=musicLevel;engine.musicGain.gain.cancelScheduledValues(engine.ctx.currentTime);engine.musicGain.gain.setTargetAtTime(musicLevel,engine.ctx.currentTime,.22);}
@@ -102101,6 +102115,15 @@ const BattleMusic = (() => {
   function stopPlayers(fade=.025){stopPickup();stopAmbience();generation++;incoming?.player?.dispose();incoming=null;
     if(retiring){clearTimeout(retiring.timer);retiring.player.dispose();retiring=null;}
     current?.player?.dispose(fade);current=null;BMMusicPreparation.shutdown();engine&&(engine.currentSong=null);candidate=null;pacing.reset();}
+  function suspendTab(){
+    if(current?.scene.kind==='jukebox'&&current.player.suspendForTab?.()){
+      // A half-finished handoff must not replace the retained song in the background.
+      if(incoming){generation++;incoming.player?.dispose();incoming=null;}
+      if(retiring){clearTimeout(retiring.timer);retiring.player.dispose();retiring=null;}
+      stopPickup();stopAmbience();return;
+    }
+    if(!paused){paused=true;stopPlayers();}
+  }
   function attach(e){engine=e;if(!timer)timer=setInterval(tick,100);tick();}
   function cue(value,options={}){
     if(value&&typeof value==='object')options={...value,...options};
@@ -102324,6 +102347,7 @@ const BattleMusic = (() => {
     jukebox.querySelector('[data-jplay]').textContent=playing?'Pause':'Play';
     jukebox.querySelector('[data-jtitle]').textContent=p?.title||(classic?'Original songbook':'Finding your next journey…');
     jukebox.querySelector('[data-jstatus]').textContent=incoming?(classic?'Opening the next song…':'Composing the next piece…'):hold?'Paused':(playing&&current?.player?.getLyricStatus?.())||lastStatus;
+    updateLyricConnection();
     jukebox.querySelector('[data-jdetail]').textContent=p?`${current.choice?.source==='classic'?'Original · ':''}${p.songRecipe.styleName} · ${Math.round(p.music.tempo)} BPM`:'';
     const duration=p?playbackDuration(current.scene,current.player):0,infinite=duration===Infinity;
     const elapsed=p?Math.max(0,Math.min(duration,engine.ctx.currentTime-current.player.started)):0;
@@ -102337,6 +102361,23 @@ const BattleMusic = (() => {
     const snap=C.SongPreferences.snapshot();jukebox.querySelector('[data-jvotes]').textContent=`${snap.votes} rated pieces · ${C.SongPreferences.persistent?'saved on this device':'session only'}`;
     const traits=Object.entries(snap.weights).filter(([k])=>/^(density|counterpoint|syncopation|rhythmicActivity|motifRecurrence|dynamicContrast|family_)/.test(k)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4);
     jukebox.querySelector('[data-jtraits]').textContent=traits.length?traits.map(([k,v])=>(v>=0?'More ':'Less ')+k.replace('family_','').replace(/([A-Z])/g,' $1').toLowerCase()).join(' · '):'Like and dislike pieces to teach your taste. The game still chooses music that fits the scene.';
+  }
+  function updateLyricConnection(){
+    const row=jukebox?.querySelector('[data-jconnection-row]');if(!row)return;
+    const status=BMActivity.connectionStatus(),selected=current?.player?.entry?.id===55||jukeboxMode==='classic'&&Number(classicSelection)===55;
+    row.hidden=!selected||status.phase==='ready';if(row.hidden)return;
+    const busy=['connecting','authenticating'].includes(status.phase),button=row.querySelector('[data-jreconnect]');
+    button.disabled=busy;button.textContent=busy?'Connecting…':'Reconnect lyrics';
+    row.querySelector('[data-jconnection]').textContent=busy?'Connecting for fresh lyrics…':status.error||'Reconnect here for fresh lyrics.';
+  }
+  async function reconnectJukeboxLyrics(){
+    const player=current?.player;
+    const pending=BMActivity.reconnect({interactive:true});updateLyricConnection();
+    const result=await pending;
+    if(result?.ok&&current?.player===player&&player?.entry?.id===55&&!player.disposed&&!document.hidden){
+      player.native.lyricsRetryAt=0;player.native.fetchAndQueueLyrics(player.native.session);
+    }
+    updateLyricConnection();updateJukebox();
   }
   function installJukebox(){
     const style=document.createElement('style');style.textContent=`#bm-serenade-jukebox{position:fixed;inset:0;z-index:1002;overflow:auto;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 18px 28px;background:#000;color:#ece7dc;font:15px/1.5 system-ui,sans-serif;touch-action:pan-y}#bm-serenade-jukebox [hidden],#bm-serenade-jukebox[hidden]{display:none!important}#bm-serenade-jukebox .inner{max-width:860px;margin:auto}#bm-serenade-jukebox header{display:flex;align-items:center;justify-content:space-between;gap:12px}#bm-serenade-jukebox h1{font:27px Georgia,serif;letter-spacing:.03em;margin:0;color:#dbc894}#bm-serenade-jukebox h2{font:23px Georgia,serif;margin:0 0 8px}#bm-serenade-jukebox .stage{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin:16px 0}#bm-serenade-jukebox figure{margin:0;text-align:center}#bm-serenade-jukebox canvas{display:block;width:100%;max-width:360px;aspect-ratio:1;margin:auto;background:#000}#bm-serenade-jukebox figcaption{min-height:3em;color:#cfbd91;font:16px Georgia,serif}#bm-serenade-jukebox .lyrics{border-left:2px solid #857752;padding:4px 14px;margin:14px 0;min-height:3.5em}#bm-serenade-jukebox .lyrics p{margin:5px 0;white-space:pre-line}#bm-serenade-jukebox [data-jlyric-line]{font:19px/1.55 Georgia,serif;color:#eedcaa}#bm-serenade-jukebox .card{border-top:1px solid #363124;padding-top:18px;margin:18px 0}#bm-serenade-jukebox button,#bm-serenade-jukebox select{font:inherit;color:inherit;border:1px solid #4f4939;border-radius:8px;background:#0d0d0d;padding:10px 12px;min-height:44px}#bm-serenade-jukebox button{cursor:pointer}#bm-serenade-jukebox button:disabled{opacity:.45}#bm-serenade-jukebox button[aria-pressed=true]{background:#232016;border-color:#c5b277;color:#f3e5b8}#bm-serenade-jukebox .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#bm-serenade-jukebox .modes button{flex:1}#bm-serenade-jukebox select{width:100%;margin-top:6px}#bm-serenade-jukebox progress{width:100%;accent-color:#c5b277;height:5px}#bm-serenade-jukebox .muted{color:#a5a196;font-size:13px}#bm-serenade-jukebox input[type=range]{width:100%;accent-color:#c5b277}#bm-serenade-jukebox button:focus-visible,#bm-serenade-jukebox select:focus-visible{outline:2px solid #f4da89;outline-offset:3px}@media(max-width:600px){#bm-serenade-jukebox .stage{grid-template-columns:1fr;gap:6px;margin-top:0}#bm-serenade-jukebox canvas{width:240px;max-width:78vw}#bm-serenade-jukebox h1{font-size:23px}#bm-serenade-jukebox .modes{margin:12px 0}}`;document.head.append(style);
@@ -102372,6 +102413,9 @@ const BattleMusic = (() => {
     jukebox.querySelector('[data-jsfx-play]').onclick=async()=>{window.settingsAudio=true;await MusicEngine.init();MusicEngine.play3DSFX(effectSelect.value);jukebox.querySelector('[data-jsfx-status]').textContent='Playing '+effectSelect.selectedOptions[0].textContent+(settings.sfx===0?' · SFX volume is muted.':'.');};
     jukebox.querySelector('[data-jdisplay]').onclick=()=>{readingMode=({all:'2d','2d':'3d','3d':'all'})[readingMode];readingCard=null;visualFrame=0;drawReading();};
     jukebox.querySelector('[data-jvisual]').onclick=flickCoin;
+    const connection=document.createElement('div');connection.className='row';connection.hidden=true;connection.setAttribute('data-jconnection-row','');
+    connection.innerHTML='<button data-jreconnect>Reconnect lyrics</button><span data-jconnection role="status"></span>';
+    jukebox.querySelector('[data-jstatus]').after(connection);connection.querySelector('[data-jreconnect]').onclick=reconnectJukeboxLyrics;
     jukebox.querySelector('[data-jplay]').onclick=async()=>{if(hold){hold=false;await MusicEngine.init();tick();}else if(current?.player?.playing)stop();else{await MusicEngine.init();tick();}updateJukebox();};
     async function stepClassic(delta){
       if(jukeboxMode==='classic'&&classicSelection!=='shuffle'){
@@ -102402,6 +102446,17 @@ const BattleMusic = (() => {
       const select=panel.querySelector('[data-persona]');if(document.activeElement!==select)select.value=settings.personas[npcIdentity(n,s.d)]||'auto';}
   }
   function setArrangement(value){if(!Object.hasOwn(C.BMMusicParts.profiles,value))return;settings.arrangement=value;save();cache.clear();for(const select of document.querySelectorAll('[data-arrangement],[data-music-arrangement]'))select.value=value;updatePanel();}
+  function handleVisibility(){
+    tick();const ctx=engine?.ctx;if(!ctx)return;
+    if(document.hidden)ctx.suspend().catch(()=>{});
+    else if(readScene().enabled)ctx.resume().then(tick).catch(()=>{});
+  }
+  function releasePage(event){
+    if(event.persisted){suspendTab();engine?.ctx?.suspend().catch(()=>{});return;}
+    stopPlayers();worker?.terminate();worker=null;workerActive=false;
+    for(const job of [...waiting.values(),...jobs]){clearTimeout(job.timeout);job.reject(Error('Page closed.'));}
+    waiting.clear();jobs.length=0;
+  }
   function installUI(){
     installJukebox();
     launch=document.createElement('button');launch.textContent='♫ Music & sound';launch.hidden=true;
@@ -102418,9 +102473,10 @@ const BattleMusic = (() => {
     launch.onclick=()=>{updatePanel();panel.showModal();updatePanel();};
     for(const target of [launch,panel])for(const event of ['click','pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','keydown','keyup','wheel'])target.addEventListener(event,e=>e.stopPropagation());
     document.body.append(launch,panel);setInterval(updatePanel,400);
-    document.addEventListener('visibilitychange',()=>{tick();if(engine?.ctx){if(document.hidden)engine.ctx.suspend().catch(()=>{});else if(window.settingsAudio!==false)engine.ctx.resume().then(tick).catch(()=>{});}});
+    document.addEventListener('visibilitychange',handleVisibility);
     for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{if(engine?.unlocked&&engine.ctx.state==='suspended'&&window.settingsAudio!==false&&!document.hidden)engine.init();},{passive:true});
-    window.addEventListener('pagehide',()=>{stopPlayers();worker?.terminate();worker=null;workerActive=false;for(const job of [...waiting.values(),...jobs]){clearTimeout(job.timeout);job.reject(Error('Page closed.'));}waiting.clear();jobs.length=0;});
+    window.addEventListener('pagehide',releasePage);
+    window.addEventListener('pageshow',event=>{if(event.persisted)handleVisibility();});
   }
   return {enterGallery,leaveGallery,openGalleryMusic,openJukebox(back){jukeboxReturn=back||null;startGame='jukebox';preGame=3;hold=false;explicit=manual=null;window.settingsAudio=true;BMTouch.cancel();BMShell.sync();BMEngine.start();void MusicEngine.init();updateJukebox();},profiles,settings,attach,tick,play,stop,togglePause,cue,followScene,next,setLevel,setPersona,setArrangement,installUI,drawReading,openSettings(){if(panel){updatePanel();panel.showModal();}},
     invalidateDirection(){tasteRevision++;cache.clear();},normalizeProfile,persona,optionsFor,resolve,voiceBudget,vocalLines,hash,region,threats,proximity,ambientKind,rateCurrent,
@@ -105432,11 +105488,77 @@ function saveJournalEntries(entries, storageKey) {
 // Durable, acknowledged records. UI actions call this once at their commit point.
 const BMActivity=(()=>{
     const key='runestones_activity_outbox';let pending=[],busy=false,next=0,lastError='',joinedTransport=null,joinedSocket=null,joinedIdentity='',joinedName='',joining=null,retry=null;
-    const watched=new WeakSet();
+    const connections=new WeakMap();
     try{pending=JSON.parse(BMStorage.getItem(key)||'[]');if(!Array.isArray(pending))pending=[];}catch{pending=[];}
     function persist(){try{BMStorage.setItem(key,JSON.stringify(pending));lastError='';}catch{lastError='Activity records could not be saved on this device.';}}
     function identity(){let id=BMStorage.getItem('runestones_player_id');if(!id){id='player_'+newStoryId();BMStorage.setItem('runestones_player_id',id);}return id;}
     function ready(transport=socket){return !!(transport?.connected&&transport===joinedTransport&&transport.id===joinedSocket&&BMStorage.getItem('runestones_player_id')===joinedIdentity);}
+    function install(transport){
+        if(!transport?.on)return null;
+        if(connections.has(transport))return connections.get(transport);
+        const state={paused:'',next:0,pending:null,reconnecting:false,error:''};connections.set(transport,state);
+        transport.on('connect',()=>{
+            state.paused='';state.next=0;state.reconnecting=false;state.error='';
+            if(socket===transport&&(BMStorage.getItem('runestones_player_id')||BMStorage.getItem('battlemage_save')))void join({quiet:true});
+        });
+        transport.on('disconnect',reason=>{
+            if(joinedTransport===transport){joinedTransport=null;joinedSocket=null;joinedIdentity='';joinedName='';}
+            if(retry?.transport===transport)retry=null;
+            if(joining?.transport===transport){const old=joining;joining=null;old.cancelled=true;old.resolve({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});}
+            // An explicit stop or replacement session must not start a reconnect tug-of-war.
+            state.paused=reason==='io server disconnect'?'SERVER_DISCONNECTED':reason==='io client disconnect'?'CLIENT_DISCONNECTED':'';
+            state.reconnecting=!state.paused&&transport.active!==false;
+            state.error=state.paused?'The online connection ended. Reconnect when you are ready.':'The server connection was interrupted.';
+            state.pending?.finish({ok:false,code:state.paused||'OFFLINE',error:state.error,retryAfterMs:1000});
+        });
+        transport.io?.on?.('reconnect_failed',()=>{state.reconnecting=false;state.error='The server could not reconnect. You can retry here.';});
+        transport.io?.on?.('reconnect_attempt',()=>{state.reconnecting=true;});
+        transport.io?.on?.('reconnect_error',()=>{state.reconnecting=false;});
+        return state;
+    }
+    function connectionStatus(){
+        const transport=socket,state=connections.get(transport);
+        if(ready(transport))return {phase:'ready',error:'',retryAfterMs:0};
+        if(transport?.connected){
+            if(joining?.transport===transport&&joining.id===transport.id)return {phase:'authenticating',error:'',retryAfterMs:0};
+            const failed=retry?.transport===transport&&retry.id===transport.id?retry:null;
+            return {phase:failed?.result.code==='RECOVERY_REQUIRED'?'recovery':failed?'waiting':'connected',code:failed?.result.code,error:failed?.result.error||'',retryAfterMs:failed&&Number.isFinite(failed.at)?Math.max(0,failed.at-Date.now()):0};
+        }
+        if(navigator.onLine===false)return {phase:'offline',error:'This device is offline.',retryAfterMs:1000};
+        if(state?.paused)return {phase:'paused',code:state.paused,error:state.error,retryAfterMs:0};
+        return {phase:state?.pending||state?.reconnecting?'connecting':'offline',error:state?.error||'The server connection is offline.',retryAfterMs:Math.max(0,(state?.next||0)-Date.now())};
+    }
+    function reconnect(options={}){
+        const transport=socket,state=install(transport),quietOptions={quiet:true,...options};
+        const authenticate=()=>!quietOptions.background||BMStorage.getItem('runestones_player_id')||BMStorage.getItem('battlemage_save')?join(quietOptions):Promise.resolve({ok:true,connected:true});
+        if(transport?.connected)return authenticate();
+        if(!state||typeof transport.connect!=='function'||navigator.onLine===false||document.hidden)return Promise.resolve({ok:false,code:'OFFLINE',error:'The server connection is offline.',retryAfterMs:1000});
+        if(state.paused&&!options.interactive)return Promise.resolve({ok:false,code:state.paused,error:state.error});
+        if(state.pending){if(options.interactive){state.pending.options.interactive=true;state.pending.options.background=false;}return state.pending.promise;}
+        if(Date.now()<state.next)return Promise.resolve({ok:false,code:'CONNECTING',error:state.error||'Waiting to reconnect to the server.',retryAfterMs:state.next-Date.now()});
+        state.paused='';state.error='';state.reconnecting=true;state.next=Date.now()+15000;
+        let resolve,timer,ended=false;const attempt={options:quietOptions,promise:new Promise(done=>{resolve=done;}),finish:null};
+        const finish=result=>{
+            if(ended)return;ended=true;clearTimeout(timer);transport.off?.('connect',connected);transport.off?.('connect_error',failed);
+            if(state.pending===attempt)state.pending=null;
+            if(!result?.ok){state.reconnecting=false;state.error=result?.error||'The server could not reconnect.';}
+            resolve(result);
+        };
+        const connected=()=>{
+            if(socket!==transport){finish({ok:false,code:'OFFLINE',error:'The server connection changed.',retryAfterMs:1000});return;}
+            Promise.resolve(authenticate()).then(finish,()=>finish({ok:false,code:'AUTH_FAILED',error:'Online character sign-in could not finish.',retryAfterMs:5000}));
+        };
+        const failed=()=>finish({ok:false,code:'OFFLINE',error:'The server could not reconnect. Please try again shortly.',retryAfterMs:Math.max(1000,state.next-Date.now())});
+        attempt.finish=finish;state.pending=attempt;
+        transport.on('connect',connected);transport.on('connect_error',failed);
+        timer=setTimeout(()=>finish({ok:false,code:'CONNECT_TIMEOUT',error:'The server is taking longer to reconnect.',retryAfterMs:5000}),20000);
+        try{transport.connect();}catch{failed();}
+        return attempt.promise;
+    }
+    const resumeConnection=()=>{if(!document.hidden)void reconnect({background:true});};
+    document.addEventListener('visibilitychange',resumeConnection);
+    window.addEventListener('pageshow',event=>{if(event.persisted)resumeConnection();});
+    window.addEventListener('online',resumeConnection);
     function join(options={}){
         if(!socket?.connected)return Promise.resolve({ok:false,code:'OFFLINE',error:'The server connection is offline.',retryAfterMs:1000});
         let name=playerName||'Player';if([0,1,2,3,'options','options2'].includes(startGame))try{name=JSON.parse(BMStorage.getItem('battlemage_save')||'null')?.name||name;}catch{}
@@ -105447,14 +105569,8 @@ const BMActivity=(()=>{
         if(retry?.transport===transport&&retry.id===id&&retry.actorId===actorId&&Date.now()<retry.at&&!(options.interactive&&retry.result.code==='RECOVERY_REQUIRED')){
             return Promise.resolve({...retry.result,...(Number.isFinite(retry.at)?{retryAfterMs:Math.max(0,retry.at-Date.now())}:{})});
         }
-        if(!watched.has(transport)){
-            watched.add(transport);transport.on?.('disconnect',()=>{
-                if(joinedTransport===transport){joinedTransport=null;joinedSocket=null;joinedIdentity='';joinedName='';}
-                if(retry?.transport===transport)retry=null;
-                if(joining?.transport===transport){const old=joining;joining=null;old.cancelled=true;old.resolve({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});}
-            });
-        }
-        const attempt={transport,id,promise:null,options:{interactive:!!options.interactive},cancelled:false,resolve:null};let resolve;
+        install(transport);
+        const attempt={transport,id,promise:null,options:{interactive:!!options.interactive,quiet:!!options.quiet},cancelled:false,resolve:null};let resolve;
         attempt.promise=new Promise(done=>{resolve=done;});attempt.resolve=resolve;joining=attempt;
         const finish=result=>{
             if(joining===attempt)joining=null;
@@ -105500,7 +105616,7 @@ const BMActivity=(()=>{
             pending=pending.filter(e=>!ack.has(e.id));persist();next=0;
         });
     }
-    return {record,tick,join,ready,clear(){pending=[];persist();},get pending(){return pending.length;},get error(){return retry?.result.error||lastError;}};
+    return {record,tick,join,ready,install,reconnect,connectionStatus,clear(){pending=[];persist();},get pending(){return pending.length;},get error(){return retry?.result.error||lastError;}};
 })();
 
 // A visit ledger belongs to one accepted invitation, not to a socket connection.
