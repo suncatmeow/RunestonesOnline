@@ -7245,34 +7245,75 @@ Return only the revised prose. Retain the same ending point, every consequential
     async function serveTaliesinLyrics(socket,data,callback){
         if(typeof callback!=='function')return;
         const batch=data?.batch===true;
-        const reply=result=>{if(socket.connected!==false)callback(result);};
-        const rest=()=>reply(batch?{ok:false,error:'New lyrics are unavailable; continue the instrumental and retry.'}:
-            '[LYRICS_UI]-[/LYRICS_UI][LYRICS_PHONETIC]-[/LYRICS_PHONETIC]');
+        let replied=false;
+        const reply=result=>{if(replied)return;replied=true;if(socket.connected!==false)callback(result);};
         let state=TALIESIN_SESSIONS.get(socket);
-        if(!state){state={lines:[],pending:false,nextGeneration:0};TALIESIN_SESSIONS.set(socket,state);}
-        if(!state.lines.length){
-            if(state.pending||Date.now()<state.nextGeneration||isBankrupt()){rest();return;}
-            state.pending=true;state.nextGeneration=Date.now()+30000;
-            try{
-                const tale=BARDIC_TALES[Math.floor(Math.random()*BARDIC_TALES.length)];
-                const prompt=`Write a 24-line Taliesin song telling this tale:
+        if(!state){state={lines:[],ready:null,pending:false,nextGeneration:0,failure:null};TALIESIN_SESSIONS.set(socket,state);}
+        const unavailable=(value,retryAfterMs=30000)=>{
+            const code=Object.hasOwn(TWILIGHT_ERRORS,value)?value:'UNAVAILABLE';
+            reply(batch?{ok:false,lines:null,code,error:TWILIGHT_ERRORS[code],retryAfterMs:Math.max(1000,Math.min(30000,retryAfterMs))}:
+                '[LYRICS_UI]-[/LYRICS_UI][LYRICS_PHONETIC]-[/LYRICS_PHONETIC]');
+        };
+        const deliver=()=>{
+            // A batch always gets a complete tale. A legacy listener keeps any
+            // verse it has already started, even while a new batch is composed.
+            if(batch){
+                if(!state.ready)return false;
+                const lines=state.ready;state.ready=null;reply({ok:true,lines});return true;
+            }
+            if(!state.lines.length&&state.ready){state.lines=state.ready;state.ready=null;}
+            if(!state.lines.length)return false;
+            const line=state.lines.shift();reply(`[LYRICS_UI]${line.ui}[/LYRICS_UI][LYRICS_PHONETIC]${line.phonetic}[/LYRICS_PHONETIC]`);
+            return true;
+        };
+        if(deliver())return;
+        const now=Date.now();
+        if(state.pending){unavailable('COMPOSING',state.nextGeneration-now);return;}
+        if(now<state.nextGeneration){unavailable('COOLDOWN',state.nextGeneration-now);return;}
+        if(isBankrupt()){unavailable('AI_BUDGET');return;}
+        state.pending=true;state.nextGeneration=now+30000;state.failure=null;
+        let generation=null;
+        try{
+            const tale=BARDIC_TALES[Math.floor(Math.random()*BARDIC_TALES.length)];
+            const prompt=`Write a 24-line Taliesin song telling this tale:
 TITLE: ${tale.title}\nPLOT: ${tale.arc}
 Line 1 announces the tale. Lines 2-6 establish it; 7-16 develop it; 17-24 resolve it.
-Each line is 1-3 words, singable standard English. Return ONLY a JSON array of exactly
-24 objects with "ui" (normal capitalization) and "phonetic" (the same words in lowercase,
-NOT phonetic notation). No commentary or instructions inside the lines.`;
-                const result=await journalDeadline(taliesinModel.generateContent(prompt),20000);
-                if(result.response.usageMetadata)updateBudget(result.response.usageMetadata,socket.id);
-                const match=result.response.text().match(/\[\s*\{[\s\S]*\}\s*\]/);
-                const verse=JSON.parse(match?.[0]||'null');
-                if(!Array.isArray(verse)||verse.length!==24||verse.some(line=>!line||typeof line.ui!=='string'||
-                    !line.ui.trim()||line.ui.length>80||line.ui.trim().split(/\s+/).length>3||/[<>\[\]{}]/.test(line.ui)))throw Error('Invalid Taliesin verse.');
-                state.lines=verse.map(line=>({ui:line.ui.trim(),phonetic:line.ui.trim().toLowerCase()}));
-            }catch(error){console.warn('[Taliesin lyrics]',error.message);rest();return;}
-            finally{state.pending=false;}
+Each line is 1-3 short, singable standard English words.
+Return ONLY a JSON array of exactly 24 line arrays containing the full song in order.
+Each line array contains 1-3 strings, with exactly ONE word in each string.
+Use plain English spelling and ASCII letters; apostrophes inside words are allowed.
+Every line must fit within 40 characters when its words are joined with single spaces.
+No section labels, stage directions, placeholders, phonetic notation, markdown or commentary.`;
+            // Both songs use the same bounded words; Taliesin keeps its public
+            // {ui,phonetic} lines and legacy single-line replies.
+            generation=Promise.resolve().then(()=>taliesinModel.generateContent({
+                contents:[{role:'user',parts:[{text:prompt}]}],
+                generationConfig:{responseMimeType:'application/json',responseSchema:TWILIGHT_LYRIC_SCHEMA}
+            })).then(result=>{
+                if(result?.response?.usageMetadata)updateBudget(result.response.usageMetadata,socket.id);
+                let lines;
+                try{
+                    const verse=JSON.parse(journalResponse(result));
+                    if(!Array.isArray(verse)||verse.length!==24)throw Error();
+                    lines=verse.map(twilightLyricLine);
+                    if(lines.some(line=>!line))throw Error();
+                }catch{const error=Error('Unusable Taliesin lyrics.');error.code='INVALID_LYRICS';throw error;}
+                state.ready=lines.map(ui=>({ui,phonetic:ui.toLowerCase()}));
+            }).catch(error=>{
+                state.failure=twilightErrorCode(error);
+                console.warn('[Taliesin lyrics]',state.failure);
+            }).finally(()=>{state.pending=false;});
+            // The reply deadline never discards the owned generation. A complete
+            // late song remains queued for the listener's next automatic retry.
+            await journalDeadline(generation,20000);
+            if(!deliver())unavailable(state.failure||'UNAVAILABLE',state.nextGeneration-Date.now());
+        }catch(error){
+            const code=twilightErrorCode(error);
+            console.warn('[Taliesin lyrics]',code);
+            unavailable(code,state.nextGeneration-Date.now());
+        }finally{
+            if(!generation)state.pending=false;
         }
-        if(batch)reply({ok:true,lines:state.lines.splice(0,24)});
-        else{const line=state.lines.shift();reply(`[LYRICS_UI]${line.ui}[/LYRICS_UI][LYRICS_PHONETIC]${line.phonetic}[/LYRICS_PHONETIC]`);}
     }
 
     // These battles use the existing Ancient Stories, without matching "war" inside "warmth".
