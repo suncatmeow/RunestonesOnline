@@ -2,11 +2,11 @@
   "application": "BattleMage Runestones",
   "version": 202,
   "serverVersion": "1.10.148",
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
-  "supersedes": "BattleMage Runestones v202 r30",
+  "supersedes": "BattleMage Runestones v202 r33",
   "deployed": false,
   "files": [
     "index.html",
@@ -23,18 +23,18 @@
     "model": "SUNCAT_MODEL changes the default brain model. SUNCAT_CHARACTER_MODEL, SUNCAT_GM_MODEL, SUNCAT_UTILITY_MODEL and SUNCAT_MODERATION_MODEL override their conversation roles.",
     "modelExample": "gemini-3.1-flash-lite",
     "accounting": "SUNCAT_AI_INPUT_PER_MILLION and SUNCAT_AI_OUTPUT_PER_MILLION set cost estimates; this is not a provider billing cap.",
-    "deployment": "Use the paired r31 index.html and server 1.10.148 from this package. The new server is required for structured Twilight lyrics and listener activity handling. Existing hosting variables, account state and persistence remain in use. This package has not been deployed.",
+    "deployment": "This r34 change only requires replacement of index.html. Server 1.10.148, package.json and package-lock.json remain byte-identical to r33. No new server deployment, dependency or hosting settings are required. This release has not been pushed or deployed.",
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited.",
     "battleOracle": "No new dependencies or secret settings. Uses the existing SUNCAT_MODEL override and AI budget. The client waits for authenticated join and has a 45-second overall timeout."
   },
-  "clientSha256": "d6ffa800144e4e96090e1f33a77d7bdd2a244e6f0682ce3408f6fdf2e43cb3e0",
+  "clientSha256": "5969ab9cb221c885e937b8c31a93ebd050ebcb87fd9e33c63efcdb5b015d7ef3",
   "serverSha256": "7f96107964dd6d5cf6eec9ef5873b37655e9c2dd57348769307cd6952cffac55",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
-    "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
+    "implemented": "Living Hallows passes 1\u20138, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
     "next": "Eastern atlas layout and connected routes, then early Indian-subcontinent and Chinese settlement chapters, followed by cultivation. Cherry after dark/Vampire progression deferred by user. Gold unavailable. Islands/fisherman skipped; minigame leagues await discussion.",
-    "chronology": "Same-founder game adaptation; Nuada is a separate Tuatha leader, not Iobáth renamed."
+    "chronology": "Same-founder game adaptation; Nuada is a separate Tuatha leader, not Iob\u00e1th renamed."
   },
   "loreSources": [
     {
@@ -43,7 +43,7 @@
     },
     {
       "url": "https://celt.ucc.ie/published/T300011.html",
-      "use": "Falias–stone, Gorias–spear, Findias–Sword of Nuada, Murias–cauldron. Quest tasks and three field outcomes are game adaptations."
+      "use": "Falias\u2013stone, Gorias\u2013spear, Findias\u2013Sword of Nuada, Murias\u2013cauldron. Quest tasks and three field outcomes are game adaptations."
     },
     "https://www.english-heritage.org.uk/siteassets/home/visit/places-to-visit/tintagel-castle/history-and-legend/tintagel-castle-phased-plan-2020.pdf",
     "https://historicengland.org.uk/research/results/reports/6616/TintagelCastleandIslandCornwallArchaeologicalSurveyEnhancement",
@@ -136,7 +136,7 @@
     "totalAtlasCharts": 448,
     "projection": "Equal Earth (spherical equal-area)",
     "source": "Natural Earth 1:10m coastlines via the QGIS world map dataset",
-    "interpretation": "A continuous geographic atlas from 90° north to 90° south, represented by separately traversable regions. Local distances and relief are compressed for play."
+    "interpretation": "A continuous geographic atlas from 90\u00b0 north to 90\u00b0 south, represented by separately traversable regions. Local distances and relief are compressed for play."
   },
   "naming": {
     "maps": {
@@ -277,14 +277,14 @@
         "nameOrigin": "Ancient Sanskrit word for sea or ocean, adopted as a game label, not a recovered prehistoric proper name."
       },
       "100": {
-        "name": "Ériu · Northern Coast",
+        "name": "\u00c9riu \u00b7 Northern Coast",
         "aliases": [
           "Ireland"
         ],
         "nameOrigin": "Traditional Irish name used for an adapted fantasy region."
       },
       "102": {
-        "name": "Ériu · Southern Coast",
+        "name": "\u00c9riu \u00b7 Southern Coast",
         "aliases": [
           "Ireland"
         ],
@@ -303,14 +303,14 @@
       "Youxiong",
       "Huaxu"
     ],
-    "notes": "Historical, archaeological and mythical labels are game adaptations, not a claim that all cultures coexisted or used these names in 4500–2500 BCE.",
+    "notes": "Historical, archaeological and mythical labels are game adaptations, not a claim that all cultures coexisted or used these names in 4500\u20132500 BCE.",
     "mononofu169": {
       "card": "Mononofu",
       "searchAlso": [
         "Mononopu",
         "Samurai"
       ],
-      "note": "Mononofu is an old Japanese word for a warrior. The earlier form mononopu appears in the Man’yōshū, where it also refers to people serving the court.",
+      "note": "Mononofu is an old Japanese word for a warrior. The earlier form mononopu appears in the Man\u2019y\u014dsh\u016b, where it also refers to people serving the court.",
       "sources": [
         "https://oncoj.ninjal.ac.jp/texts_Japanese.html",
         "https://jmapps.ne.jp/kokugakuin/det.html?data_id=32360",
@@ -320,7 +320,7 @@
   },
   "questTracking": {
     "storage": "character memory.questLog97",
-    "open": "Player → Quests",
+    "open": "Player \u2192 Quests",
     "categories": [
       "major",
       "mini"
@@ -335,11 +335,11 @@
     "tracking": "One outlined focus; yellow stars remain for active authored objectives",
     "knownMainChapters": "Encountered chapters persist in the log; unseen quests are not pre-completed or auto-accepted",
     "classRumors": "Personal favors and rumors use memory.classRumors150. Tracking an earned rumor shows the teacher until discovery. The apprenticeship has its own entry and acceptance.",
-    "minimap": "Local markers show an available quest (?), a turn-in (!), or an active objective (★). Distant maps do not project markers onto this minimap.",
+    "minimap": "Local markers show an available quest (?), a turn-in (!), or an active objective (\u2605). Distant maps do not project markers onto this minimap.",
     "world": "Nearby quest actors and interactable objects receive a gold silhouette. It brightens when faced and clears after completion."
   },
   "performance": {
-    "nativeCherryPoseCache": "At most two sets, 8 directions × 4 frames × 160 × 160 RGBA: about 6.6 MB; reused across performances",
+    "nativeCherryPoseCache": "At most two sets, 8 directions \u00d7 4 frames \u00d7 160 \u00d7 160 RGBA: about 6.6 MB; reused across performances",
     "coastalFloorDrawing": "New ground surfaces coalesced into row spans at initialization; coast clipping prepared once",
     "spotlight": "One depth-clipped cone and pool per rendered stage, no growing particle lists",
     "audience": "WeakMap of small per-actor saved state; native sprite caches reused; no new particles, actors or animation textures.",
@@ -350,13 +350,13 @@
       "measuredMobilePerformance": false
     },
     "kraken105": {
-      "terrain": "One 100×100 chart; 348 island/landing dry tiles replacing the 57-tile old campsite; 11 low ruin wall slabs. Map borders unchanged.",
-      "animation": "Analytic clock-based ship position, five stationary crew animation states, four cached models × 8 directional frames × 128-pixel stamps. No path search each frame.",
+      "terrain": "One 100\u00d7100 chart; 348 island/landing dry tiles replacing the 57-tile old campsite; 11 low ruin wall slabs. Map borders unchanged.",
+      "animation": "Analytic clock-based ship position, five stationary crew animation states, four cached models \u00d7 8 directional frames \u00d7 128-pixel stamps. No path search each frame.",
       "network": "One bounded numeric clock field on the existing presence heartbeat; no new periodic message type.",
       "measuredMobilePerformance": false
     },
     "tintagel108": {
-      "terrain": "Precomputed 100×100 geometry; 2,416 total Tintagel slabs, with 1,073 newly authored cells; no more than four non-overlapping new layers per cell.",
+      "terrain": "Precomputed 100\u00d7100 geometry; 2,416 total Tintagel slabs, with 1,073 newly authored cells; no more than four non-overlapping new layers per cell.",
       "paths": "556 authored path cells. Floor clipping occurs on load/decoration rebuild and keeps the existing 32-tile draw culling.",
       "newNetworkMessages": 0,
       "measuredMobilePerformance": false
@@ -368,7 +368,7 @@
   },
   "historicalLiveInspection": {
     "checkedDateUtc": "2026-11-14",
-    "workspace": "Suncat’s workspace",
+    "workspace": "Suncat\u2019s workspace",
     "service": "BattleMage",
     "dashboardUrl": "https://dashboard.render.com/web/srv-d5l2cg1r0fns738tk8t0",
     "serviceUrl": "https://battlemage.onrender.com",
@@ -390,6 +390,9 @@
     "currentStatus": "Historical snapshot before the user reported committing changes; not evidence of the currently deployed version."
   },
   "changes": [
+    "Twilight chooses normal solo, duet or three-voice harmony per lyric line, with a slight solo preference, short repeated groups and a final trio. Each complete song retains its chosen arrangement through retries and temporary tab suspension.",
+    "Exact pronunciation entries make rages two syllables (RAY-jiz) and writhes one syllable (RYTHZ) in all three existing singing dictionaries; lyric spelling remains unchanged.",
+    "Taliesin now waits for acknowledged character sign-in before requesting lyrics, exposes lyric loading/retry status and uses the same jukebox reconnect and tab-preservation support as Twilight.",
     "Battle Oracle appears beside Settings only during local action selection, before Attack, Item or Spell is committed.",
     "Readings use both active figures, their field attachments, effective dice, condition counters and all four rune owners. Both hands, deck order and unresolved choices are excluded.",
     "One previous committed round is summarized only after its public actions, rune award and replacement draws have completed. The first round has no invented recap.",
@@ -401,7 +404,7 @@
     "View the reworked Rogue and Tentacle illustrations and their earlier artwork.",
     "Arthur and the Suncat familiar have refined native models.",
     "Online Taliesin and Twilight begin with instrumental accompaniment while requesting fresh complete lyrics; bundled default verses are reserved for offline playback.",
-    "Twilight composes a complete 24-line song from an existing Ancient Story protagonist’s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
+    "Twilight composes a complete 24-line song from an existing Ancient Story protagonist\u2019s most desperate battle, preserves the source outcome, and requests the next tale near the ending.",
     "Requested Cherry performances finish their complete generated song instead of stopping at the former three-minute timer.",
     "Twilight reuses its eight-bar instrumental ending after lyric lines 8 and 16, follows each with the original quiet eight-bar lead-in and build, and retains the final ending after line 24; the complete arrangement is 144 bars.",
     "First-person touch look turns the visible body and its eye offset with the final camera heading during 3D exploration.",
@@ -411,9 +414,10 @@
     "First-person weapon, shield and body orientation now agrees with the existing exterior model hand; eye offsets and the associated blade/spin-kick contact direction use the same basis."
   ],
   "previousRelease": {
-    "version": 201,
-    "serverVersion": "1.10.133",
-    "summary": "Working on the Nile"
+    "version": 202,
+    "clientRevision": 33,
+    "serverVersion": "1.10.148",
+    "summary": "Normal solo restored in the final Twilight verse; prior lyric recovery retained."
   },
   "validation": {
     "offlineFreshJournal": [
@@ -424,7 +428,7 @@
       "The revised Knight, founding and tavern chapters render through their final lines",
       "The Lore shelf reaches the same book and retains both campaign histories",
       "An ordinary volume still has its normal page controls",
-      "Four revised chapters follow the approved chronology; Priest’s childhood, adult practice and first meeting with Solgata agree",
+      "Four revised chapters follow the approved chronology; Priest\u2019s childhood, adult practice and first meeting with Solgata agree",
       "Lore manual opens offline, displays all ten entries, and closes without quest or inventory changes",
       "Client-owned garden exposes a real plant, harvests it once and replays its receipt"
     ],
@@ -436,7 +440,7 @@
       "The revised Knight, founding and tavern chapters render through their final lines",
       "The Lore shelf reaches the same book and retains both campaign histories",
       "An ordinary volume still has its normal page controls",
-      "Four revised chapters follow the approved chronology; Priest’s childhood, adult practice and first meeting with Solgata agree",
+      "Four revised chapters follow the approved chronology; Priest\u2019s childhood, adult practice and first meeting with Solgata agree",
       "Lore manual opens offline, displays all ten entries, and closes without quest or inventory changes",
       "Client-owned garden exposes a real plant, harvests it once and replays its receipt"
     ],
@@ -483,8 +487,8 @@
     ],
     "forestAndGuild159": [
       "Started standalone client with new and saved characters and an in-process network transport.",
-      "Exercised the dance from the guild desk through an incorrect move, cancel, retry and completion; entered Cherry’s guest quest directly.",
-      "Completed the Orcynia battle, escort and report; tested the carter’s vigil and the captain’s watch.",
+      "Exercised the dance from the guild desk through an incorrect move, cancel, retry and completion; entered Cherry\u2019s guest quest directly.",
+      "Completed the Orcynia battle, escort and report; tested the carter\u2019s vigil and the captain\u2019s watch.",
       "Exercised spend, undo, retroactive bonuses, stacking multiple sources, reset, and reinvestment.",
       "Sampled 80 forest populations, checked spacing and rare spawns, night-watch guarantees and seven regional wildlife tables.",
       "Started the packaged server locally and verified the version endpoint."
@@ -504,7 +508,7 @@
     "havenLanding162": [
       "Tested the Fisher favor through the guild, by direct discovery, on repeat visits, and with in-progress and completed leads. The objective advances to the old shore priest.",
       "Checked water across both hull footprints, dry boarding, a locked passage, and round trips to Tingis with both the story and guild-rank unlocks.",
-      "Verified the captain’s watch and the separate western ferry round trip, eight mooring sprite directions, and the updated server actor catalog and saved Haven records."
+      "Verified the captain\u2019s watch and the separate western ferry round trip, eight mooring sprite directions, and the updated server actor catalog and saved Haven records."
     ],
     "originalClasses163": [
       "Exercised the seven teacher menus, field-actor stages and teacher turn-ins on fresh and saved clients. The full Warrior battle/escort/report and Haven referral regressions passed.",
@@ -513,12 +517,12 @@
     ],
     "v164": {
       "classAccess": "All seven original classes were checked through their field teachers and turn-ins. Battle Mage still requires the High Priestess.",
-      "guildAndHaven": "The seven guild menus, the absence of the old local class contacts and the chart mender’s actual position passed interaction checks.",
+      "guildAndHaven": "The seven guild menus, the absence of the old local class contacts and the chart mender\u2019s actual position passed interaction checks.",
       "cherry": "Verified first performance, second conversation, departure on the following visit and directions into the existing family rescue.",
       "dialogue": "Checked the awning description and sentence paging across four narrow dialogue boxes and in portrait Chromium.",
       "questMarkers": "Checked the local active silhouette, its facing response and disappearance at distance or after interaction. Cross-map stars were absent.",
       "studio": "Six dice animate across a menu refresh and a simulated browser visibility change.",
-      "loading": "Cold offline launch exercised in Chromium using a 412 × 875 viewport, with real portrait counts and the existing joke captions.",
+      "loading": "Cold offline launch exercised in Chromium using a 412 \u00d7 875 viewport, with real portrait counts and the existing joke captions.",
       "server": "The matching server answered /version with client 164 and server 1.10.96."
     },
     "v165": {
@@ -597,7 +601,7 @@
         },
         {
           "name": "Zombie",
-          "map": "Armorica · The ruined keep",
+          "map": "Armorica \u00b7 The ruined keep",
           "facings": 8,
           "attackPoses": 3,
           "seeds": 35,
@@ -620,11 +624,11 @@
     },
     "v173": {
       "retiredSprite": "Checked all six authored users, restored and custom actors and server ledger migration. The old sprite recipe is absent. Compared the 48 surviving regional sprite renders. Verified the native Priest mesh.",
-      "cardTable": "Rendered actual card faces with a native canvas. The 360 × 740 CSS viewport rendered at 1080 × 2220 for a 3× display and reverted to 360 × 740 for the mobile exploration profile. Tested both sides, numeric modes 4 to 8, Adventure battle, rotation, device pixel ratios and the 4-megapixel budget. Checked title and dice drawing.",
+      "cardTable": "Rendered actual card faces with a native canvas. The 360 \u00d7 740 CSS viewport rendered at 1080 \u00d7 2220 for a 3\u00d7 display and reverted to 360 \u00d7 740 for the mobile exploration profile. Tested both sides, numeric modes 4 to 8, Adventure battle, rotation, device pixel ratios and the 4-megapixel budget. Checked title and dice drawing.",
       "scope": "Renderer and save-data tests. Physical Android and live multiplayer not tested."
     },
     "v174": {
-      "galleryAndTarot": "Chromium at 360×640 and 640×300. Checked the reader fits the screen, pagination, filtered variant order, back to the original list position, rapid Previous/Next, all four positions in the four-card spread, the spread guide and offline interpretation.",
+      "galleryAndTarot": "Chromium at 360\u00d7640 and 640\u00d7300. Checked the reader fits the screen, pagination, filtered variant order, back to the original list position, rapid Previous/Next, all four positions in the four-card spread, the spread guide and offline interpretation.",
       "menu": "Rendered all seven emblems in portrait and landscape. Tested pause, settings, resume, keep playing and confirmed exit in standalone CPU, local and Tactics matches.",
       "cardBattles": "Checked all split/full and alternate deck combinations. Validated 78 unique tarot slots per constructed deck with 109 eligible alternates. Tested the Emperor tutorial and the Adventure NPC battle entry point, including Lycan Ace on the field, attack selection, Ice Dagger stat effects and saved card formats.",
       "interactions": "Checked forward-facing line of sight for Talk and Break, valid target locks, nearby loot and forage, disappearing bodies blocking grounded players and enemies and jumping clear. Tested reported Tintagel guard and shore priest locations, wall repair after load, and Priest class recognition through the correct NPC.",
@@ -635,11 +639,11 @@
       "scope": "Browser tests used Chromium with emulated mobile viewports. Physical Android, a live Suncat interpretation and public multiplayer were not tested."
     },
     "v175": {
-      "menus": "Rendered five main emblems and both submenu sets in Chromium at 360×640 and 640×360. Checked Card Battles, Tactics, pause/leave, Settings and return routes. The Gallery emblem uses the Tarot shield mesh.",
+      "menus": "Rendered five main emblems and both submenu sets in Chromium at 360\u00d7640 and 640\u00d7360. Checked Card Battles, Tactics, pause/leave, Settings and return routes. The Gallery emblem uses the Tarot shield mesh.",
       "cards": "Checked exact restoration of list scroll on an unchanged card, anchoring after Next and Previous, retained filter/tab/focus for a Walking Elder variant and phone rotation.",
-      "stories": "Opened the existing Before the Oak, The Fool’s Journey and Guild history collections. Checked chapter picker, Next/Previous and last chapter bounds in all three, the optional guild spoiler guide, and the route back to Gallery.",
+      "stories": "Opened the existing Before the Oak, The Fool\u2019s Journey and Guild history collections. Checked chapter picker, Next/Previous and last chapter bounds in all three, the optional guild spoiler guide, and the route back to Gallery.",
       "soundtrack": "Checked Chromium Web Audio with Taliesin, Twilight of the Gods and Shuffle. The same active song player and clock persisted across Gallery pages, including an open chapter and card detail. Pause survived returning to Music. Leaving Gallery restored the main menu score and Tarot selected its own scene.",
-      "tarot": "All four backdrop canvases matched the original rune drawing at 360×640 and 640×300. Checked their proportions, card visibility, card taps, returning to the same deal, spread help and offline interpretation controls.",
+      "tarot": "All four backdrop canvases matched the original rune drawing at 360\u00d7640 and 640\u00d7300. Checked their proportions, card visibility, card taps, returning to the same deal, spread help and offline interpretation controls.",
       "scope": "Chromium with mobile viewports; the release was not played on a physical Android device."
     },
     "atlas192": {
@@ -852,7 +856,7 @@
           "global budget and absent model return promptly without model work",
           "the production wrapper uses the configured model and bills the Oracle exactly once",
           "the production wrapper rejects exhausted budgets and missing credentials without provider work",
-          "the Oracle shares the production wrapper’s global eight-request essential limit",
+          "the Oracle shares the production wrapper\u2019s global eight-request essential limit",
           "disconnect, closed service and player replacement cannot deliver a successful late reading",
           "empty, incomplete and control-like model outputs never become successful readings"
         ]
@@ -866,7 +870,7 @@
     "Suncat harvests a plant with a herbalism check. Pocket digging is played by the human. Fishing, mining, smithing and the three tavern games provide instructions only for Suncat."
   ],
   "questInventory": {
-    "open": "Player → Items → Quest Items",
+    "open": "Player \u2192 Items \u2192 Quest Items",
     "source": "Existing quest stacks and current saved carrying/delivery flags; no duplicate material stacks",
     "sprites": "Code-native pixel silhouettes for rope, chest, roll, parcel, letter, orders, ledger, food, draught, bandages, moonleaf, sunsage, lamp and generic keepsake; existing Cherry sprite retained",
     "unknownFutureFlags": "New story-only pickup flags need explicit projections; arbitrary boolean quest progress is not automatically treated as a carried object."
@@ -968,7 +972,7 @@
   "guildLore": {
     "entries": 39,
     "words": 14636,
-    "location": "Journal & Quests → Lore → Guild history",
+    "location": "Journal & Quests \u2192 Lore \u2192 Guild history",
     "mainStoryUnchanged": true,
     "entryIDsPreserved": true,
     "reader": "Previous and Next at the top and bottom of every chapter; expandable guide notes below original prose.",
@@ -981,20 +985,20 @@
     "originsBook": {
       "title": "Before the Oak",
       "chapters": [
-        "I · Warrior · The Ox with One Broken Horn",
-        "II · Knight · The Spare Reins",
-        "III · Mage · Company for a Stone",
-        "IV · Priest · The Second Fish",
-        "V · Rogue · The Price of a Handkerchief",
-        "VI · Dancer and Cherry · Two Shares at the Village Inn",
-        "VII · Hunter · The Brother at Supper",
-        "VIII · Solgata · The First Name in the Book",
-        "IX · Drunk · The Third Verse"
+        "I \u00b7 Warrior \u00b7 The Ox with One Broken Horn",
+        "II \u00b7 Knight \u00b7 The Spare Reins",
+        "III \u00b7 Mage \u00b7 Company for a Stone",
+        "IV \u00b7 Priest \u00b7 The Second Fish",
+        "V \u00b7 Rogue \u00b7 The Price of a Handkerchief",
+        "VI \u00b7 Dancer and Cherry \u00b7 Two Shares at the Village Inn",
+        "VII \u00b7 Hunter \u00b7 The Brother at Supper",
+        "VIII \u00b7 Solgata \u00b7 The First Name in the Book",
+        "IX \u00b7 Drunk \u00b7 The Third Verse"
       ]
     }
   },
   "testRealm777": {
-    "name": "Moonlit Meadow · The unclaimed cottage",
+    "name": "Moonlit Meadow \u00b7 The unclaimed cottage",
     "dimensions": [
       48,
       48
@@ -1005,7 +1009,7 @@
       "y": 35.8,
       "dir": 0
     },
-    "exit": "Use the nearby trail marker → Return to Haven, or .hack//teleport 2",
+    "exit": "Use the nearby trail marker \u2192 Return to Haven, or .hack//teleport 2",
     "cachedImages": 37,
     "authoredNPCs": 11,
     "worldClockUnchanged": true,
@@ -1050,7 +1054,7 @@
       "consumed": false
     },
     "contents": [
-      "previous owner’s door note",
+      "previous owner\u2019s door note",
       "notebook",
       "garden label",
       "cave warning",
@@ -1205,7 +1209,7 @@
       },
       {
         "id": 33,
-        "name": "Armorica · The ruined keep",
+        "name": "Armorica \u00b7 The ruined keep",
         "profile": "coast",
         "plants": 244,
         "raised": 0,
@@ -1240,7 +1244,7 @@
       },
       {
         "id": 40,
-        "name": "Iberia · La Rioja",
+        "name": "Iberia \u00b7 La Rioja",
         "profile": "field",
         "plants": 735,
         "raised": 0,
@@ -1251,7 +1255,7 @@
       },
       {
         "id": 42,
-        "name": "Deshret · The Red Land",
+        "name": "Deshret \u00b7 The Red Land",
         "profile": "dry",
         "plants": 902,
         "raised": 0,
@@ -1263,7 +1267,7 @@
       },
       {
         "id": 43,
-        "name": "Kemet · The river and the healing house",
+        "name": "Kemet \u00b7 The river and the healing house",
         "profile": "dry",
         "plants": 893,
         "raised": 0,
@@ -1298,7 +1302,7 @@
       },
       {
         "id": 46,
-        "name": "Hellas · The southern coast",
+        "name": "Hellas \u00b7 The southern coast",
         "profile": "coast",
         "plants": 1395,
         "raised": 0,
@@ -1309,7 +1313,7 @@
       },
       {
         "id": 47,
-        "name": "Rhine frontier · Gaul and Orcynia",
+        "name": "Rhine frontier \u00b7 Gaul and Orcynia",
         "profile": "forest",
         "plants": 3818,
         "raised": 0,
@@ -1482,7 +1486,7 @@
       },
       {
         "id": 100,
-        "name": "Oceanus Britannicus · North",
+        "name": "Oceanus Britannicus \u00b7 North",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1490,7 +1494,7 @@
       },
       {
         "id": 101,
-        "name": "Oceanus Britannicus · Inner",
+        "name": "Oceanus Britannicus \u00b7 Inner",
         "profile": "coast",
         "plants": 41,
         "raised": 0,
@@ -1501,7 +1505,7 @@
       },
       {
         "id": 102,
-        "name": "Oceanus Britannicus · West",
+        "name": "Oceanus Britannicus \u00b7 West",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1509,7 +1513,7 @@
       },
       {
         "id": 103,
-        "name": "Oceanus Britannicus · Coastal Sea",
+        "name": "Oceanus Britannicus \u00b7 Coastal Sea",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1517,7 +1521,7 @@
       },
       {
         "id": 104,
-        "name": "Oceanus Atlanticus · North",
+        "name": "Oceanus Atlanticus \u00b7 North",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1533,7 +1537,7 @@
       },
       {
         "id": 106,
-        "name": "Oceanus Atlanticus · Outer",
+        "name": "Oceanus Atlanticus \u00b7 Outer",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1549,7 +1553,7 @@
       },
       {
         "id": 108,
-        "name": "Oceanus Atlanticus · West",
+        "name": "Oceanus Atlanticus \u00b7 West",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1568,7 +1572,7 @@
       },
       {
         "id": 110,
-        "name": "Oceanus Atlanticus · Lusitania",
+        "name": "Oceanus Atlanticus \u00b7 Lusitania",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1587,7 +1591,7 @@
       },
       {
         "id": 112,
-        "name": "Oceanus Atlanticus · Pillars",
+        "name": "Oceanus Atlanticus \u00b7 Pillars",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1628,7 +1632,7 @@
       },
       {
         "id": 116,
-        "name": "Oceanus Atlanticus · South",
+        "name": "Oceanus Atlanticus \u00b7 South",
         "profile": "coast",
         "plants": 208,
         "raised": 0,
@@ -1694,7 +1698,7 @@
       },
       {
         "id": 123,
-        "name": "Orcynia · Northern Plains",
+        "name": "Orcynia \u00b7 Northern Plains",
         "profile": "field",
         "plants": 3651,
         "raised": 0,
@@ -1705,7 +1709,7 @@
       },
       {
         "id": 124,
-        "name": "Orcynia · Eastern Plains",
+        "name": "Orcynia \u00b7 Eastern Plains",
         "profile": "field",
         "plants": 4313,
         "raised": 0,
@@ -1716,7 +1720,7 @@
       },
       {
         "id": 125,
-        "name": "Orcynia · Eastern Marches",
+        "name": "Orcynia \u00b7 Eastern Marches",
         "profile": "field",
         "plants": 4234,
         "raised": 0,
@@ -1727,7 +1731,7 @@
       },
       {
         "id": 126,
-        "name": "Dacia · Northern Reach",
+        "name": "Dacia \u00b7 Northern Reach",
         "profile": "coast",
         "plants": 3150,
         "raised": 0,
@@ -1738,7 +1742,7 @@
       },
       {
         "id": 127,
-        "name": "Orcynia · Northern Coast",
+        "name": "Orcynia \u00b7 Northern Coast",
         "profile": "forest",
         "plants": 2169,
         "raised": 0,
@@ -1751,7 +1755,7 @@
       },
       {
         "id": 128,
-        "name": "Scandia · Southern Coast",
+        "name": "Scandia \u00b7 Southern Coast",
         "profile": "alpine",
         "plants": 1604,
         "raised": 0,
@@ -1789,7 +1793,7 @@
       },
       {
         "id": 132,
-        "name": "Orcynia · Western Coast",
+        "name": "Orcynia \u00b7 Western Coast",
         "profile": "forest",
         "plants": 4316,
         "raised": 0,
@@ -1802,7 +1806,7 @@
       },
       {
         "id": 133,
-        "name": "Dacia · Eastern Coast",
+        "name": "Dacia \u00b7 Eastern Coast",
         "profile": "coast",
         "plants": 2782,
         "raised": 0,
@@ -1850,7 +1854,7 @@
       },
       {
         "id": 137,
-        "name": "Ériu · Conaing’s Tower",
+        "name": "\u00c9riu \u00b7 Conaing\u2019s Tower",
         "profile": "coast",
         "plants": 762,
         "raised": 0,
@@ -1861,7 +1865,7 @@
       },
       {
         "id": 138,
-        "name": "Athens · The Migrants’ Quay",
+        "name": "Athens \u00b7 The Migrants\u2019 Quay",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -1869,7 +1873,7 @@
       },
       {
         "id": 140,
-        "name": "Thrace · The Stoneworkers’ Estate",
+        "name": "Thrace \u00b7 The Stoneworkers\u2019 Estate",
         "profile": "field",
         "plants": 1567,
         "raised": 0,
@@ -1880,7 +1884,7 @@
       },
       {
         "id": 141,
-        "name": "Thrace · The Seized Harbour",
+        "name": "Thrace \u00b7 The Seized Harbour",
         "profile": "coast",
         "plants": 662,
         "raised": 0,
@@ -1891,7 +1895,7 @@
       },
       {
         "id": 142,
-        "name": "Aegean · The Free Shore",
+        "name": "Aegean \u00b7 The Free Shore",
         "profile": "coast",
         "plants": 993,
         "raised": 0,
@@ -1902,7 +1906,7 @@
       },
       {
         "id": 143,
-        "name": "Murias · The Common Hearth",
+        "name": "Murias \u00b7 The Common Hearth",
         "profile": "forest",
         "plants": 778,
         "raised": 0,
@@ -1915,7 +1919,7 @@
       },
       {
         "id": 144,
-        "name": "Alba · Briotán’s Harbour",
+        "name": "Alba \u00b7 Briot\u00e1n\u2019s Harbour",
         "profile": "coast",
         "plants": 817,
         "raised": 0,
@@ -1926,7 +1930,7 @@
       },
       {
         "id": 145,
-        "name": "Ériu · The Settled Shore",
+        "name": "\u00c9riu \u00b7 The Settled Shore",
         "profile": "coast",
         "plants": 795,
         "raised": 0,
@@ -1974,7 +1978,7 @@
       },
       {
         "id": 149,
-        "name": "Mag Tuired · The Contested Field",
+        "name": "Mag Tuired \u00b7 The Contested Field",
         "profile": "forest",
         "plants": 1600,
         "raised": 0,
@@ -1987,7 +1991,7 @@
       },
       {
         "id": 150,
-        "name": "Eastern Wilderness · The two trails",
+        "name": "Eastern Wilderness \u00b7 The two trails",
         "profile": "forest",
         "plants": 3580,
         "raised": 8,
@@ -2000,7 +2004,7 @@
       },
       {
         "id": 151,
-        "name": "Vampire Kingdom · The Night Court",
+        "name": "Vampire Kingdom \u00b7 The Night Court",
         "profile": "moonlit",
         "plants": 3744,
         "raised": 0,
@@ -2272,7 +2276,7 @@
       },
       {
         "id": 186,
-        "name": "Samudra · Western Reach",
+        "name": "Samudra \u00b7 Western Reach",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2280,7 +2284,7 @@
       },
       {
         "id": 187,
-        "name": "Samudra · Gulf Approach",
+        "name": "Samudra \u00b7 Gulf Approach",
         "profile": "coast",
         "plants": 218,
         "raised": 0,
@@ -2291,7 +2295,7 @@
       },
       {
         "id": 188,
-        "name": "Samudra · Open Waters",
+        "name": "Samudra \u00b7 Open Waters",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2299,7 +2303,7 @@
       },
       {
         "id": 189,
-        "name": "Samudra · Southwestern Waters",
+        "name": "Samudra \u00b7 Southwestern Waters",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2307,7 +2311,7 @@
       },
       {
         "id": 191,
-        "name": "Qedar · Southern Uplands",
+        "name": "Qedar \u00b7 Southern Uplands",
         "profile": "dry",
         "plants": 481,
         "raised": 12,
@@ -2319,7 +2323,7 @@
       },
       {
         "id": 192,
-        "name": "Qedar · Southern Coast",
+        "name": "Qedar \u00b7 Southern Coast",
         "profile": "dry",
         "plants": 276,
         "raised": 0,
@@ -2331,7 +2335,7 @@
       },
       {
         "id": 193,
-        "name": "Samudra · Outer Reach",
+        "name": "Samudra \u00b7 Outer Reach",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -2339,7 +2343,7 @@
       },
       {
         "id": 194,
-        "name": "Samudra · Far Waters",
+        "name": "Samudra \u00b7 Far Waters",
         "profile": "coast",
         "plants": 0,
         "raised": 0,
@@ -4287,7 +4291,7 @@
     "existingSeaActors": 16,
     "source": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/",
     "coastlineData": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_land.geojson",
-    "mythologicalPlacement": "Tory is the conventional game adaptation of Conaing/Conand’s offshore tower; not a claim of verified historical archaeology."
+    "mythologicalPlacement": "Tory is the conventional game adaptation of Conaing/Conand\u2019s offshore tower; not a claim of verified historical archaeology."
   },
   "guildRefinement132": {
     "chapters": 39,
@@ -4322,12 +4326,12 @@
       ]
     },
     "wardFix": "Both ward and item_ward with positive hits protect against tactical melee/projectile/dash; zero-hit wards do not intercept. Display includes item wards.",
-    "originality": "Written from this game’s established characters, commissions and mechanics. Broad genre pleasures inform pacing; no outside novel text or recreated scene was used."
+    "originality": "Written from this game\u2019s established characters, commissions and mechanics. Broad genre pleasures inform pacing; no outside novel text or recreated scene was used."
   },
   "loreRevision": {
     "title": "The Lower Stairs",
     "changes": [
-      "Reconciled the prison escape and the Magician’s trail across the journal, quest guide, and narrator.",
+      "Reconciled the prison escape and the Magician\u2019s trail across the journal, quest guide, and narrator.",
       "Used atlas names in the guild origins book, regional lore, and related quest text."
     ]
   },
@@ -4340,7 +4344,7 @@
       "x": 28.5,
       "y": 57.5,
       "person": true,
-      "line": "There was a little pin in the rushes. No bigger than a bee. I’ve kept it in my apron in case his mother comes."
+      "line": "There was a little pin in the rushes. No bigger than a bee. I\u2019ve kept it in my apron in case his mother comes."
     },
     {
       "map": 85,
@@ -4436,7 +4440,7 @@
       "map": 39,
       "index": 762110,
       "sprite": 16207,
-      "name": "Petta’s cousin",
+      "name": "Petta\u2019s cousin",
       "x": 41.5,
       "y": 10.5,
       "person": true,
@@ -4450,7 +4454,7 @@
       "x": 43.5,
       "y": 7.5,
       "person": false,
-      "line": "One corner is mended with a sailor’s knot. The rest is tied the way the fishers on this shore do it."
+      "line": "One corner is mended with a sailor\u2019s knot. The rest is tied the way the fishers on this shore do it."
     },
     {
       "map": 126,
@@ -4460,7 +4464,7 @@
       "x": 52.5,
       "y": 50.5,
       "person": true,
-      "line": "I can tell seed grain by touch in the dark. Last winter that was how I kept the levy from eating next year’s bread."
+      "line": "I can tell seed grain by touch in the dark. Last winter that was how I kept the levy from eating next year\u2019s bread."
     },
     {
       "map": 126,
@@ -4550,13 +4554,13 @@
       "x": 52.5,
       "y": 54.5,
       "person": true,
-      "line": "Ask who owns a field and you’ll get one answer at the gate and another at the far corner."
+      "line": "Ask who owns a field and you\u2019ll get one answer at the gate and another at the far corner."
     },
     {
       "map": 67,
       "index": 762122,
       "sprite": 16128,
-      "name": "Veia’s market balance",
+      "name": "Veia\u2019s market balance",
       "x": 54.5,
       "y": 50.5,
       "person": false,
@@ -4606,7 +4610,7 @@
       "map": 168,
       "index": 762127,
       "sprite": 16719,
-      "name": "Potter’s Daughter",
+      "name": "Potter\u2019s Daughter",
       "x": 45.5,
       "y": 64.5,
       "person": true,
@@ -4630,13 +4634,13 @@
       "x": 47.5,
       "y": 68.5,
       "person": true,
-      "line": "Twice on the pole for a shelf. Once for deep water. You’ll hear the difference when you need both hands on a line."
+      "line": "Twice on the pole for a shelf. Once for deep water. You\u2019ll hear the difference when you need both hands on a line."
     },
     {
       "map": 168,
       "index": 762130,
       "sprite": 16131,
-      "name": "Potter’s fish jar",
+      "name": "Potter\u2019s fish jar",
       "x": 50.5,
       "y": 66.5,
       "person": false,
@@ -4656,7 +4660,7 @@
       "map": 353,
       "index": 762132,
       "sprite": 16223,
-      "name": "Watcher’s Foster Son",
+      "name": "Watcher\u2019s Foster Son",
       "x": 3.5,
       "y": 96.5,
       "person": true,
@@ -4670,7 +4674,7 @@
       "x": 7.5,
       "y": 96.5,
       "person": true,
-      "line": "Find where the white mare drinks when nobody leads her. That’s the crossing I’d trust."
+      "line": "Find where the white mare drinks when nobody leads her. That\u2019s the crossing I\u2019d trust."
     },
     {
       "map": 353,
@@ -4690,7 +4694,7 @@
       "x": 52.5,
       "y": 50.5,
       "person": true,
-      "line": "Listen to the left wheel. Two creaks and a pause. I’d like it back in my yard before there’s a third."
+      "line": "Listen to the left wheel. Two creaks and a pause. I\u2019d like it back in my yard before there\u2019s a third."
     },
     {
       "map": 127,
@@ -4710,7 +4714,7 @@
       "x": 52.5,
       "y": 54.5,
       "person": true,
-      "line": "Two companies have sworn to put away their weapons. Both captains say I’m to give the first key to them."
+      "line": "Two companies have sworn to put away their weapons. Both captains say I\u2019m to give the first key to them."
     },
     {
       "map": 127,
@@ -4740,7 +4744,7 @@
       "x": 39.5,
       "y": 61.5,
       "person": true,
-      "line": "I know our boat by the noise of the oar in the socket. That noise out there this morning was my brother rowing a stranger’s boat."
+      "line": "I know our boat by the noise of the oar in the socket. That noise out there this morning was my brother rowing a stranger\u2019s boat."
     },
     {
       "map": 120,
@@ -4796,7 +4800,7 @@
       "frames": 6,
       "angles": 8,
       "attackPoses": 4,
-      "habitat": "Armorica · The ruined keep",
+      "habitat": "Armorica \u00b7 The ruined keep",
       "feasibleSeeds": 15
     },
     {
@@ -4839,15 +4843,15 @@
     "sites": [
       {
         "id": 3100,
-        "name": "Kemet · Nekhen",
+        "name": "Kemet \u00b7 Nekhen",
         "source": "https://www.hierakonpolis-online.org/index.php/explore-the-predynastic-settlement",
         "lon": 32.7797,
         "lat": 25.0977,
-        "periodNote": "Peak of predynastic settlement approximately 3700–3500 BCE."
+        "periodNote": "Peak of predynastic settlement approximately 3700\u20133500 BCE."
       },
       {
         "id": 3101,
-        "name": "Ta-Sety · Kerma",
+        "name": "Ta-Sety \u00b7 Kerma",
         "source": "https://whc.unesco.org/en/tentativelists/6594/",
         "lon": 30.4097,
         "lat": 19.6007,
@@ -4863,7 +4867,7 @@
       },
       {
         "id": 3103,
-        "name": "Teotihuacán · Temple of the Feathered Serpent",
+        "name": "Teotihuac\u00e1n \u00b7 Temple of the Feathered Serpent",
         "source": "https://lugares.inah.gob.mx/es/pagina-de-elemento/2736",
         "lon": -98.8461,
         "lat": 19.6818,
@@ -4871,7 +4875,7 @@
       },
       {
         "id": 3104,
-        "name": "Caral · Supe Valley",
+        "name": "Caral \u00b7 Supe Valley",
         "source": "https://whc.unesco.org/en/list/1269/",
         "lon": -77.5203,
         "lat": -10.8917,
@@ -4879,15 +4883,15 @@
       },
       {
         "id": 3105,
-        "name": "Poverty Point · Lower Mississippi earthworks",
+        "name": "Poverty Point \u00b7 Lower Mississippi earthworks",
         "source": "https://whc.unesco.org/en/list/1435/",
         "lon": -91.4072,
         "lat": 32.6367,
-        "periodNote": "Earthworks used approximately 3700–3100 years before present."
+        "periodNote": "Earthworks used approximately 3700\u20133100 years before present."
       },
       {
         "id": 3106,
-        "name": "Budj Bim · Gunditjmara waterways",
+        "name": "Budj Bim \u00b7 Gunditjmara waterways",
         "source": "https://whc.unesco.org/en/list/1577/",
         "lon": 141.8853,
         "lat": -38.0811,
@@ -4903,7 +4907,7 @@
       },
       {
         "id": 3108,
-        "name": "Kunlun · Mountain approach",
+        "name": "Kunlun \u00b7 Mountain approach",
         "source": "https://biodiversity.unesco.org/profile/site/ASCN19/",
         "lon": 94.026,
         "lat": 35.882,
@@ -4918,7 +4922,7 @@
     "journalEntryIds": 72,
     "authoredFamilies": [
       {
-        "family": "The Fool’s Journey",
+        "family": "The Fool\u2019s Journey",
         "entries": [
           {
             "id": "fools:1",
@@ -4989,31 +4993,31 @@
         "entries": [
           {
             "id": "class-rumor:warrior",
-            "title": "Favor · Provisions for the landing captain"
+            "title": "Favor \u00b7 Provisions for the landing captain"
           },
           {
             "id": "class-rumor:knight",
-            "title": "Favor · Soft-lined cheek strap"
+            "title": "Favor \u00b7 Soft-lined cheek strap"
           },
           {
             "id": "class-rumor:mage",
-            "title": "Favor · Silver-backed sighting mirror"
+            "title": "Favor \u00b7 Silver-backed sighting mirror"
           },
           {
             "id": "class-rumor:priest",
-            "title": "Favor · Fisher’s torn net"
+            "title": "Favor \u00b7 Fisher\u2019s torn net"
           },
           {
             "id": "class-rumor:rogue",
-            "title": "Favor · Green-thread letter"
+            "title": "Favor \u00b7 Green-thread letter"
           },
           {
             "id": "class-rumor:hunter",
-            "title": "Favor · Ash-smoked boar shoulder"
+            "title": "Favor \u00b7 Ash-smoked boar shoulder"
           },
           {
             "id": "class-rumor:dancer",
-            "title": "Rumor · Cherry"
+            "title": "Rumor \u00b7 Cherry"
           }
         ],
         "inPlay": "A person offers the favor, the object or witness is reached on the map, and the teacher receives the referral. Dancer has a family introduction.",
@@ -5064,11 +5068,11 @@
         "entries": [
           {
             "id": "guild-veterans",
-            "title": "The guild’s S-rank company"
+            "title": "The guild\u2019s S-rank company"
           },
           {
             "id": "guild-stronghold",
-            "title": "FINALE I · Sect Stronghold"
+            "title": "FINALE I \u00b7 Sect Stronghold"
           },
           {
             "id": "guild-finale",
@@ -5087,26 +5091,26 @@
           },
           {
             "id": "hunter-lodge",
-            "title": "Hunters’ Guild · Guest"
+            "title": "Hunters\u2019 Guild \u00b7 Guest"
           },
           {
             "id": "regional-rogue",
-            "title": "Rogue’s Guild · Guest"
+            "title": "Rogue\u2019s Guild \u00b7 Guest"
           },
           {
             "id": "regional-knight",
-            "title": "Knights of the Lake · Guest"
+            "title": "Knights of the Lake \u00b7 Guest"
           },
           {
             "id": "regional-mage",
-            "title": "Mages’ Guild · Guest"
+            "title": "Mages\u2019 Guild \u00b7 Guest"
           },
           {
             "id": "regional-hunter",
-            "title": "Hunters’ Guild invitation"
+            "title": "Hunters\u2019 Guild invitation"
           }
         ],
-        "inPlay": "The refuge’s ledger and collectors, the lodge trails and night watch, the border guard work and observatory place objectives in the world.",
+        "inPlay": "The refuge\u2019s ledger and collectors, the lodge trails and night watch, the border guard work and observatory place objectives in the world.",
         "evidence": "Journal registration and implementation review"
       },
       {
@@ -5114,27 +5118,27 @@
         "entries": [
           {
             "id": "guild-job-rogue",
-            "title": "Rogue’s Guild · Thread for the refuge"
+            "title": "Rogue\u2019s Guild \u00b7 Thread for the refuge"
           },
           {
             "id": "guild-job-knight",
-            "title": "Knights of the Lake · Iron for the gate"
+            "title": "Knights of the Lake \u00b7 Iron for the gate"
           },
           {
             "id": "guild-job-mage",
-            "title": "Mages’ Guild · Moonleaf ink"
+            "title": "Mages\u2019 Guild \u00b7 Moonleaf ink"
           },
           {
             "id": "guild-job-hunter",
-            "title": "Hunters’ Guild · Boar tusks"
+            "title": "Hunters\u2019 Guild \u00b7 Boar tusks"
           },
           {
             "id": "guild-job-priest",
-            "title": "Priest’s Guild · Moonleaf for the healing house"
+            "title": "Priest\u2019s Guild \u00b7 Moonleaf for the healing house"
           },
           {
             "id": "guild-job-warrior",
-            "title": "Warriors’ Guild · Furs for the watch"
+            "title": "Warriors\u2019 Guild \u00b7 Furs for the watch"
           }
         ],
         "inPlay": "Gather, trade for or process the specified goods, then turn them in at the local desk. Six journal slots cover eight contract variants.",
@@ -5145,11 +5149,11 @@
         "entries": [
           {
             "id": "frozen-chapel",
-            "title": "Priest · The winter names"
+            "title": "Priest \u00b7 The winter names"
           },
           {
             "id": "priest-southern-studies",
-            "title": "Priest · The southern physicians"
+            "title": "Priest \u00b7 The southern physicians"
           }
         ],
         "inPlay": "The chapel, healing house in Kemet, case records at the academy, and field patients form a route through placed people and objects.",
@@ -5160,11 +5164,11 @@
         "entries": [
           {
             "id": "warrior-cattle",
-            "title": "Warrior · The stolen herd"
+            "title": "Warrior \u00b7 The stolen herd"
           },
           {
             "id": "najerilla-ribbon",
-            "title": "Nájera and Anguiano · Across the river"
+            "title": "N\u00e1jera and Anguiano \u00b7 Across the river"
           }
         ],
         "inPlay": "Follow the herd tracks, bring cattle out of the den, and visit the family and bridge for the ribbon.",
@@ -5175,27 +5179,27 @@
         "entries": [
           {
             "id": "frontier-parcel",
-            "title": "The onward road · Caravan supplies"
+            "title": "The onward road \u00b7 Caravan supplies"
           },
           {
             "id": "aegean-route-book",
-            "title": "Across the Aegean · Route book"
+            "title": "Across the Aegean \u00b7 Route book"
           },
           {
             "id": "levant-medicine",
-            "title": "The delayed caravan · Medicine shipment"
+            "title": "The delayed caravan \u00b7 Medicine shipment"
           },
           {
             "id": "carpathian-invitation",
-            "title": "Dacia · Black wax"
+            "title": "Dacia \u00b7 Black wax"
           },
           {
             "id": "silver-thorn-estate",
-            "title": "The Silver Thorn · The missing copyist"
+            "title": "The Silver Thorn \u00b7 The missing copyist"
           },
           {
             "id": "athens-guild",
-            "title": "Athens · The northern expedition"
+            "title": "Athens \u00b7 The northern expedition"
           }
         ],
         "inPlay": "Travel to the caravan parcel and route book handoffs, deliver the medical shipment, present the Carpathian invitation, investigate the copyist and undertake the Athenian expedition.",
@@ -5206,10 +5210,10 @@
         "entries": [
           {
             "id": "avalon-crossing",
-            "title": "Avalon · The Chained Avatar"
+            "title": "Avalon \u00b7 The Chained Avatar"
           }
         ],
-        "inPlay": "Enter the Copper trial from the scout’s case, break the two keeper seals, defeat the Dragon and return to the springs. Alternate board rules depend on settlement progress.",
+        "inPlay": "Enter the Copper trial from the scout\u2019s case, break the two keeper seals, defeat the Dragon and return to the springs. Alternate board rules depend on settlement progress.",
         "evidence": "Journal registration and implementation review"
       },
       {
@@ -5217,15 +5221,15 @@
         "entries": [
           {
             "id": "living-hallows-tower",
-            "title": "Conaing’s Tower · Guests at the Watchfire"
+            "title": "Conaing\u2019s Tower \u00b7 Guests at the Watchfire"
           },
           {
             "id": "living-hallows-siege",
-            "title": "Conaing’s Tower · The Tower Holds"
+            "title": "Conaing\u2019s Tower \u00b7 The Tower Holds"
           },
           {
             "id": "living-hallows-voyage",
-            "title": "Athens · The Price of Passage"
+            "title": "Athens \u00b7 The Price of Passage"
           }
         ],
         "inPlay": "Tower supplies, sailor rescue and names, siege combat and launch, then transport, workers and decisions on the Athenian quay.",
@@ -5236,11 +5240,11 @@
         "entries": [
           {
             "id": "living-hallows-thrace",
-            "title": "Thrace · Hands That Raise Stone"
+            "title": "Thrace \u00b7 Hands That Raise Stone"
           },
           {
             "id": "living-hallows-escape",
-            "title": "Thrace · Hands Unbound"
+            "title": "Thrace \u00b7 Hands Unbound"
           }
         ],
         "inPlay": "Free the quarry crew, dry the lane, test the lantern, confront the watch with the crews, open the harbour and build the refuge.",
@@ -5251,14 +5255,14 @@
         "entries": [
           {
             "id": "living-hallows-north",
-            "title": "The Northern Schools · The Common Hearth"
+            "title": "The Northern Schools \u00b7 The Common Hearth"
           },
           {
             "id": "living-hallows-reunion",
-            "title": "Alba and Ériu · The Harbour Promise"
+            "title": "Alba and \u00c9riu \u00b7 The Harbour Promise"
           }
         ],
-        "inPlay": "Restore the common hearth, prepare the school draught at its cauldron, assist the guests and follow the harbour pledge through Alba and Ériu.",
+        "inPlay": "Restore the common hearth, prepare the school draught at its cauldron, assist the guests and follow the harbour pledge through Alba and \u00c9riu.",
         "evidence": "Browser assertions for the sluice, windbreak, boatman by the fire, chart requirement and beacon after re-entry."
       },
       {
@@ -5278,14 +5282,14 @@
           },
           {
             "id": "hallow-council83",
-            "title": "Mag Tuired · The Contested Field"
+            "title": "Mag Tuired \u00b7 The Contested Field"
           }
         ],
         "inPlay": "Open the Stone crossing and guide its traveller, put down the cinders or ward sentinels, entrust or recover the relics. Hear the camps, shelter families and resolve the contested ford.",
         "evidence": "All three preparation routes, three seals, six custody operations, joint council combat through all three waves, volunteer recovery, return and one-time accord payment."
       },
       {
-        "family": "Eastern trails and Dancer’s friendship",
+        "family": "Eastern trails and Dancer\u2019s friendship",
         "entries": [
           {
             "id": "eastern-waystones",
@@ -5293,7 +5297,7 @@
           },
           {
             "id": "dancer-between-journeys",
-            "title": "Dancer · Between journeys"
+            "title": "Dancer \u00b7 Between journeys"
           }
         ],
         "inPlay": "Cairn, wildlife, surveyor, repaired bridge, restored spring and grassland marker; share trail stories and watch Dancer rehearse.",
@@ -5311,7 +5315,7 @@
             "title": "The missing performer"
           }
         ],
-        "inPlay": "Place notes record the court. Cherry’s separate arc follows her letter, family, stage, kidnapping, castle seals, boss fight and return.",
+        "inPlay": "Place notes record the court. Cherry\u2019s separate arc follows her letter, family, stage, kidnapping, castle seals, boss fight and return.",
         "evidence": "Journal registration and implementation review"
       },
       {
@@ -5668,7 +5672,7 @@
       },
       {
         "id": "a_stronghold_1",
-        "name": "FINALE I · Sect Stronghold",
+        "name": "FINALE I \u00b7 Sect Stronghold",
         "type": "stronghold",
         "board": "A",
         "initialActions": 0
@@ -5724,7 +5728,7 @@
       },
       {
         "id": "gerWell",
-        "name": "The Witch Queen’s request",
+        "name": "The Witch Queen\u2019s request",
         "type": "bounty",
         "board": "Settled ger",
         "initialActions": null
@@ -5780,7 +5784,7 @@
       {
         "name": "Ger well and Avalon hollow hart",
         "kind": "settled-guild commissions",
-        "evidence": "The envoy or scout reveals a field enemy. The keeper returns after the Well Shade is defeated. Avalon’s second Copper offer leads to the hollow hart."
+        "evidence": "The envoy or scout reveals a field enemy. The keeper returns after the Well Shade is defeated. Avalon\u2019s second Copper offer leads to the hollow hart."
       },
       {
         "name": "Wilderness visit, contracts and accomplishments",
@@ -5954,7 +5958,7 @@
       "places": [
         {
           "id": 3100,
-          "name": "Kemet · Nekhen",
+          "name": "Kemet \u00b7 Nekhen",
           "landscapeAndMaterial": "Excavated wadi brewery and pottery yard",
           "references": [
             "https://www.hierakonpolis-online.org/index.php/explore-the-predynastic-settlement",
@@ -5964,8 +5968,8 @@
         },
         {
           "id": 3101,
-          "name": "Ta-Sety · Kerma",
-          "landscapeAndMaterial": "Mud-brick Western Deffufa, Nile landing and potters’ work area",
+          "name": "Ta-Sety \u00b7 Kerma",
+          "landscapeAndMaterial": "Mud-brick Western Deffufa, Nile landing and potters\u2019 work area",
           "references": [
             "https://whc.unesco.org/en/tentativelists/6594/",
             "https://whc.unesco.org/en/tentativelists/651"
@@ -5981,7 +5985,7 @@
         },
         {
           "id": 3103,
-          "name": "Teotihuacán · Temple of the Feathered Serpent",
+          "name": "Teotihuac\u00e1n \u00b7 Temple of the Feathered Serpent",
           "landscapeAndMaterial": "Ciudadela court, stair and feathered serpent reliefs",
           "references": [
             "https://lugares.inah.gob.mx/es/pagina-de-elemento/2736",
@@ -5990,7 +5994,7 @@
         },
         {
           "id": 3104,
-          "name": "Caral · Supe Valley",
+          "name": "Caral \u00b7 Supe Valley",
           "landscapeAndMaterial": "Dry terrace, circular court, platforms and a fibre-wrapped stone load",
           "references": [
             "https://whc.unesco.org/en/list/1269/",
@@ -5999,7 +6003,7 @@
         },
         {
           "id": 3105,
-          "name": "Poverty Point · Lower Mississippi earthworks",
+          "name": "Poverty Point \u00b7 Lower Mississippi earthworks",
           "landscapeAndMaterial": "Six curving earthen ridges, central plaza, elevated mound and bayou",
           "references": [
             "https://whc.unesco.org/en/list/1435/"
@@ -6007,7 +6011,7 @@
         },
         {
           "id": 3106,
-          "name": "Budj Bim · Gunditjmara waterways",
+          "name": "Budj Bim \u00b7 Gunditjmara waterways",
           "landscapeAndMaterial": "Managed channels, pooled water, basalt banks and a woven eel basket",
           "references": [
             "https://whc.unesco.org/en/list/1577/",
@@ -6024,7 +6028,7 @@
         },
         {
           "id": 3108,
-          "name": "Kunlun · Mountain approach",
+          "name": "Kunlun \u00b7 Mountain approach",
           "landscapeAndMaterial": "Plateau mountain pass, paired ridgelines, scree and meltwater fan. The path is an original condensed scene.",
           "references": [
             "https://biodiversity.unesco.org/profile/site/ASCN19/"
@@ -6606,7 +6610,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 30,
+  "clientRevision": 34,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -6625,7 +6629,7 @@
     "baseRevision": 14,
     "baseClientSha256": "26bd1ad15dd2edda517b358fa959a89a73decbc597246bfcd95fe3669b126234",
     "baseServerSha256": "29863c744a29647c2cade417009a1bec1dc418e247591a19ef8e9125488868bb",
-    "artGuide": "Creator Studio → Home or Sprites → The Egret process",
+    "artGuide": "Creator Studio \u2192 Home or Sprites \u2192 The Egret process",
     "duelRules": "BMDuelRules and the duel field in the card encyclopedia",
     "dancerCards": [
       1180,
@@ -6638,7 +6642,7 @@
       4820,
       4823
     ],
-    "serenade": "Lake Turkana · Bowl at the Water’s Edge",
+    "serenade": "Lake Turkana \u00b7 Bowl at the Water\u2019s Edge",
     "placement": "Creator appearances; no map placements",
     "notes": "See EGRET-PROCESS.md, CARD-AUTHORING.md and REVISION-15.md in the companion audit kit."
   },
@@ -6938,7 +6942,7 @@
     }
   },
   "musicBridgeRevision22": {
-    "scope": "Reuse Twilight’s instrumental ending after every eight lyric lines; only score scheduling and Twilight shuffle completion change.",
+    "scope": "Reuse Twilight\u2019s instrumental ending after every eight lyric lines; only score scheduling and Twilight shuffle completion change.",
     "structure": [
       "8-bar intro",
       "lyrics 1-8",
@@ -7146,9 +7150,9 @@
     "newDependencies": [],
     "deployed": false
   },
-  "validationScope": "twilightResumeRevision31 records this release; earlier validation entries are historical.",
+  "validationScope": "musicVariationAndPronunciationRevision34 records this release. Earlier revision and validation entries are historical. The fixed vocal patterns in r32/r33 are superseded by the varied r34 arrangement; normal solo and the established key cycle are retained.",
   "fileIntegrity": {
-    "index.html": "d6ffa800144e4e96090e1f33a77d7bdd2a244e6f0682ce3408f6fdf2e43cb3e0",
+    "index.html": "5969ab9cb221c885e937b8c31a93ebd050ebcb87fd9e33c63efcdb5b015d7ef3",
     "server.js": "7f96107964dd6d5cf6eec9ef5873b37655e9c2dd57348769307cd6952cffac55",
     "package.json": "0bb2bbbffabab46b2d260fc58cc7b300e05d25bafd083ab2b77edd8be2e35dc1",
     "package-lock.json": "5e1b86ee7a732073484835718e193956a406d7547a7157d43808163d3ccd6108"
@@ -7211,7 +7215,7 @@
     },
     "lyricChanges": [
       "Use actual lyric events on the existing interactive AI path, retaining the configured budget and concurrency ceilings.",
-      "Normalize compatible Unicode typography and whitespace while retaining exactly 24 lines, 1–3 words per line and the existing lyric validation.",
+      "Normalize compatible Unicode typography and whitespace while retaining exactly 24 lines, 1\u20133 words per line and the existing lyric validation.",
       "Return fixed bounded failure codes and messages for busy, budget, offline, invalid lyrics, provider failure and timeout.",
       "Show composition or retry status in the jukebox.",
       "Keep delayed complete lyrics for the next caller; recover on the same track without forcing bundled lyrics while online.",
@@ -7309,6 +7313,826 @@
       },
       "methods": "Production modules, actual BattleMusic lifecycle and handoff handlers, actual reconnect UI hooks, full server connection factory and authentication gate, actual AFK sweeper, and exact installed SDK serialization. Browser events, DOM, audio clock/synthesis sinks, transport, provider output and storage were controlled.",
       "limits": "No deployment, live model generation, physical Android test or audible listening test was performed. The particular live disconnect reason is unconfirmed. A true page reload or browser-discarded tab creates a new playback session; this fix retains temporary hidden/bfcache sessions."
+    },
+    "deployed": false
+  },
+  "musicVocalAndRecoveryRevision32": {
+    "clientOnly": true,
+    "serverChanges": [],
+    "serverVersionUnchanged": "1.10.148",
+    "twilightArrangement": {
+      "lyricsPerVerse": 8,
+      "verseCount": 3,
+      "voicesPerLine": [
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        3,
+        3,
+        3,
+        3,
+        1,
+        3,
+        1,
+        3,
+        1,
+        3,
+        1,
+        3
+      ],
+      "verse1": "Lines 1-4 normal solo; lines 5-8 duet.",
+      "verse2": "Lines 1-4 normal solo; lines 5-8 three-voice chorus.",
+      "verse3": "Odd lines high solo; even lines three-voice chorus. Final line is chorus.",
+      "soloRegister": "Normal solos fit 220-440 Hz. High solos are exactly one octave above their corresponding normal-solo pitch (440-880 Hz).",
+      "routing": "The optional zero-based lyric index determines voices independently of the stage that controls instrumental harmony and energy.",
+      "legacyWorkshopCompatibility": "Six-argument captured vocal phrases retain their original stage-based voice count, pitch, panning, delays and envelopes."
+    },
+    "taliesinRecovery": {
+      "reportedBehavior": "Lyrics initially did not load; the user subsequently reported that they loaded after some effort.",
+      "confirmedClientFailure": "In the r31 reproduction Taliesin attempted two lyric requests in 33 seconds without any character join, and the production authentication guard rejected them. No lyric status was exposed.",
+      "changes": [
+        "Authenticate the saved character before requesting either vocal song, with transport and player identity checked before delivery.",
+        "Show Taliesin connecting, composing, ready, offline and retry status instead of leaving lyric failures silent.",
+        "Separate lyric fetching from measure composition so a reconnect never inserts an extra measure or shifts aligned score queues.",
+        "Retry from the existing scheduler with bounded provider retry delays; preserve one-line legacy reply pacing and complete 24-object batch support.",
+        "Include Taliesin in the existing reconnect preflight, local Reconnect lyrics control and temporary hidden/bfcache audio preservation.",
+        "Resume Taliesin through its own scheduler and reject callbacks for disposed or replaced players."
+      ],
+      "serverFinding": "The existing Taliesin endpoint accepts and returns its current 24-object batch format. No server protocol regression was identified. Server-side generation can still time out or reject malformed provider output."
+    },
+    "preserved": [
+      "Twilight 144-bar score, 152 BPM, all 24 lyric lines, bridges and quiet lead-ins after lines 8 and 16, key changes and instrumental ending.",
+      "Twilight instrumental note/drum traces, duet/chorus gain, pan and timing, phrase ownership and cleanup.",
+      "Taliesin composer, original vocal pattern, pitches, instruments and rhythm.",
+      "Existing character credentials, acknowledged-authentication rules and shared reconnect throttling.",
+      "Battle Oracle action locks, late-response guards and completed Card Battle return-to-menu behavior.",
+      "Server, dependencies, hosting variables and saved player data."
+    ],
+    "validation": {
+      "totalFocusedChecks": 44,
+      "groups": {
+        "vocal-arrangement": {
+          "checks": 9,
+          "passed": 9,
+          "scope": "Exact production TwilightModule.playTick and Twilight.singLine executed in a VM with recorded MusicEngine.sing calls, controlled Web Audio nodes, lyric event dispatch, cleanup and two complete score cycles. Compared all instrumental events and six-argument singer calls with r31. This is not an audible listening test or live browser/network test.",
+          "results": [
+            {
+              "name": "the actual score forwards all 24 lyric indices in order across both complete song cycles",
+              "result": "passed",
+              "cycles": 2,
+              "linesPerCycle": 24,
+              "barsPerCycle": 144,
+              "tempo": 152,
+              "lyricBars": [
+                8,
+                12,
+                16,
+                20,
+                24,
+                28,
+                32,
+                36,
+                56,
+                60,
+                64,
+                68,
+                72,
+                76,
+                80,
+                84,
+                104,
+                108,
+                112,
+                116,
+                120,
+                124,
+                128,
+                132
+              ]
+            },
+            {
+              "name": "actual singer calls match solo, duet, solo, chorus, then alternating high solo and chorus",
+              "result": "passed",
+              "voicesPerLine": [
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                1,
+                1,
+                3,
+                3,
+                3,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ],
+              "totalSingerCalls": 88
+            },
+            {
+              "name": "normal solos remain in the normal register and final-verse solos rise exactly one octave",
+              "result": "passed",
+              "normalSoloLines": 16,
+              "highSoloLines": 8,
+              "normalRangeHz": [
+                220,
+                440
+              ],
+              "highRangeHz": [
+                440,
+                880
+              ]
+            },
+            {
+              "name": "duets and choruses retain their individual stereo voices, envelopes and complete phrase duration",
+              "result": "passed"
+            },
+            {
+              "name": "each lyric is published once regardless of voice count, and no bridge or ending emits a lyric",
+              "result": "passed"
+            },
+            {
+              "name": "all solo and harmony sources remain owned by their phrases and are cleaned without touching unrelated voices",
+              "result": "passed"
+            },
+            {
+              "name": "the complete two-cycle instrumental score, bridge timing, keys and lyric timings are unchanged from r31",
+              "result": "passed",
+              "instrumentNotes": 7848,
+              "drumEvents": 3840,
+              "instrumentTraceSha256": "a62f586d4a7095d65ffcc7803d3bf726a29ab5dadf4a091c106f3cab4715ed95"
+            },
+            {
+              "name": "six-argument Workshop calls retain the original r31 voicing and pitches",
+              "result": "passed",
+              "legacyCallsCompared": 48
+            },
+            {
+              "name": "instrument signature metadata exposes the optional lyric index without moving existing arguments",
+              "result": "passed"
+            }
+          ]
+        },
+        "music-resume": {
+          "baseline": false,
+          "checks": 10,
+          "passed": 10,
+          "scope": "Production ClassicMusicPlayer/Twilight source and BMActivity/auth guard, plus exact production BattleMusic tick/stopPlayers and lifecycle event handlers with peripheral scene/pacing/graph collaborators controlled. Native audio context suspend/resume behavior is simulated; no rendered browser or live audio claim.",
+          "results": [
+            {
+              "name": "tab hide/show preserves active lyrics, score position and player without requesting another song",
+              "result": "passed"
+            },
+            {
+              "name": "a lyric response arriving while hidden remains queued for the original score",
+              "result": "passed"
+            },
+            {
+              "name": "transport loss while hidden does not discard a song that already has generated lyrics",
+              "result": "passed"
+            },
+            {
+              "name": "a new track still preparing is canceled on hide while the playing Twilight take survives",
+              "result": "passed"
+            },
+            {
+              "name": "canceling a half-faded handoff restores the retained song volume before resuming",
+              "result": "passed"
+            },
+            {
+              "name": "other classic tracks keep their existing background disposal behavior",
+              "result": "passed"
+            },
+            {
+              "name": "audio off remains an explicit stop and releasing it requests a new playback transition",
+              "result": "passed"
+            },
+            {
+              "name": "manual stop still disposes and cancels pending requests",
+              "result": "passed"
+            },
+            {
+              "name": "persisted pagehide/pageshow keeps the same song and resumes it",
+              "result": "passed"
+            },
+            {
+              "name": "nonpersisted pagehide releases playback and the worker",
+              "result": "passed"
+            }
+          ]
+        },
+        "jukebox-reconnect": {
+          "checks": 7,
+          "passed": 7,
+          "scope": "Actual r32 reconnect row construction/onclick/update functions, real BMActivity/BMOnlineAuth/action gate and ClassicMusicPlayer/Twilight request adapter extracted from transition options. Controlled transport and DOM fixture; no browser rendering or live provider request.",
+          "results": [
+            {
+              "name": "Reconnect lyrics button reconnects and authenticates without restarting a loaded song",
+              "result": "passed"
+            },
+            {
+              "name": "reconnecting a waiting song immediately requests its needed lyrics on the same player",
+              "result": "passed"
+            },
+            {
+              "name": "connection failure leaves the local retry button usable without bypassing the retry throttle",
+              "result": "passed"
+            },
+            {
+              "name": "terminal character recovery leaves the retry button enabled instead of stuck Connecting",
+              "result": "passed"
+            },
+            {
+              "name": "leaving the jukebox while reconnecting does not revive the disposed player or request lyrics",
+              "result": "passed"
+            },
+            {
+              "name": "switching to a different song during reconnect does not mutate the new playback",
+              "result": "passed"
+            },
+            {
+              "name": "a reconnect click from a previous Twilight player cannot alter a replacement Twilight player",
+              "result": "passed"
+            }
+          ]
+        },
+        "taliesin-client": {
+          "checks": 9,
+          "passed": 9,
+          "scope": "Production Taliesin constructor/composer/parser/scheduler/pump/scheduleNote and ClassicMusicPlayer run with actual BMStorage/BMOnlineAuth/BMActivity and production socket authentication gate. Audio graph, instrument sinks, audio clock, transport replies and DOM are controlled. The separate r31 baseline report reproduces the blocked unauthenticated request. No live provider or audible browser test.",
+          "results": [
+            {
+              "name": "Taliesin waits for acknowledged character authentication before requesting any lyrics",
+              "result": "passed"
+            },
+            {
+              "name": "a complete 24-object server batch becomes ready and starts singing through the actual scheduler",
+              "result": "passed"
+            },
+            {
+              "name": "legacy tagged-string lyric replies still become ready and sing",
+              "result": "passed"
+            },
+            {
+              "name": "an incomplete batch is rejected with a visible status and a later complete retry succeeds",
+              "result": "passed"
+            },
+            {
+              "name": "provider errors stay visible while the same Taliesin player retries automatically",
+              "result": "passed"
+            },
+            {
+              "name": "cancelling while character authentication is pending cannot send a stale lyric request",
+              "result": "passed"
+            },
+            {
+              "name": "switching players discards the old response without mutating the newly playing Taliesin",
+              "result": "passed"
+            },
+            {
+              "name": "a reply from a replaced transport is rejected, then authentication and lyrics recover on the new transport",
+              "result": "passed"
+            },
+            {
+              "name": "temporary tab suspension retains Taliesin lyrics and resumes its native scheduler",
+              "result": "passed"
+            }
+          ]
+        },
+        "taliesin-lifecycle": {
+          "checks": 9,
+          "passed": 9,
+          "scope": "Actual r32 TaliesinModule scheduler/queues, ClassicMusicPlayer, auth/action guard, BattleMusic lifecycle functions and reconnect UI handler. Controlled audio context/DOM/transport; no live provider, rendered browser or audible-device claim.",
+          "results": [
+            {
+              "name": "Taliesin hidden pause retains the active player, lyric order and all aligned score queues",
+              "result": "passed"
+            },
+            {
+              "name": "a Taliesin response received while hidden is retained without inserting a score measure",
+              "result": "passed"
+            },
+            {
+              "name": "hidden transport loss and sign-in recovery retain an already loaded Taliesin song",
+              "result": "passed"
+            },
+            {
+              "name": "persisted page restoration resumes the same Taliesin scheduler and queued song",
+              "result": "passed"
+            },
+            {
+              "name": "Taliesin reconnect requests missing lyrics without advancing or appending a score measure",
+              "result": "passed"
+            },
+            {
+              "name": "Taliesin reconnect keeps loaded lyrics and the original player without requesting a replacement song",
+              "result": "passed"
+            },
+            {
+              "name": "a previous Taliesin reconnect and lyric reply cannot alter a replacement Taliesin player",
+              "result": "passed"
+            },
+            {
+              "name": "leaving the jukebox during a Taliesin reconnect prevents late revival and lyric consumption",
+              "result": "passed"
+            },
+            {
+              "name": "explicit audio off still disposes Taliesin and cancels its pending lyric owner",
+              "result": "passed"
+            }
+          ]
+        }
+      },
+      "syntaxAndPreservation": {
+        "inlineAndDeferredScripts": 14,
+        "allParse": true,
+        "serverAndDependenciesUnchanged": {
+          "server.js": "7f96107964dd6d5cf6eec9ef5873b37655e9c2dd57348769307cd6952cffac55",
+          "package.json": "0bb2bbbffabab46b2d260fc58cc7b300e05d25bafd083ab2b77edd8be2e35dc1",
+          "package-lock.json": "5e1b86ee7a732073484835718e193956a406d7547a7157d43808163d3ccd6108"
+        },
+        "preservation": {
+          "acknowledgedAuthentication": {
+            "unchanged": true,
+            "sha256": "b32997671cf6f561e7e6ac358b6eb47b382e11e50159bad7607628054dce4d9a"
+          },
+          "sharedReconnect": {
+            "unchanged": true,
+            "sha256": "364f05ea7d410586f58aabbea56fb37abc3791c76bb38b5df058985f9841ea39"
+          },
+          "oracleLocks": {
+            "unchanged": true,
+            "sha256": "0bddd8553df5871884d20d3906d16005b9fe721dc55a8845d5fb94542d11f82b"
+          },
+          "duelReturnMenu": {
+            "unchanged": true,
+            "sha256": "2c114b3e25aba4db1d2148294cf13852fdaf32f3ea48f1898f561c6fa521530b"
+          },
+          "taliesinComposer": {
+            "unchanged": true,
+            "sha256": "93e7c8ff4d00ea1e59f634c1e1669cfa04769084344883cbeb77724bb6f327cd"
+          },
+          "taliesinVoicesAndInstruments": {
+            "unchanged": true,
+            "sha256": "6927dabe5981053961e09a26e457002ac928b7aeda22d217905dc5e268d50f0b"
+          }
+        }
+      },
+      "baselineTaliesinReproduction": {
+        "reproduced": true,
+        "revision": "r31",
+        "joinRequests": 0,
+        "unauthenticatedLyricAttempts": 2,
+        "requestsReachingTransport": 0,
+        "sungSyllables": 0,
+        "userFacingStatus": "",
+        "observedSeconds": 33,
+        "diagnosis": "The actual Taliesin constructor and scheduler attempt lyrics without preparing character authentication. The real production socket gate rejects those attempts, but the r31 player exposes no Taliesin lyric status and repeats the unauthenticated request after its retry interval."
+      },
+      "limits": "Tests execute production score, singer, lyric and authentication code with controlled audio nodes, timers, transport replies and DOM. No audible listening test, physical Android test, live provider generation, repository push or deployment was performed."
+    },
+    "deployed": false
+  },
+  "musicNormalSoloRevision33": {
+    "request": "Replace the high solo with normal solo.",
+    "clientOnly": true,
+    "serverChanges": [],
+    "serverVersionUnchanged": "1.10.148",
+    "arrangement": {
+      "verse1": "Lines 1-4 normal solo; lines 5-8 duet.",
+      "verse2": "Lines 1-4 normal solo; lines 5-8 three-voice chorus.",
+      "verse3": "Odd lines normal solo; even lines three-voice chorus. Final line is chorus.",
+      "voicesPerLine": [
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        3,
+        3,
+        3,
+        3,
+        1,
+        3,
+        1,
+        3,
+        1,
+        3,
+        1,
+        3
+      ],
+      "soloRegisterHz": [
+        220,
+        440
+      ],
+      "soloResonance": 1.2
+    },
+    "changes": [
+      "Remove the last-verse solo octave increase.",
+      "Use the same normal solo timbre for all three verses."
+    ],
+    "preserved": [
+      "Exact voice counts and solo/chorus alternation.",
+      "Duets, choruses, instrumental notes, rhythm, bridges, key changes and ending.",
+      "Taliesin lyric recovery, temporary tab preservation and all other r32 code.",
+      "Existing six-argument Workshop vocal recordings."
+    ],
+    "validation": {
+      "focusedVocalChecks": {
+        "checks": 9,
+        "passed": 9,
+        "scope": "Exact production TwilightModule.playTick and Twilight.singLine executed in a VM with recorded MusicEngine.sing calls, controlled Web Audio nodes, lyric event dispatch, cleanup and two complete score cycles. Compared all instrumental events and six-argument singer calls with r31. This is not an audible listening test or live browser/network test.",
+        "results": [
+          {
+            "name": "the actual score forwards all 24 lyric indices in order across both complete song cycles",
+            "result": "passed",
+            "cycles": 2,
+            "linesPerCycle": 24,
+            "barsPerCycle": 144,
+            "tempo": 152,
+            "lyricBars": [
+              8,
+              12,
+              16,
+              20,
+              24,
+              28,
+              32,
+              36,
+              56,
+              60,
+              64,
+              68,
+              72,
+              76,
+              80,
+              84,
+              104,
+              108,
+              112,
+              116,
+              120,
+              124,
+              128,
+              132
+            ]
+          },
+          {
+            "name": "actual singer calls match solo, duet, solo, chorus, then alternating normal solo and chorus",
+            "result": "passed",
+            "voicesPerLine": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              1,
+              1,
+              1,
+              1,
+              3,
+              3,
+              3,
+              3,
+              1,
+              3,
+              1,
+              3,
+              1,
+              3,
+              1,
+              3
+            ],
+            "totalSingerCalls": 88
+          },
+          {
+            "name": "all solos use the normal register and final-verse solos preserve its pitch and timbre",
+            "result": "passed",
+            "normalSoloLines": 24,
+            "finalVerseNormalSoloLines": 8,
+            "normalRangeHz": [
+              220,
+              440
+            ],
+            "normalResonance": 1.2
+          },
+          {
+            "name": "duets and choruses retain their individual stereo voices, envelopes and complete phrase duration",
+            "result": "passed"
+          },
+          {
+            "name": "each lyric is published once regardless of voice count, and no bridge or ending emits a lyric",
+            "result": "passed"
+          },
+          {
+            "name": "all solo and harmony sources remain owned by their phrases and are cleaned without touching unrelated voices",
+            "result": "passed"
+          },
+          {
+            "name": "the complete two-cycle instrumental score, bridge timing, keys and lyric timings are unchanged from r31",
+            "result": "passed",
+            "instrumentNotes": 7848,
+            "drumEvents": 3840,
+            "instrumentTraceSha256": "a62f586d4a7095d65ffcc7803d3bf726a29ab5dadf4a091c106f3cab4715ed95"
+          },
+          {
+            "name": "six-argument Workshop calls retain the original r31 voicing and pitches",
+            "result": "passed",
+            "legacyCallsCompared": 48
+          },
+          {
+            "name": "instrument signature metadata exposes the optional lyric index without moving existing arguments",
+            "result": "passed"
+          }
+        ]
+      },
+      "changeScopeVerified": "The full HTML differs from r32 only in the solo register/timbre selection and title/build marker.",
+      "serverAndDependenciesByteIdentical": true,
+      "limits": "Production score and singer functions were executed with controlled audio nodes. No audible phone test, live model generation, repository push or deployment was performed."
+    },
+    "deployed": false
+  },
+  "musicVariationAndPronunciationRevision34": {
+    "clientOnly": true,
+    "serverVersionUnchanged": "1.10.148",
+    "serverChanges": [],
+    "voiceArrangement": {
+      "lyricsPerSong": 24,
+      "choices": [
+        "normal solo",
+        "two-voice harmony",
+        "three-voice harmony"
+      ],
+      "baseRelativeWeights": {
+        "solo": 4,
+        "duet": 3,
+        "trio": 3
+      },
+      "maximumConsecutiveSameChoice": 3,
+      "finalLineVoices": 3,
+      "selectionTiming": "Select once when a complete lyric set becomes the current song. Prefetch, waiting, retries, connection changes and temporary tab suspension do not replace its plan.",
+      "normalSoloRegisterHz": [
+        220,
+        440
+      ],
+      "normalSoloResonance": 1.2,
+      "savedPerformanceCompatibility": "The selected voice count is recorded as an optional eighth singer argument. Existing six- and seven-argument recordings preserve their original behavior.",
+      "keys": "Existing fixed D-C-D-F tonal-center cycle and verse-boundary timing are unchanged."
+    },
+    "pronunciation": {
+      "rages": {
+        "before": "rEjs",
+        "after": "rEj1z",
+        "syllables": 2,
+        "reading": "RAY-jiz; initial r, separate second vowel and voiced z ending."
+      },
+      "writhes": {
+        "before": "riTez",
+        "after": "rIDz",
+        "syllables": 1,
+        "reading": "RYTHZ; long-I vowel, voiced th and z ending."
+      },
+      "scope": "Two exact word entries in SourceLibrary native singer, SingingDiction syllable parser and game MusicEngine native singer. No global phoneme rules changed; original lyric text and word boundaries are preserved."
+    },
+    "preserved": [
+      "Twilight instruments, tempo, 144-bar score, bridges, quiet lead-ins, key changes and ending.",
+      "Normal solo voice selected in r33; no high-solo octave lift.",
+      "Taliesin score and lyric recovery, Classic player tab/authentication recovery, and BattleMusic jukebox lifecycle.",
+      "Oracle locks, completed-duel return-to-menu behavior and shared character authentication.",
+      "All server code and dependencies."
+    ],
+    "validation": {
+      "totalFocusedChecks": 18,
+      "groups": {
+        "voice-arrangement": {
+          "checks": 11,
+          "passed": 11,
+          "scope": "Production Twilight score, singer, lyric fetch/activation and Classic player suspension methods executed with controlled random seeds, audio nodes, transport replies and timers. Complete two-song instrumental and vocal traces compared with r33. No audible listening, live provider or physical-device claim.",
+          "results": [
+            {
+              "name": "random plans contain 24 stable voice choices, allow repeats, cap runs at three and end with a trio",
+              "result": "passed",
+              "sampledPlans": 256,
+              "distinctPlans": 256,
+              "observedVoiceCounts": {
+                "1": 2324,
+                "2": 1768,
+                "3": 2052
+              }
+            },
+            {
+              "name": "actual singer calls follow the stored line choices over two full songs without altering lyrics",
+              "result": "passed",
+              "songs": 2,
+              "lyricLines": 48,
+              "actualSingerCalls": 90,
+              "plans": [
+                [
+                  1,
+                  1,
+                  2,
+                  3,
+                  3,
+                  1,
+                  2,
+                  2,
+                  2,
+                  3,
+                  1,
+                  2,
+                  2,
+                  1,
+                  2,
+                  1,
+                  1,
+                  2,
+                  3,
+                  3,
+                  2,
+                  1,
+                  1,
+                  3
+                ],
+                [
+                  1,
+                  2,
+                  1,
+                  1,
+                  3,
+                  1,
+                  3,
+                  3,
+                  2,
+                  1,
+                  1,
+                  3,
+                  3,
+                  1,
+                  1,
+                  3,
+                  3,
+                  2,
+                  1,
+                  1,
+                  1,
+                  3,
+                  1,
+                  3
+                ]
+              ]
+            },
+            {
+              "name": "every chosen solo uses the normal register and tone while harmony voices retain their range",
+              "result": "passed",
+              "normalSoloLines": 21,
+              "normalRegisterHz": [
+                220,
+                440
+              ]
+            },
+            {
+              "name": "solo, duet and trio envelopes, stereo placement, lyric captions and owned cleanup stay intact",
+              "result": "passed"
+            },
+            {
+              "name": "the full instrumental score, bridges, key changes and all lyric timings match r33",
+              "result": "passed",
+              "barsPerSong": 144,
+              "tempo": 152,
+              "instrumentNotes": 7848,
+              "drumEvents": 3840,
+              "traceSha256": "a62f586d4a7095d65ffcc7803d3bf726a29ab5dadf4a091c106f3cab4715ed95"
+            },
+            {
+              "name": "prefetching a complete next song cannot reroll the current plan and the new plan waits for the boundary",
+              "result": "passed"
+            },
+            {
+              "name": "waiting and retrying in the intro choose no plan until a complete lyric set is activated",
+              "result": "passed"
+            },
+            {
+              "name": "temporary tab suspension and connection changes preserve the current generated song plan",
+              "result": "passed"
+            },
+            {
+              "name": "offline songs receive one plan and a later complete online song receives its own plan",
+              "result": "passed"
+            },
+            {
+              "name": "six- and seven-argument Workshop recordings retain the exact r33 vocal behavior",
+              "result": "passed",
+              "legacyCallsCompared": 96
+            },
+            {
+              "name": "instrument metadata records the chosen voice count without shifting existing arguments",
+              "result": "passed"
+            }
+          ]
+        },
+        "phonetics": {
+          "checks": 7,
+          "passed": 7,
+          "scope": "Actual native singer text-to-phoneme conversion, phoneme definitions and timing pre-calculation from both singer implementations, plus actual SingingDiction syllable parser. The native audio graph and audible output are not rendered. Baseline r33 outputs are compared with r34; unrelated pronunciation behavior is preserved.",
+          "results": [
+            {
+              "name": "the original native spelling fallbacks reproduce both reported pronunciation defects",
+              "result": "passed",
+              "nativeBefore": {
+                "rages": "rEjs",
+                "writhes": "riTez"
+              },
+              "workshopBefore": {
+                "rages": [
+                  "rEjs"
+                ],
+                "writhes": [
+                  "r1",
+                  "Tez"
+                ]
+              }
+            },
+            {
+              "name": "both native singers schedule rages with RAY and jih vowels plus a voiced z ending",
+              "result": "passed",
+              "phonemes": "rEj1z",
+              "syllables": 2
+            },
+            {
+              "name": "both native singers schedule writhes as one long-I syllable with voiced th and z",
+              "result": "passed",
+              "phonemes": "rIDz",
+              "syllables": 1
+            },
+            {
+              "name": "whole-phrase conversion preserves word boundaries and the other lyric words",
+              "result": "passed"
+            },
+            {
+              "name": "the syllable-aware singer agrees on two rages syllables and one writhes syllable",
+              "result": "passed"
+            },
+            {
+              "name": "explicit phoneme input and unrelated pronunciation vocabulary remain unchanged",
+              "result": "passed"
+            },
+            {
+              "name": "the pronunciation changes are confined to the two exact entries in all three dictionaries",
+              "result": "passed"
+            }
+          ]
+        }
+      },
+      "syntaxAndPreservation": {
+        "inlineAndDeferredScripts": 14,
+        "allParse": true,
+        "protectedSectionsUnchanged": {
+          "Taliesin score and lyric recovery": "10e47d4e36c540a5e391a9053b9fe5f60be4b302d158729b69f9a9015a9a9178",
+          "Classic player authentication and tab recovery": "0ab034c31939d9cf437508937fca73552b07a96b6fc469a47c6077d88809d9fc",
+          "BattleMusic lifecycle and jukebox": "f6ba45443ca72dbc073e535323cd8b9c676d23d8ad342a13cf755f18c0d730b7",
+          "Oracle interaction locks": "0bddd8553df5871884d20d3906d16005b9fe721dc55a8845d5fb94542d11f82b",
+          "Completed-duel menu handling": "2c114b3e25aba4db1d2148294cf13852fdaf32f3ea48f1898f561c6fa521530b",
+          "Shared authentication": "b32997671cf6f561e7e6ac358b6eb47b382e11e50159bad7607628054dce4d9a",
+          "Shared connection recovery": "364f05ea7d410586f58aabbea56fb37abc3791c76bb38b5df058985f9841ea39"
+        },
+        "serverAndDependenciesUnchanged": {
+          "server.js": "7f96107964dd6d5cf6eec9ef5873b37655e9c2dd57348769307cd6952cffac55",
+          "package.json": "0bb2bbbffabab46b2d260fc58cc7b300e05d25bafd083ab2b77edd8be2e35dc1",
+          "package-lock.json": "5e1b86ee7a732073484835718e193956a406d7547a7157d43808163d3ccd6108"
+        }
+      },
+      "limits": "Production score/singer and phoneme conversion/timing code were executed with controlled audio nodes, timers and transport replies. No audible device test, live provider generation, repository push or deployment was performed."
     },
     "deployed": false
   }

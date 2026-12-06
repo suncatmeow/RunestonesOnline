@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-05-bm-v202-r31"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r31</title>
+      <meta name="suncat-build" content="2026-12-06-bm-v202-r34"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r34</title>
       <style>
         html,body {
           width:100%;
@@ -1391,6 +1391,7 @@ const MusicEngine = {
           "dream": "drim", "sleep": "slip", "sorrow": "soro", "grief": "grif",
           "pain": "pEn", "joy": "jOI", "fear": "f1r", "hope": "hop",
           "peace": "pis", "wrath": "raT", "rage": "rEj", "time": "tIm",
+          "rages": "rEj1z", "writhes": "rIDz",
           "past": "past", "future": "fyuc@r", "fate": "fEt", "doom": "dum",
           "tale": "tEl", "chant": "cant", "ritual": "r1cu@l", "sacred": "sEkr1d",
           "holy": "holi", "glory": "glori", "honor": "on@r", "truth": "truT",
@@ -9811,7 +9812,7 @@ MusicInstruments["Crown._drum"] = function (kind,t,velocity=1) {
             nodes.push(source);source.start(t);this._track([source],nodes,t+duration+.01);
         };
 
-MusicInstruments["Twilight.singLine"] = function (text, t, tonic, chord, stage, dt) {
+MusicInstruments["Twilight.singLine"] = function (text, t, tonic, chord, stage, dt, line, voices) {
         if (typeof MusicEngine === 'undefined' || typeof MusicEngine.sing !== 'function') return;
         
         if (text) {
@@ -9835,22 +9836,30 @@ MusicInstruments["Twilight.singLine"] = function (text, t, tonic, chord, stage, 
 
         const root = 136.9;
         const toSemi = midi => 12 * Math.log2((440 * 2 ** ((midi - 69) / 12)) / root);
-        const high = stage >= 3;
-        const baseMidi = tonic + 12 + chord[stage % 3];
-        const midi = fit(baseMidi, high ? 329.63 : 220.0, high ? 659.25 : 440.0);
+        // Follow the lyric index through all three verses, including bridges and tab resumes.
+        const hasLine = Number.isInteger(line) && line >= 0 && line < 24;
+        const verse = hasLine ? Math.floor(line / 8) : -1;
+        const verseLine = hasLine ? line % 8 : -1;
+        const soloLine = verse === 2 && verseLine % 2 === 0;
+        // Captured Workshop phrases without a lyric index retain their original voicing.
+        let voiceCount = stage === 2 ? 2 : stage >= 3 ? 3 : 1;
+        if (hasLine && Number.isInteger(voices) && voices >= 1 && voices <= 3) voiceCount = voices;
+        else if (verse === 2) voiceCount = soloLine ? 1 : 3;
+        else if (hasLine) voiceCount = verseLine < 4 ? 1 : verse + 2;
+        const arrangedSolo = hasLine && voiceCount === 1;
 
         const duration = dt * 29;
         const gates = [];
         const sources = [];
 
-        let harmonyConfigs = [{ interval: 0, pan: 0, vol: 0.65, res: high ? 1.4 : 1.2, delay: 0 }];
+        let harmonyConfigs = [{ interval: 0, pan: 0, vol: 0.65, res: 1.2, delay: 0 }];
         
-        if (stage === 2) {
+        if (voiceCount === 2) {
             harmonyConfigs = [
                 { interval: 0, pan: -0.3, vol: 0.55, res: 1.2, delay: 0 },
                 { interval: 2, pan: 0.3, vol: 0.5, res: 1.0, delay: 0.02 }
             ];
-        } else if (stage >= 3) {
+        } else if (voiceCount === 3) {
             harmonyConfigs = [
                 { interval: 0, pan: 0, vol: 0.6, res: 1.4, delay: 0 },      
                 { interval: 2, pan: -0.65, vol: 0.45, res: 1.0, delay: 0.025 }, 
@@ -9863,7 +9872,7 @@ MusicInstruments["Twilight.singLine"] = function (text, t, tonic, chord, stage, 
         harmonyConfigs.forEach(cfg => {
             const harmonyMidi = fit(
                 tonic + 12 + chord[(stage + cfg.interval) % 3],
-                220.0, 659.25
+                220.0, arrangedSolo ? 440.0 : 659.25
             );
 
             const gate = this.ctx.createGain();
@@ -21896,13 +21905,13 @@ MusicModuleRuntime.install(Battle8Module, {
         }
       
 
-      composeNext() {
+      fetchAndQueueLyrics() {
             if(this.isAborted)return;
             const now=this.ctx.currentTime,online=!!this.lyricsOnline();
             if(online&&!this.wasLyricsOnline)this.lyricsRetryAt=0;
             this.wasLyricsOnline=online;
             if(online&&this.lyricProtocol!=='legacy')this.waitForCompleteSong=true;
-            if(online&&this.requestLyrics&&!this.isFetching&&this.remoteLyrics.length<4&&now>=(this.lyricsRetryAt||0)){
+            if(online&&this.requestLyrics&&!this.isFetching&&this.remoteLyrics.length<(this.lyricProtocol==='legacy'?1:4)&&now>=(this.lyricsRetryAt||0)){
                 this.isFetching=true;
                 this.requestLyrics({batch:true,lastLyric:this.lyricMemory.at(-1)||'',lyricMemory:this.lyricMemory.slice(-6)},reply=>{
                     if(this.isAborted)return;
@@ -21926,10 +21935,16 @@ MusicModuleRuntime.install(Battle8Module, {
                         lines[23].endOfFirstSong=true;this.firstSongTagged=true;
                     }
                     this.remoteLyrics.push(...lines);this.remoteLyrics=this.remoteLyrics.slice(0,32);
-                    this.lyricsRetryAt=lines.length?0:this.ctx.currentTime+30;
+                    this.lyricsRetryAt=lines.length?0:this.ctx.currentTime+Math.max(1,Math.min(60,Number(reply?.retryAfterMs)/1000||30));
                     this.lyricSource=lines.length?'server':this.lyricsOnline()?'waiting':'local';
                 });
             }
+      }
+
+      composeNext() {
+            if(this.isAborted)return;
+            this.fetchAndQueueLyrics();
+            const online=!!this.lyricsOnline();
             const verses=['Silver on the water','Lanterns on the shore','Footsteps through the forest','Home is not so far','The stars remember names','The road returns to dawn','I carry one small song','Until the night is gone'];
             const remote=this.remoteLyrics.shift();
             const line=remote||(online?{ui:'',phonetic:''}:{ui:verses[(this.localVerseIndex=(this.localVerseIndex??-1)+1)%verses.length]});
@@ -22082,6 +22097,7 @@ MusicModuleRuntime.install(Battle8Module, {
 
       scheduler() {
         if (!this.isPlaying || this.isAborted) return;
+            this.fetchAndQueueLyrics();
             MusicModuleRuntime.pump(this, 'nextNoteTime', this.scheduleAheadTime, () => {
                 // We pass the tick FIRST, then advance it.
                 this.scheduleNote(this.tick, this.nextNoteTime);
@@ -24452,6 +24468,7 @@ MusicModuleRuntime.install(CrownModule, {
         ];
         this.poolIndex = 0;
         this.currentLyrics = null;
+        this.voicePlan = [];
 
         this.progressions = [
             [0, 8, 5, 7],
@@ -24473,6 +24490,30 @@ MusicModuleRuntime.install(CrownModule, {
 
     
 
+    createVoicePlan() {
+        const plan = [];
+        // Allow short repeats, with solo slightly more likely than duet or trio.
+        for (let line = 0; line < 23; line++) {
+            const last = plan.at(-1);
+            const blocked = plan.length >= 3 && plan.slice(-3).every(voices => voices === last) ? last : 0;
+            const weights = [4, 3, 3];
+            if (blocked) weights[blocked - 1] = 0;
+            const roll = Math.random() * (weights[0] + weights[1] + weights[2]);
+            plan.push(roll < weights[0] ? 1 : roll < weights[0] + weights[1] ? 2 : 3);
+        }
+        // Finish together without extending a trio run beyond three lines.
+        if (plan.slice(-3).every(voices => voices === 3)) plan[22] = Math.random() < 4 / 7 ? 1 : 2;
+        plan.push(3);
+        return plan;
+    }
+
+    useLyrics(lines, source) {
+        this.currentLyrics = lines;
+        this.lyricSource = source;
+        // Keep one arrangement for this complete song, including tab suspension.
+        this.voicePlan = this.createVoicePlan();
+    }
+
     start() {
         if (this.isPlaying) return;
 
@@ -24490,6 +24531,7 @@ MusicModuleRuntime.install(CrownModule, {
         this.songCycle = 0;
         this.songHasVocals = false;
         this.currentLyrics = null;
+        this.voicePlan = [];
         this.lyricQueue.length = 0;
         this.isFetchingLyrics = false;
         this.lyricsRetryAt = 0;
@@ -24577,6 +24619,7 @@ MusicModuleRuntime.install(CrownModule, {
         // Finish an already-sung local phrase, then await a complete online song.
         if (online && this.lyricSource === 'offline' && step === 0 && bar % 4 === 0 && bar < 136) {
             this.currentLyrics = null;
+            this.voicePlan = [];
             this.lyricSource = 'waiting';
             this.songHasVocals = false;
             scoreTick = step = bar = 0;
@@ -24588,14 +24631,13 @@ MusicModuleRuntime.install(CrownModule, {
                 this.lyricMemory = [...this.lyricMemory, ...this.currentLyrics].slice(-48);
             this.songHasVocals = false;
             if (this.lyricQueue.length > 0) {
-                this.currentLyrics = this.lyricQueue.shift();
-                this.lyricSource = 'generated';
+                this.useLyrics(this.lyricQueue.shift(), 'generated');
             } else if (!online) {
                 this.poolIndex = (this.poolIndex + 1) % this.lyricPools.length;
-                this.currentLyrics = [...this.lyricPools[this.poolIndex]];
-                this.lyricSource = 'offline';
+                this.useLyrics([...this.lyricPools[this.poolIndex]], 'offline');
             } else {
                 this.currentLyrics = null;
+                this.voicePlan = [];
                 this.lyricSource = 'waiting';
             }
             this.nextLyricsDue = !this.currentLyrics;
@@ -24605,13 +24647,11 @@ MusicModuleRuntime.install(CrownModule, {
         // Repeat the eight-bar instrumental intro until all 24 lines are ready.
         if (bar === 8 && step === 0 && !this.currentLyrics) {
             if (this.lyricQueue.length) {
-                this.currentLyrics = this.lyricQueue.shift();
-                this.lyricSource = 'generated';
+                this.useLyrics(this.lyricQueue.shift(), 'generated');
                 this.nextLyricsDue = false;
             } else if (!online) {
                 this.poolIndex = (this.poolIndex + 1) % this.lyricPools.length;
-                this.currentLyrics = [...this.lyricPools[this.poolIndex]];
-                this.lyricSource = 'offline';
+                this.useLyrics([...this.lyricPools[this.poolIndex]], 'offline');
             } else {
                 scoreTick = step = bar = 0;
             }
@@ -24656,7 +24696,7 @@ MusicModuleRuntime.install(CrownModule, {
             if (!intro && !coda && phraseBar === 0 && this.currentLyrics &&
                 !(online && this.lyricSource === 'offline')) {
                 this.songHasVocals = true;
-                this.singLine(this.currentLyrics[line], t, tonic, chord, stage, dt);
+                this.singLine(this.currentLyrics[line], t, tonic, chord, stage, dt, line, this.voicePlan[line]);
             }
 
             if ((!intro && bar % 8 === 0) || bar === 6) {
@@ -24818,7 +24858,7 @@ MusicEngine.playInstrument = function (id, scope, ...args) {
 MusicEngine.effects = MusicEffects;
 MusicEngine.runtime = MusicModuleRuntime;
 MusicEngine.sampleBanks = MusicSampleBanks;
-return { engine:MusicEngine, musicTiming:MusicModuleRuntime.timing, classes:{CathedralModule,CrownModule,EmperorBattleModule,RunestonesModule,TheWorldModule,ForeignModule,TwilightModule,HarpModule,WildlifeModule,BardModule}, instruments:MusicInstruments,effects:MusicEffects,metadata:{"Cathedral._play":{"id":"Cathedral._play","module":"CathedralModule","method":"_play","params":["e","t"],"pitchMode":"sample","timeIndex":1,"fields":["graph","_sampleKey","_getBuffer","ctx","voices"]},"Crown._tone":{"id":"Crown._tone","module":"CrownModule","method":"_tone","params":["midi","time","duration","type","level","pan"],"pitchMode":"midi","timeIndex":1,"fields":["ctx","_random","graph","leadWave","_track"]},"Crown._choir":{"id":"Crown._choir","module":"CrownModule","method":"_choir","params":["midi","t","duration"],"pitchMode":"midi","timeIndex":1,"fields":["ctx","graph","_track"]},"Crown._drum":{"id":"Crown._drum","module":"CrownModule","method":"_drum","params":["kind","t","velocity"],"pitchMode":"none","timeIndex":1,"fields":["ctx","graph","noise","_track"]},"EmperorBattle.playHarpsichord":{"id":"EmperorBattle.playHarpsichord","module":"EmperorBattleModule","method":"playHarpsichord","params":["t","note","duration"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playOrgan":{"id":"EmperorBattle.playOrgan","module":"EmperorBattleModule","method":"playOrgan","params":["t","note","duration"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playChoir":{"id":"EmperorBattle.playChoir","module":"EmperorBattleModule","method":"playChoir","params":["t","note","duration"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playSawLead":{"id":"EmperorBattle.playSawLead","module":"EmperorBattleModule","method":"playSawLead","params":["t","note","duration","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playBass":{"id":"EmperorBattle.playBass","module":"EmperorBattleModule","method":"playBass","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playDistortedGuitar":{"id":"EmperorBattle.playDistortedGuitar","module":"EmperorBattleModule","method":"playDistortedGuitar","params":["t","note"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playSnare":{"id":"EmperorBattle.playSnare","module":"EmperorBattleModule","method":"playSnare","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","snareBuf","master"]},"EmperorBattle.playKick":{"id":"EmperorBattle.playKick","module":"EmperorBattleModule","method":"playKick","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"EmperorBattle.playTimpani":{"id":"EmperorBattle.playTimpani","module":"EmperorBattleModule","method":"playTimpani","params":["t","noteIndex"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playCrash":{"id":"EmperorBattle.playCrash","module":"EmperorBattleModule","method":"playCrash","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","crashBuf","master"]},"EmperorBattle.playBell":{"id":"EmperorBattle.playBell","module":"EmperorBattleModule","method":"playBell","params":["t","note"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playHighStrings":{"id":"EmperorBattle.playHighStrings","module":"EmperorBattleModule","method":"playHighStrings","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playHarp":{"id":"Runestones.playHarp","module":"RunestonesModule","method":"playHarp","params":["t","note","oct","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playBrass":{"id":"Runestones.playBrass","module":"RunestonesModule","method":"playBrass","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playHighStrings":{"id":"Runestones.playHighStrings","module":"RunestonesModule","method":"playHighStrings","params":["t","note","vol","style"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playBass":{"id":"Runestones.playBass","module":"RunestonesModule","method":"playBass","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playKick":{"id":"Runestones.playKick","module":"RunestonesModule","method":"playKick","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"Runestones.playSnare":{"id":"Runestones.playSnare","module":"RunestonesModule","method":"playSnare","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","snareBuf","master"]},"Runestones.playTimpani":{"id":"Runestones.playTimpani","module":"RunestonesModule","method":"playTimpani","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playCrash":{"id":"Runestones.playCrash","module":"RunestonesModule","method":"playCrash","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","crashBuf","master"]},"Runestones.playPad":{"id":"Runestones.playPad","module":"RunestonesModule","method":"playPad","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playAnvil":{"id":"Runestones.playAnvil","module":"RunestonesModule","method":"playAnvil","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"Runestones.playCrystalBell":{"id":"Runestones.playCrystalBell","module":"RunestonesModule","method":"playCrystalBell","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playLfoDrone":{"id":"Runestones.playLfoDrone","module":"RunestonesModule","method":"playLfoDrone","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playBladeQuench":{"id":"Runestones.playBladeQuench","module":"RunestonesModule","method":"playBladeQuench","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"Runestones.playReverseSwell":{"id":"Runestones.playReverseSwell","module":"RunestonesModule","method":"playReverseSwell","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playWindChime":{"id":"Runestones.playWindChime","module":"RunestonesModule","method":"playWindChime","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playNoiseSweep":{"id":"Runestones.playNoiseSweep","module":"RunestonesModule","method":"playNoiseSweep","params":["t","durBeats","vol"],"pitchMode":"none","timeIndex":0,"fields":["tempo","ctx","master"]},"Runestones.playChoirSwell":{"id":"Runestones.playChoirSwell","module":"RunestonesModule","method":"playChoirSwell","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playAcousticPluck":{"id":"Runestones.playAcousticPluck","module":"RunestonesModule","method":"playAcousticPluck","params":["t","note","oct","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"TheWorld.playPluck":{"id":"TheWorld.playPluck","module":"TheWorldModule","method":"playPluck","params":["time","freq","duration"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","reverbBus"]},"TheWorld.playFMPad":{"id":"TheWorld.playFMPad","module":"TheWorldModule","method":"playFMPad","params":["time","freq","duration"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","reverbBus"]},"TheWorld.playBass":{"id":"TheWorld.playBass","module":"TheWorldModule","method":"playBass","params":["time","freq","duration"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","masterGain"]},"Foreign.createLyreOscillator":{"id":"Foreign.createLyreOscillator","module":"ForeignModule","method":"createLyreOscillator","params":["frequency","voiceType"],"pitchMode":"frequency","timeIndex":-1,"fields":["ctx","mixerGain"]},"Twilight.singLine":{"id":"Twilight.singLine","module":"TwilightModule","method":"singLine","params":["text","t","tonic","chord","stage","dt"],"pitchMode":"vocal","timeIndex":1,"fields":["ctx","isPlaying","graph","phrases"]},"Twilight.tone":{"id":"Twilight.tone","module":"TwilightModule","method":"tone","params":["t","midi","duration","type","level","pan"],"pitchMode":"midi","timeIndex":0,"fields":["ctx","graph","track"]},"Twilight.drum":{"id":"Twilight.drum","module":"TwilightModule","method":"drum","params":["t","type","level","freq"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","noise","graph","track"]},"Harp.playVoice":{"id":"Harp.playVoice","module":"HarpModule","method":"playVoice","params":["semitone","t","vol"],"pitchMode":"baseFreq","timeIndex":1,"fields":["baseFreq","ctx","master"]},"Harp.updatePad":{"id":"Harp.updatePad","module":"HarpModule","method":"updatePad","params":["chordOffsets","t"],"pitchMode":"baseFreq","timeIndex":1,"fields":["activePadOscs","baseFreq","ctx","padGain"]},"Wildlife.startWind":{"id":"Wildlife.startWind","module":"WildlifeModule","method":"startWind","params":[],"pitchMode":"none","timeIndex":-1,"fields":["ctx","sharedNoise","input","continuousNodes"]},"Wildlife.playBird":{"id":"Wildlife.playBird","module":"WildlifeModule","method":"playBird","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input","isStopped","playBird"]},"Wildlife.playFrog":{"id":"Wildlife.playFrog","module":"WildlifeModule","method":"playFrog","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input","isStopped","playFrog"]},"Wildlife.playOwl":{"id":"Wildlife.playOwl","module":"WildlifeModule","method":"playOwl","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input","isStopped","playOwl"]},"Wildlife.playCicadas":{"id":"Wildlife.playCicadas","module":"WildlifeModule","method":"playCicadas","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","sharedNoise","input"]},"Wildlife.playWolf":{"id":"Wildlife.playWolf","module":"WildlifeModule","method":"playWolf","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input"]},"Bard.playBass":{"id":"Bard.playBass","module":"BardModule","method":"playBass","params":["t","chordRoot"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Bard.playHarpsichord":{"id":"Bard.playHarpsichord","module":"BardModule","method":"playHarpsichord","params":["t","freq"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","quillBuf","master"]}},withRuntime(r,fn){const old=runtime;runtime=r;try{return fn();}finally{runtime=old;}} };
+return { engine:MusicEngine, musicTiming:MusicModuleRuntime.timing, classes:{CathedralModule,CrownModule,EmperorBattleModule,RunestonesModule,TheWorldModule,ForeignModule,TwilightModule,HarpModule,WildlifeModule,BardModule}, instruments:MusicInstruments,effects:MusicEffects,metadata:{"Cathedral._play":{"id":"Cathedral._play","module":"CathedralModule","method":"_play","params":["e","t"],"pitchMode":"sample","timeIndex":1,"fields":["graph","_sampleKey","_getBuffer","ctx","voices"]},"Crown._tone":{"id":"Crown._tone","module":"CrownModule","method":"_tone","params":["midi","time","duration","type","level","pan"],"pitchMode":"midi","timeIndex":1,"fields":["ctx","_random","graph","leadWave","_track"]},"Crown._choir":{"id":"Crown._choir","module":"CrownModule","method":"_choir","params":["midi","t","duration"],"pitchMode":"midi","timeIndex":1,"fields":["ctx","graph","_track"]},"Crown._drum":{"id":"Crown._drum","module":"CrownModule","method":"_drum","params":["kind","t","velocity"],"pitchMode":"none","timeIndex":1,"fields":["ctx","graph","noise","_track"]},"EmperorBattle.playHarpsichord":{"id":"EmperorBattle.playHarpsichord","module":"EmperorBattleModule","method":"playHarpsichord","params":["t","note","duration"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playOrgan":{"id":"EmperorBattle.playOrgan","module":"EmperorBattleModule","method":"playOrgan","params":["t","note","duration"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playChoir":{"id":"EmperorBattle.playChoir","module":"EmperorBattleModule","method":"playChoir","params":["t","note","duration"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playSawLead":{"id":"EmperorBattle.playSawLead","module":"EmperorBattleModule","method":"playSawLead","params":["t","note","duration","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playBass":{"id":"EmperorBattle.playBass","module":"EmperorBattleModule","method":"playBass","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playDistortedGuitar":{"id":"EmperorBattle.playDistortedGuitar","module":"EmperorBattleModule","method":"playDistortedGuitar","params":["t","note"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playSnare":{"id":"EmperorBattle.playSnare","module":"EmperorBattleModule","method":"playSnare","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","snareBuf","master"]},"EmperorBattle.playKick":{"id":"EmperorBattle.playKick","module":"EmperorBattleModule","method":"playKick","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"EmperorBattle.playTimpani":{"id":"EmperorBattle.playTimpani","module":"EmperorBattleModule","method":"playTimpani","params":["t","noteIndex"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playCrash":{"id":"EmperorBattle.playCrash","module":"EmperorBattleModule","method":"playCrash","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","crashBuf","master"]},"EmperorBattle.playBell":{"id":"EmperorBattle.playBell","module":"EmperorBattleModule","method":"playBell","params":["t","note"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"EmperorBattle.playHighStrings":{"id":"EmperorBattle.playHighStrings","module":"EmperorBattleModule","method":"playHighStrings","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playHarp":{"id":"Runestones.playHarp","module":"RunestonesModule","method":"playHarp","params":["t","note","oct","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playBrass":{"id":"Runestones.playBrass","module":"RunestonesModule","method":"playBrass","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playHighStrings":{"id":"Runestones.playHighStrings","module":"RunestonesModule","method":"playHighStrings","params":["t","note","vol","style"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playBass":{"id":"Runestones.playBass","module":"RunestonesModule","method":"playBass","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playKick":{"id":"Runestones.playKick","module":"RunestonesModule","method":"playKick","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"Runestones.playSnare":{"id":"Runestones.playSnare","module":"RunestonesModule","method":"playSnare","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","snareBuf","master"]},"Runestones.playTimpani":{"id":"Runestones.playTimpani","module":"RunestonesModule","method":"playTimpani","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playCrash":{"id":"Runestones.playCrash","module":"RunestonesModule","method":"playCrash","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","crashBuf","master"]},"Runestones.playPad":{"id":"Runestones.playPad","module":"RunestonesModule","method":"playPad","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playAnvil":{"id":"Runestones.playAnvil","module":"RunestonesModule","method":"playAnvil","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"Runestones.playCrystalBell":{"id":"Runestones.playCrystalBell","module":"RunestonesModule","method":"playCrystalBell","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playLfoDrone":{"id":"Runestones.playLfoDrone","module":"RunestonesModule","method":"playLfoDrone","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playBladeQuench":{"id":"Runestones.playBladeQuench","module":"RunestonesModule","method":"playBladeQuench","params":["t","vol"],"pitchMode":"none","timeIndex":0,"fields":["ctx","master"]},"Runestones.playReverseSwell":{"id":"Runestones.playReverseSwell","module":"RunestonesModule","method":"playReverseSwell","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playWindChime":{"id":"Runestones.playWindChime","module":"RunestonesModule","method":"playWindChime","params":["t","note","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Runestones.playNoiseSweep":{"id":"Runestones.playNoiseSweep","module":"RunestonesModule","method":"playNoiseSweep","params":["t","durBeats","vol"],"pitchMode":"none","timeIndex":0,"fields":["tempo","ctx","master"]},"Runestones.playChoirSwell":{"id":"Runestones.playChoirSwell","module":"RunestonesModule","method":"playChoirSwell","params":["t","note","durBeats","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["tempo","getFreq","ctx","master"]},"Runestones.playAcousticPluck":{"id":"Runestones.playAcousticPluck","module":"RunestonesModule","method":"playAcousticPluck","params":["t","note","oct","vol"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"TheWorld.playPluck":{"id":"TheWorld.playPluck","module":"TheWorldModule","method":"playPluck","params":["time","freq","duration"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","reverbBus"]},"TheWorld.playFMPad":{"id":"TheWorld.playFMPad","module":"TheWorldModule","method":"playFMPad","params":["time","freq","duration"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","reverbBus"]},"TheWorld.playBass":{"id":"TheWorld.playBass","module":"TheWorldModule","method":"playBass","params":["time","freq","duration"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","masterGain"]},"Foreign.createLyreOscillator":{"id":"Foreign.createLyreOscillator","module":"ForeignModule","method":"createLyreOscillator","params":["frequency","voiceType"],"pitchMode":"frequency","timeIndex":-1,"fields":["ctx","mixerGain"]},"Twilight.singLine":{"id":"Twilight.singLine","module":"TwilightModule","method":"singLine","params":["text","t","tonic","chord","stage","dt","line","voices"],"pitchMode":"vocal","timeIndex":1,"fields":["ctx","isPlaying","graph","phrases"]},"Twilight.tone":{"id":"Twilight.tone","module":"TwilightModule","method":"tone","params":["t","midi","duration","type","level","pan"],"pitchMode":"midi","timeIndex":0,"fields":["ctx","graph","track"]},"Twilight.drum":{"id":"Twilight.drum","module":"TwilightModule","method":"drum","params":["t","type","level","freq"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","noise","graph","track"]},"Harp.playVoice":{"id":"Harp.playVoice","module":"HarpModule","method":"playVoice","params":["semitone","t","vol"],"pitchMode":"baseFreq","timeIndex":1,"fields":["baseFreq","ctx","master"]},"Harp.updatePad":{"id":"Harp.updatePad","module":"HarpModule","method":"updatePad","params":["chordOffsets","t"],"pitchMode":"baseFreq","timeIndex":1,"fields":["activePadOscs","baseFreq","ctx","padGain"]},"Wildlife.startWind":{"id":"Wildlife.startWind","module":"WildlifeModule","method":"startWind","params":[],"pitchMode":"none","timeIndex":-1,"fields":["ctx","sharedNoise","input","continuousNodes"]},"Wildlife.playBird":{"id":"Wildlife.playBird","module":"WildlifeModule","method":"playBird","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input","isStopped","playBird"]},"Wildlife.playFrog":{"id":"Wildlife.playFrog","module":"WildlifeModule","method":"playFrog","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input","isStopped","playFrog"]},"Wildlife.playOwl":{"id":"Wildlife.playOwl","module":"WildlifeModule","method":"playOwl","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input","isStopped","playOwl"]},"Wildlife.playCicadas":{"id":"Wildlife.playCicadas","module":"WildlifeModule","method":"playCicadas","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","sharedNoise","input"]},"Wildlife.playWolf":{"id":"Wildlife.playWolf","module":"WildlifeModule","method":"playWolf","params":["t"],"pitchMode":"none","timeIndex":0,"fields":["ctx","input"]},"Bard.playBass":{"id":"Bard.playBass","module":"BardModule","method":"playBass","params":["t","chordRoot"],"pitchMode":"getFreq","timeIndex":0,"fields":["getFreq","ctx","master"]},"Bard.playHarpsichord":{"id":"Bard.playHarpsichord","module":"BardModule","method":"playHarpsichord","params":["t","freq"],"pitchMode":"frequency","timeIndex":0,"fields":["ctx","quillBuf","master"]}},withRuntime(r,fn){const old=runtime;runtime=r;try{return fn();}finally{runtime=old;}} };
 })();
 
 
@@ -25181,6 +25221,7 @@ const lexicon = {
           "dream": "drim", "sleep": "slip", "sorrow": "soro", "grief": "grif",
           "pain": "pEn", "joy": "jOI", "fear": "f1r", "hope": "hop",
           "peace": "pis", "wrath": "raT", "rage": "rEj", "time": "tIm",
+          "rages": "rEj1z", "writhes": "rIDz",
           "past": "past", "future": "fyuc@r", "fate": "fEt", "doom": "dum",
           "tale": "tEl", "chant": "cant", "ritual": "r1cu@l", "sacred": "sEkr1d",
           "holy": "holi", "glory": "glori", "honor": "on@r", "truth": "truT",
@@ -28639,9 +28680,11 @@ class ClassicMusicPlayer {
     if(settled)return;settled=true;cleanup();if(host.disposed)return;
     if(transport!==currentLyricTransport()||!transport.connected||transport.id!==transportId)result=offline();
     host.run(()=>{
+     const queuedBefore=id===46?(host.native?.remoteLyrics?.length||0):(host.native?.lyricQueue?.length||0);
      callback(result);
-     if(id===55&&!host.disposed){
-      const accepted=!!host.native?.lyricQueue?.length;
+     if(!host.disposed){
+      const queuedAfter=id===46?(host.native?.remoteLyrics?.length||0):(host.native?.lyricQueue?.length||0);
+      const accepted=queuedAfter>queuedBefore;
       host.lyricRequest=accepted?{phase:'ready',code:'',message:''}:{phase:'waiting',code:String(result?.code||'INVALID_LYRICS'),
        message:String(result?.error||'A complete lyric set has not arrived yet.').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,180)};
      }
@@ -28652,13 +28695,13 @@ class ClassicMusicPlayer {
    const send=()=>{
     if(settled||host.disposed)return;
     if(host.entry?.id!==id||transport!==currentLyricTransport()||!transport.connected||transport.id!==transportId){finish({ok:false,retryAfterMs:1000});return;}
-    if(id===55)host.lyricRequest={phase:'composing',code:'',message:''};
+    host.lyricRequest={phase:'composing',code:'',message:''};
     // Older live servers may finish composing after the former 22-second client cutoff.
     timeout=rt.setTimeout(()=>finish({ok:false,code:'TIMEOUT',error:'The lyric request timed out.',retryAfterMs:30000}),id===55?95000:22000);
     try{transport.emit(event,payload,finish);}catch(_){finish({ok:false});}
    };
    // A connected socket must finish the existing character sign-in before requesting a song.
-   if(id===55&&prepareLyrics){
+   if(prepareLyrics){
     host.lyricRequest={phase:'authenticating',code:'',message:''};
     Promise.resolve().then(()=>settled||host.disposed?{ok:false}:prepareLyrics()).then(result=>{
      if(!result?.ok){finish(result||{ok:false});return;}send();
@@ -28758,7 +28801,14 @@ class ClassicMusicPlayer {
  }
  activate(at,fade){const g=this.output.gain;g.setValueAtTime(0,this.ctx.currentTime);g.setValueAtTime(0,at);g.linearRampToValueAtTime(this.volume,at+fade);}
  getLyricStatus(){
-  const song=this.native;if(this.disposed||this.entry?.id!==55||!song?.isPlaying)return '';
+  const song=this.native;if(this.disposed||![46,55].includes(this.entry?.id)||!song?.isPlaying)return '';
+  if(this.entry.id===46){
+   if(song.lyricBarQueue?.some(bar=>bar?.source==='server')||this.activeLyric?.end>this.ctx.currentTime)return '';
+   if(song.remoteLyrics?.length)return 'Lyrics ready · singing begins with the next phrase.';
+   if(song.lyricSource==='local')return 'Offline · singing bundled lyrics.';
+   if(song.isFetching)return this.lyricRequest.phase==='authenticating'?'Connecting for fresh lyrics…':'Composing fresh lyrics…';
+   return (this.lyricRequest.message||'Waiting for fresh lyrics.')+' Retrying automatically.';
+  }
   if(song.lyricSource==='generated'&&song.currentLyrics?.length)return '';
   if(song.lyricSource==='offline')return 'Offline · singing bundled lyrics.';
   if(song.lyricQueue?.length)return 'Lyrics ready · singing begins after the intro.';
@@ -28766,14 +28816,15 @@ class ClassicMusicPlayer {
   return (this.lyricRequest.message||'Waiting for fresh lyrics.')+' Retrying automatically.';
  }
  suspendForTab(){
-  // Twilight schedules against the audio clock. Keep its completed song and any
+  // Vocal songs schedule against the audio clock. Keep their queued lyrics and any
   // pending lyric reply while a temporary tab suspension freezes that clock.
-  if(this.disposed||this.entry?.id!==55||!this.playing||!this.native?.isPlaying)return false;
+  if(this.disposed||![46,55].includes(this.entry?.id)||!this.playing||!this.native?.isPlaying)return false;
   this.tabSuspended=true;this.rt.clearTimeout(this.native.timer);this.native.timer=null;return true;
  }
  resumeFromTab(){
   if(!this.tabSuspended||this.disposed||!this.playing||this.ctx.state!=='running')return;
-  this.tabSuspended=false;this.native?.schedule();
+  this.tabSuspended=false;
+  if(this.entry?.id===46)this.native?.scheduler();else this.native?.schedule();
  }
  dispose(fadeSeconds=.025){
   if(this.disposed)return;this.disposed=true;this.playing=false;this.vocalBuffer?.dispose();if(this.preparer)this.preparer.token++;
@@ -102052,7 +102103,7 @@ const BattleMusic = (() => {
     try{
       let p,player;
       if(choice.source==='classic'){
-        if(choice.classicId===55)void BMActivity.reconnect();
+        if([46,55].includes(choice.classicId))void BMActivity.reconnect();
         player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,prepareLyrics:()=>BMActivity.reconnect(),beforeStart:()=>handoff(scene,token)});
         incoming.player=player;
         try{await player.play(choice.classicId,scene.requestId?180:scene.kind==='jukebox'?jukeboxShuffleSeconds:['combat','boss'].includes(scene.kind)?repertoirePolicy.battleSeconds:scene.kind==='menu'?repertoirePolicy.menuSeconds:repertoirePolicy.mapSeconds);if(!player.playing)throw Error(player.errors[0]||'Classic score interrupted');p=player.project;}
@@ -102364,7 +102415,7 @@ const BattleMusic = (() => {
   }
   function updateLyricConnection(){
     const row=jukebox?.querySelector('[data-jconnection-row]');if(!row)return;
-    const status=BMActivity.connectionStatus(),selected=current?.player?.entry?.id===55||jukeboxMode==='classic'&&Number(classicSelection)===55;
+    const status=BMActivity.connectionStatus(),selected=[46,55].includes(current?.player?.entry?.id)||jukeboxMode==='classic'&&[46,55].includes(Number(classicSelection));
     row.hidden=!selected||status.phase==='ready';if(row.hidden)return;
     const busy=['connecting','authenticating'].includes(status.phase),button=row.querySelector('[data-jreconnect]');
     button.disabled=busy;button.textContent=busy?'Connecting…':'Reconnect lyrics';
@@ -102374,7 +102425,7 @@ const BattleMusic = (() => {
     const player=current?.player;
     const pending=BMActivity.reconnect({interactive:true});updateLyricConnection();
     const result=await pending;
-    if(result?.ok&&current?.player===player&&player?.entry?.id===55&&!player.disposed&&!document.hidden){
+    if(result?.ok&&current?.player===player&&[46,55].includes(player?.entry?.id)&&!player.disposed&&!document.hidden){
       player.native.lyricsRetryAt=0;player.native.fetchAndQueueLyrics(player.native.session);
     }
     updateLyricConnection();updateJukebox();
@@ -103339,6 +103390,7 @@ const BMAudioSFX=(()=>{
           "dream": "drim", "sleep": "slip", "sorrow": "soro", "grief": "grif",
           "pain": "pEn", "joy": "jOI", "fear": "f1r", "hope": "hop",
           "peace": "pis", "wrath": "raT", "rage": "rEj", "time": "tIm",
+          "rages": "rEj1z", "writhes": "rIDz",
           "past": "past", "future": "fyuc@r", "fate": "fEt", "doom": "dum",
           "tale": "tEl", "chant": "cant", "ritual": "r1cu@l", "sacred": "sEkr1d",
           "holy": "holi", "glory": "glori", "honor": "on@r", "truth": "truT",
