@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-05-bm-v202-r29"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r29</title>
+      <meta name="suncat-build" content="2026-12-05-bm-v202-r30"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r30</title>
       <style>
         html,body {
           width:100%;
@@ -28617,6 +28617,7 @@ class ClassicMusicPlayer {
   this.persistent=true;this.nextVocal=ctx.currentTime+12;this.combat=combat;this.sfx=sfx;
   this.leadSeconds=fullVocals?.35:0;this.vocalBuffer=fullVocals?new ClassicVocalBuffer(this):null;
   this.listening=listening;this.fullVocals=fullVocals;this.lyricCues=[];this.pendingLyric=null;this.activeLyric=null;this.lastLead=-Infinity;this.leadEnd=-Infinity;
+  this.lyricRequests=new Set();this.lyricRequest={phase:'idle',code:'',message:''};
   const host=this,rt=this.rt={random:Workshop.rng(seed),timers:new Set(),intervals:new Set(),get now(){return ctx.currentTime;}};
   rt.setTimeout=(fn,ms=0,...args)=>{if(host.disposed)return 0;const id=globalThis.setTimeout(()=>{rt.timers.delete(id);if(!host.disposed)host.run(()=>fn(...args));},ms);rt.timers.add(id);return id;};
   rt.setInterval=(fn,ms=25,...args)=>{if(host.disposed)return 0;const id=globalThis.setInterval(()=>{if(!host.disposed)host.run(()=>fn(...args));},ms);rt.intervals.add(id);return id;};
@@ -28631,18 +28632,38 @@ class ClassicMusicPlayer {
    if(host.entry?.id!==id||!transport?.connected){callback({ok:false});return;}
    const transportId=transport.id;
    let settled=false,timeout=null;
-   const finish=result=>{if(settled)return;settled=true;rt.clearTimeout(timeout);if(!host.disposed)host.run(()=>callback(result));};
+   const offline=()=>({ok:false,code:'OFFLINE',error:'The lyric connection was interrupted.',retryAfterMs:1000});
+   const cleanup=()=>{rt.clearTimeout(timeout);transport.off?.('disconnect',disconnected);host.lyricRequests.delete(cancel);};
+   const cancel=()=>{if(settled)return;settled=true;cleanup();};
+   const finish=result=>{
+    if(settled)return;settled=true;cleanup();if(host.disposed)return;
+    if(transport!==currentLyricTransport()||!transport.connected||transport.id!==transportId)result=offline();
+    host.run(()=>{
+     callback(result);
+     if(id===55&&!host.disposed){
+      const accepted=!!host.native?.lyricQueue?.length;
+      host.lyricRequest=accepted?{phase:'ready',code:'',message:''}:{phase:'waiting',code:String(result?.code||'INVALID_LYRICS'),
+       message:String(result?.error||'A complete lyric set has not arrived yet.').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,180)};
+     }
+    });
+   };
+   const disconnected=()=>finish(offline());
+   host.lyricRequests.add(cancel);transport.on?.('disconnect',disconnected);
    const send=()=>{
-    if(host.disposed)return;
+    if(settled||host.disposed)return;
     if(host.entry?.id!==id||transport!==currentLyricTransport()||!transport.connected||transport.id!==transportId){finish({ok:false,retryAfterMs:1000});return;}
+    if(id===55)host.lyricRequest={phase:'composing',code:'',message:''};
     // Older live servers may finish composing after the former 22-second client cutoff.
-    timeout=rt.setTimeout(()=>finish({ok:false,error:'Lyrics timed out.'}),id===55?95000:22000);
+    timeout=rt.setTimeout(()=>finish({ok:false,code:'TIMEOUT',error:'The lyric request timed out.',retryAfterMs:30000}),id===55?95000:22000);
     try{transport.emit(event,payload,finish);}catch(_){finish({ok:false});}
    };
    // A connected socket must finish the existing character sign-in before requesting a song.
-   if(id===55&&prepareLyrics)Promise.resolve().then(()=>host.disposed?{ok:false}:prepareLyrics()).then(result=>{
-    if(!result?.ok){finish(result||{ok:false});return;}send();
-   },()=>finish({ok:false}));
+   if(id===55&&prepareLyrics){
+    host.lyricRequest={phase:'authenticating',code:'',message:''};
+    Promise.resolve().then(()=>settled||host.disposed?{ok:false}:prepareLyrics()).then(result=>{
+     if(!result?.ok){finish(result||{ok:false});return;}send();
+    },()=>finish({ok:false,code:'AUTH_FAILED',error:'Character sign-in for lyrics failed.'}));
+   }
    else send();
   };
   if(lyricTransport){
@@ -28736,8 +28757,17 @@ class ClassicMusicPlayer {
   this.project={title:entry.name,seconds,music:{tempo},sections:[{time:0,tempo}],tracks:[],events:[],songRecipe:{styleName:entry.name,source:'classic',classicId:entry.id}};
  }
  activate(at,fade){const g=this.output.gain;g.setValueAtTime(0,this.ctx.currentTime);g.setValueAtTime(0,at);g.linearRampToValueAtTime(this.volume,at+fade);}
+ getLyricStatus(){
+  const song=this.native;if(this.disposed||this.entry?.id!==55||!song?.isPlaying)return '';
+  if(song.lyricSource==='generated'&&song.currentLyrics?.length)return '';
+  if(song.lyricSource==='offline')return 'Offline · singing bundled lyrics.';
+  if(song.lyricQueue?.length)return 'Lyrics ready · singing begins after the intro.';
+  if(song.isFetchingLyrics)return this.lyricRequest.phase==='authenticating'?'Connecting for fresh lyrics…':'Composing fresh lyrics…';
+  return (this.lyricRequest.message||'Waiting for fresh lyrics.')+' Retrying automatically.';
+ }
  dispose(fadeSeconds=.025){
   if(this.disposed)return;this.disposed=true;this.playing=false;this.vocalBuffer?.dispose();if(this.preparer)this.preparer.token++;
+  for(const cancel of [...this.lyricRequests])cancel();
   if(this.entry?.workshopProject)this.native?.audio?.stop();
   for(const id of this.rt.timers)globalThis.clearTimeout(id);for(const id of this.rt.intervals)globalThis.clearInterval(id);this.rt.timers.clear();this.rt.intervals.clear();
   const at=this.ctx.currentTime,fade=Math.max(.025,Math.min(.5,fadeSeconds)),g=this.output.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(at);else{g.cancelScheduledValues(at);g.setValueAtTime(g.value,at);}g.linearRampToValueAtTime(0,at+fade);
@@ -32509,7 +32539,7 @@ class Field{
                 void 0, (0, host.drawShape)('rec',0,0,1,0,0,10,10,0,0,0,0,'black',1)
                 void 0, (0, host.drawText)(2.5,4,5,3,'TRIUMPH','gold',1);
                 if(host.preGame == 'explore'){void 0, (0, host.drawText)(0, 8, 10, 0.8, "Tap to Continue", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1,'center');}
-                else{ void 0, (0, host.drawText)(2.65, 8, 8, 0.8, "Tap to Restart", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1);}
+                else{ void 0, (0, host.drawText)(0, 8, 10, 0.65, "Tap to return to start menu", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1,'center');}
               }
               //vs human
               if (this.opponent.isCPU == 0){
@@ -32520,7 +32550,7 @@ class Field{
                 this.flip();
                 void 0, (0, host.drawText)(2.5,7.5,5,3,'DEFEAT','silver',1);
                 this.flip()
-                void 0, (0, host.drawText)(2.5, 5, 8, 0.8, "Tap to Restart", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1);
+                void 0, (0, host.drawText)(0, 5, 10, 0.65, host.preGame==='explore'?"Tap to Continue":"Tap to return to start menu", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1,'center');
               }
             
               if (this.foe == 0&&host.startGame == 4){
@@ -32538,7 +32568,7 @@ class Field{
                 void 0, (0, host.drawShape)('rec',0,0,1,0,0,10,10,0,0,0,0,'black',1)
                 void 0, (0, host.drawText)(2.5,4,5,3,'DEFEAT','white',1);
                 if(host.preGame == 'explore'){void 0, (0, host.drawText)(0, 8, 10, 0.8, "Tap to Continue", `rgba(255,255,255,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1,'center');}
-                else{void 0, (0, host.drawText)(2.65, 8, 8, 0.8, "Tap to Restart", `rgba(255,255,255,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1);}
+                else{void 0, (0, host.drawText)(0, 8, 10, 0.65, "Tap to return to start menu", `rgba(255,255,255,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1,'center');}
               }
               //vs human
               if (this.opponent.isCPU == 0){
@@ -32549,7 +32579,7 @@ class Field{
                 this.flip();
                 void 0, (0, host.drawText)(2.5,7.5,5,3,'TRIUMPH','gold',1);
                 this.flip()
-                void 0, (0, host.drawText)(2.5, 5, 8, 0.8, "Tap to Restart", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1);
+                void 0, (0, host.drawText)(0, 5, 10, 0.65, host.preGame==='explore'?"Tap to Continue":"Tap to return to start menu", `rgba(255,215,0,${0.6 + 0.4 * Math.sin(Date.now() / 400)})`, 1,'center');
               }
               if (host.startGame == 7){
                 host.MusicEngine.followScene();
@@ -37384,6 +37414,7 @@ function frame(dt, now = Date.now()) {
 }
 function input(pos) {
 if(globalThis.BMOracleBattle?.blocked())return true;
+if(host.BMShell?.finishCardMatch?.())return true;
 if (host.Player[1].option != 2 && host.Player[1].option != 4 && host.Player[1].option < 6 && host.Player[0].draw == 0 && host.Player[1].draw == 0&&(host.startGame > 3||host.startGame == 'battle')){//PLAYER CLICKING
                             switch(host.Player[0].option){
                             case 0://Initiate Click Menus and Buttons
@@ -38612,6 +38643,7 @@ const BMPlayerCard=(()=>{
 })();
 
 const BMRunestonesHost = {
+get BMShell(){return typeof BMShell==='undefined'?undefined:BMShell;},
 get BMDuelDecks(){return BMDuelDecks;},
 get BMPlayerCard(){return BMPlayerCard;},
 get BMPrints(){return globalThis.BMPrints;}, get BMCardRank(){return BMCardRank;},
@@ -76733,6 +76765,7 @@ const BMChatComposer=(()=>{
             if(globalThis.BMOracleBattle?.blocked())return;
             if(BMMenuInput.blocked(e))return;
             if(BMShell.active()||BMCamp.active())return;
+            if(BMShell.finishCardMatch(e))return;
 
             //vvvVARIABLESvvv//////
                 const now = Date.now();
@@ -102290,7 +102323,7 @@ const BattleMusic = (() => {
     jukebox.querySelector('[data-jnext]').textContent=classic?'Next song':jukeboxMode==='mixed'?'Next in mix':settings.jukeboxTheme==='shuffle'?'Another style':settings.jukeboxTheme==='turkanaShore'?'Replay cue':'Another in this style';
     jukebox.querySelector('[data-jplay]').textContent=playing?'Pause':'Play';
     jukebox.querySelector('[data-jtitle]').textContent=p?.title||(classic?'Original songbook':'Finding your next journey…');
-    jukebox.querySelector('[data-jstatus]').textContent=incoming?(classic?'Opening the next song…':'Composing the next piece…'):hold?'Paused':lastStatus;
+    jukebox.querySelector('[data-jstatus]').textContent=incoming?(classic?'Opening the next song…':'Composing the next piece…'):hold?'Paused':(playing&&current?.player?.getLyricStatus?.())||lastStatus;
     jukebox.querySelector('[data-jdetail]').textContent=p?`${current.choice?.source==='classic'?'Original · ':''}${p.songRecipe.styleName} · ${Math.round(p.music.tempo)} BPM`:'';
     const duration=p?playbackDuration(current.scene,current.player):0,infinite=duration===Infinity;
     const elapsed=p?Math.max(0,Math.min(duration,engine.ctx.currentTime-current.player.started)):0;
@@ -108075,6 +108108,32 @@ const BMShell=(()=>{
         studioInfo();
     }
     let matchGear=null,pausedMatch=null,pausePage='menu';
+    // Completed practice matches return home without reloading or saving over an adventure.
+    function completedCardMatch(){return preGame===3&&typeof startGame==='number'&&startGame>=4&&startGame<=8&&Player[0]?.option===10&&[10.1,10.2].includes(Player[1]?.option);}
+    function clearCardMatch(){
+        if(Player.some(p=>p?.battleOpponentId)&&socket?._bmCombatV2)socket.emit('duel_end');
+        Player=[new Field(0),new Field(1,1)];Player[0].opponent=Player[1];Player[1].opponent=Player[0];
+        sRune=new stone(1.545,4.545,1,eSTAT.S);cRune=new stone(7.625,4.625,1,eSTAT.C);
+        iRune=new stone(3.545,4.49,1,eSTAT.I);aRune=new stone(5.545,4.53,1,eSTAT.A);
+        attacker=defender=spellcheck=cardIDO=0;resize=0;
+        window.isPatronDuel=window.isEmperorDuel=false;
+    }
+    function finishCardMatch(event){
+        if(!completedCardMatch())return false;
+        if(BMOracleBattle.blocked()||event?.repeat||event&&BMMenuInput.blocked(event))return true;
+        clearCardMatch();pausedMatch=null;menuPage='home';returningToGallery=false;preGame=3;startGame=3;
+        BMTouch.cancel();BMMenuInput.sync();MusicEngine.followScene();invalidate();sync();return true;
+    }
+    let resultExitKey=null;
+    window.addEventListener('keydown',event=>{
+        const key=event.code||event.key;
+        if(resultExitKey===key){event.preventDefault();event.stopImmediatePropagation();return;}
+        if(!completedCardMatch()||!['Enter',' '].includes(event.key)||event.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+        event.preventDefault();event.stopImmediatePropagation();
+        if(!event.repeat&&!BMOracleBattle.blocked()){resultExitKey=key;finishCardMatch(event);}
+    },true);
+    window.addEventListener('keyup',event=>{if(resultExitKey===(event.code||event.key)){resultExitKey=null;event.preventDefault();event.stopImmediatePropagation();}},true);
+    window.addEventListener('blur',()=>{resultExitKey=null;});
     function matchKind(){
         if(startGame==='tactics'&&Dungeon.tacticsReturn?.menu)return 'Tactics';
         if(preGame===3&&typeof startGame==='number'&&startGame>=4&&startGame<=8)return 'Card Battles';
@@ -108121,9 +108180,7 @@ const BMShell=(()=>{
                 if(point)Dungeon.restoreTacticsMap();
                 window.TacticsEngine=null;
             }else{
-                Player=[new Field(0),new Field(1,1)];Player[0].opponent=Player[1];Player[1].opponent=Player[0];
-                sRune=new stone(1.545,4.545,1,eSTAT.S);cRune=new stone(7.625,4.625,1,eSTAT.C);
-                iRune=new stone(3.545,4.49,1,eSTAT.I);aRune=new stone(5.545,4.53,1,eSTAT.A);
+                clearCardMatch();
             }
             pausedMatch=null;menuPage='home';preGame=3;startGame=3;BMTouch.cancel();MusicEngine.followScene();invalidate();sync();
         }
@@ -109299,7 +109356,7 @@ const BMShell=(()=>{
         for(const b of root.querySelectorAll('[data-equip-item]')){const item=BMInventory.entries()[b.dataset.equipmentKey];b.textContent=BMEquipmentQuality.label(item||{spellId:Number(b.dataset.equipItem)});b.disabled=!BMEquipmentQuality.ready(item);}
         drawArt(now);
     }
-    return {sync,active,invalidate};
+    return {sync,active,invalidate,finishCardMatch};
 })();
 
 function BMQuestEntries(){
