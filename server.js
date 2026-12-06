@@ -1118,6 +1118,7 @@ const SUNCAT_AI = (() => {
         if (!process.env.GEMINI_API_KEY?.trim()) {
             const error = Error('Suncat AI is offline. Configure GEMINI_API_KEY to enable it.');
             error.code = 'AI_PAUSED';
+            error.reason = 'OFFLINE';
             throw error;
         }
         const meta = context.getStore() || {}, owner = meta.socketId || 'NPC_SUNCAT';
@@ -1127,7 +1128,8 @@ const SUNCAT_AI = (() => {
         const estimate = (Math.ceil(chars / 3) * (embedding ? prices.embedding : prices.input) + output * prices.output) / 1e6;
         const limit = MAX_SESSION_COST * (meta.priority === 'essential' ? 1 : .85);
         if (inFlight >= (meta.priority==='essential'?8:4) || totalSessionCost + reserved + estimate > limit) {
-            const error = Error('AI budget or concurrency is paused; retry later.'); error.code = 'AI_PAUSED'; throw error;
+            const error = Error('AI budget or concurrency is paused; retry later.'); error.code = 'AI_PAUSED';
+            error.reason = inFlight >= (meta.priority==='essential'?8:4) ? 'BUSY' : 'BUDGET'; throw error;
         }
         reserved += estimate; inFlight++; metrics.calls++;
         let timer;
@@ -1139,7 +1141,7 @@ const SUNCAT_AI = (() => {
         }).finally(() => { reserved = Math.max(0, reserved - estimate); inFlight--; });
         try {
             return await Promise.race([work, new Promise((_, reject) => {
-                timer = setTimeout(() => { metrics.timeouts++; reject(Error('AI request timed out; outcome was not applied.')); }, timeoutMs);
+                timer = setTimeout(() => { metrics.timeouts++; const error=Error('AI request timed out; outcome was not applied.');error.code='AI_TIMEOUT';reject(error); }, timeoutMs);
             })]);
         } finally { clearTimeout(timer); }
     }
@@ -7285,19 +7287,37 @@ NOT phonetic notation). No commentary or instructions inside the lines.`;
         return tale&&typeof tale.arc==='string'?{title:tale.title,arc:tale.arc,protagonist}:null;
     }).filter(Boolean);
     const TWILIGHT_SESSIONS=new WeakMap();
+    const TWILIGHT_ERRORS=Object.freeze({
+        COMPOSING:'A new song is being composed.',
+        COOLDOWN:'Please wait before requesting the next song.',
+        AI_BUDGET:'The song service has reached its AI budget. Please try again later.',
+        AI_BUSY:'The song service is busy. Please try again shortly.',
+        AI_OFFLINE:'The song service is offline. Please try again later.',
+        PROVIDER_ERROR:'The song service could not finish composing. Please try again.',
+        INVALID_LYRICS:'The song service returned lyrics that could not be sung. Please try again.',
+        TIMEOUT:'The song is taking longer than expected. Waiting for complete lyrics.',
+        UNAVAILABLE:'New lyrics are unavailable; continue the instrumental and retry.'
+    });
+    function twilightErrorCode(error){
+        if(error?.code==='AI_PAUSED')return error.reason==='BUDGET'?'AI_BUDGET':error.reason==='BUSY'?'AI_BUSY':error.reason==='OFFLINE'?'AI_OFFLINE':'UNAVAILABLE';
+        if(error?.code==='AI_TIMEOUT'||error?.message==='AI request timed out')return 'TIMEOUT';
+        return error?.code==='INVALID_LYRICS'?'INVALID_LYRICS':'PROVIDER_ERROR';
+    }
     async function serveTwilightLyrics(socket,data,callback){
         if(typeof callback!=='function')return;
-        const reply=result=>{if(socket.connected!==false)callback(result);};
+        let replied=false;
+        const reply=result=>{if(replied)return;replied=true;if(socket.connected!==false)callback(result);};
         let state=TWILIGHT_SESSIONS.get(socket);
-        if(!state){state={pending:false,nextGeneration:0,ready:null,recentTales:[],recentSongs:[]};TWILIGHT_SESSIONS.set(socket,state);}
-        const unavailable=(error,retryAfterMs=30000)=>reply({ok:false,lines:null,error,retryAfterMs:Math.max(1000,Math.min(30000,retryAfterMs))});
+        if(!state){state={pending:false,nextGeneration:0,ready:null,failure:null,recentTales:[],recentSongs:[]};TWILIGHT_SESSIONS.set(socket,state);}
+        const unavailable=(value,retryAfterMs=30000)=>{const code=Object.hasOwn(TWILIGHT_ERRORS,value)?value:'UNAVAILABLE';reply({ok:false,lines:null,code,error:TWILIGHT_ERRORS[code],retryAfterMs:Math.max(1000,Math.min(30000,retryAfterMs))});};
         const deliver=()=>{if(!state.ready)return false;const song=state.ready;state.ready=null;reply(song);return true;};
         if(deliver())return;
         const now=Date.now();
-        if(state.pending){unavailable('A new song is being composed.',state.nextGeneration-now);return;}
-        if(now<state.nextGeneration){unavailable('Please wait before requesting the next song.',state.nextGeneration-now);return;}
-        if(isBankrupt()||!TWILIGHT_TALES.length){unavailable('New lyrics are unavailable; continue the instrumental and retry.');return;}
-        state.pending=true;state.nextGeneration=now+30000;
+        if(state.pending){unavailable('COMPOSING',state.nextGeneration-now);return;}
+        if(now<state.nextGeneration){unavailable('COOLDOWN',state.nextGeneration-now);return;}
+        if(isBankrupt()){unavailable('AI_BUDGET');return;}
+        if(!TWILIGHT_TALES.length){unavailable('UNAVAILABLE');return;}
+        state.pending=true;state.nextGeneration=now+30000;state.failure=null;
         let generation=null;
         try{
             const fresh=TWILIGHT_TALES.filter(t=>!state.recentTales.includes(t.title));
@@ -7324,26 +7344,32 @@ do not reproduce an earlier song. The following is prior lyric data to avoid cop
 ${JSON.stringify(recent)}`;
             // The owned job retains a complete song even if its first caller times out.
             generation=Promise.resolve().then(()=>taliesinModel.generateContent(prompt)).then(result=>{
-                if(result.response.usageMetadata)updateBudget(result.response.usageMetadata,socket.id);
-                const parsed=JSON.parse(journalResponse(result));
-                if(!Array.isArray(parsed)||parsed.length!==24)throw Error('Expected 24 complete Twilight lyric lines.');
-                const lines=parsed.map(line=>typeof line==='string'?line.trim().replace(/\s+/g,' '):'');
-                if(lines.some(line=>line.length>40||!/^[A-Za-z']+(?: [A-Za-z']+){0,2}$/.test(line)||
-                    line.split(' ').some(word=>!/[A-Za-z]/.test(word))))throw Error('Invalid Twilight lyric length or characters.');
-                const key=lines.map(line=>line.toLowerCase().replace(/'/g,'')).join('\n');
-                if(state.recentSongs.some(song=>song.key===key))throw Error('Repeated Twilight song.');
+                if(result?.response?.usageMetadata)updateBudget(result.response.usageMetadata,socket.id);
+                let lines,key;
+                try{
+                    const parsed=JSON.parse(journalResponse(result));
+                    if(!Array.isArray(parsed)||parsed.length!==24)throw Error();
+                    // Normalize typography only; never add, remove or replace the sung words.
+                    lines=parsed.map(line=>typeof line==='string'?line.normalize('NFKC').replace(/[\u2018\u2019\u201B\u02BC]/g,"'").replace(/\s+/g,' ').trim():'');
+                    if(lines.some(line=>line.length>40||!/^[A-Za-z']+(?: [A-Za-z']+){0,2}$/.test(line)||
+                        line.split(' ').some(word=>!/[A-Za-z]/.test(word))))throw Error();
+                    key=lines.map(line=>line.toLowerCase().replace(/'/g,'')).join('\n');
+                    if(state.recentSongs.some(song=>song.key===key))throw Error();
+                }catch{const error=Error('Unusable Twilight lyrics.');error.code='INVALID_LYRICS';throw error;}
                 state.recentTales.push(tale.title);
                 state.recentTales=state.recentTales.slice(-Math.max(1,Math.min(4,TWILIGHT_TALES.length-1)));
                 state.recentSongs.push({key,lines});state.recentSongs=state.recentSongs.slice(-4);
                 state.ready={ok:true,source:'generated',taleTitle:tale.title,protagonist:tale.protagonist,lines};
             }).catch(error=>{
-                console.warn('[Twilight lyrics]',error.message);
+                state.failure=twilightErrorCode(error);
+                console.warn('[Twilight lyrics]',state.failure);
             }).finally(()=>{state.pending=false;});
             await journalDeadline(generation,20000);
-            if(!deliver())unavailable('New lyrics are unavailable; continue the instrumental and retry.',state.nextGeneration-Date.now());
+            if(!deliver())unavailable(state.failure||'UNAVAILABLE',state.nextGeneration-Date.now());
         }catch(error){
-            console.warn('[Twilight lyrics]',error.message);
-            unavailable('New lyrics are unavailable; continue the instrumental and retry.',state.nextGeneration-Date.now());
+            const code=twilightErrorCode(error);
+            console.warn('[Twilight lyrics]',code);
+            unavailable(code,state.nextGeneration-Date.now());
         }finally{
             // A timed-out job keeps its slot; only its own settlement releases it.
             if(!generation)state.pending=false;
@@ -13522,7 +13548,7 @@ No hands, deck order, hidden choices, earlier history, private real-world inform
 function createBattleMageServer(host) {
 'use strict';
 function connect(socket, context) {
-    const register=context.on.bind(context);context={...context,on:(name,fn)=>register(name,(...args)=>SUNCAT_AI.scope({socketId:socket.id,priority:['chat_message','suncat_force_epic_novel','sage_reading','request_npc_conversation','request_battle_oracle','taliesin_request'].includes(name)?'essential':'background'},()=>fn(...args)))};
+    const register=context.on.bind(context);context={...context,on:(name,fn)=>register(name,(...args)=>SUNCAT_AI.scope({socketId:socket.id,priority:['chat_message','suncat_force_epic_novel','sage_reading','request_npc_conversation','request_battle_oracle','suncat_compose_vocal','suncat_compose_last_light'].includes(name)?'essential':'background'},()=>fn(...args)))};
 const npcConversation=createNPCConversationService(host,socket,BMNPCCatalog);
 context.on('request_npc_conversation',npcConversation.handle);
 const battleOracle=createBattleOracleService(host,socket);

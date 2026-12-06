@@ -1,12 +1,12 @@
 {
   "application": "BattleMage Runestones",
   "version": 202,
-  "serverVersion": "1.10.146",
+  "serverVersion": "1.10.147",
   "date": "2026-12-05",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
-  "supersedes": "BattleMage Runestones v202 r28",
+  "supersedes": "BattleMage Runestones v202 r29",
   "deployed": false,
   "files": [
     "index.html",
@@ -28,8 +28,8 @@
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited.",
     "battleOracle": "No new dependencies or secret settings. Uses the existing SUNCAT_MODEL override and AI budget. The client waits for authenticated join and has a 45-second overall timeout."
   },
-  "clientSha256": "9e90b69404f9a8ea70af91f6dc0731492cf4975bb7a9dee8ad41ce0b76a96341",
-  "serverSha256": "426818f178c821aeefb0d74f83d6afa02b4c880f3f9e091977e055877f88e47d",
+  "clientSha256": "54e11ee976aa3122dfae80225be737e2ebe6719c7fff23c965d6ecf7a15df379",
+  "serverSha256": "4bb54b040256b4f01648d93cfd50a2248a431fd0c718f70a3eb1071fd869c9eb",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
     "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
@@ -6606,7 +6606,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 29,
+  "clientRevision": 30,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -7146,12 +7146,12 @@
     "newDependencies": [],
     "deployed": false
   },
-  "validationScope": "battleOracleConnectionRevision29 describes this release. Earlier validation entries are retained historical records.",
+  "validationScope": "twilightAndDuelRevision30 records this release; earlier validation entries are historical.",
   "fileIntegrity": {
-    "index.html": "9e90b69404f9a8ea70af91f6dc0731492cf4975bb7a9dee8ad41ce0b76a96341",
-    "server.js": "426818f178c821aeefb0d74f83d6afa02b4c880f3f9e091977e055877f88e47d",
-    "package.json": "76093474c524706afa78ba7c8adc4947caf137b8edc2521e7d41fa55c12558ac",
-    "package-lock.json": "2973f8411b304283697b99635c66d7f206e484a9b68fb1fe58f325789a87222d"
+    "index.html": "54e11ee976aa3122dfae80225be737e2ebe6719c7fff23c965d6ecf7a15df379",
+    "server.js": "4bb54b040256b4f01648d93cfd50a2248a431fd0c718f70a3eb1071fd869c9eb",
+    "package.json": "1c2233da71c5735a007d886e9ce0caa445653f4649797bed3d65e5cf7e9d7ce4",
+    "package-lock.json": "29b39e9117fa8cb337d1ac487d62ca0f9f25c4a23f5dab28fa7abecfa28a808f"
   },
   "battleOracleConnectionRevision29": {
     "problem": "Oracle cleanup registered disconnect twice through GameServerKernel.context.on. The duplicate-route exception disposed connection handlers, including join_game and request_battle_oracle, while the authentication guard remained installed.",
@@ -7197,6 +7197,59 @@
       "method": "Actual production modules, full connection factory, kernel and host getters with controlled storage, DOM, transport, clock and model output. The original duplicate-route failure and both reported symptoms are reproduced before testing the correction.",
       "scope": "The live r28 Oracle failure was reproduced in a fresh browser. Corrected r29 behavior was checked locally; this release was not deployed and no live model reading from r29 was generated.",
       "preserved": "The entire battle-serenade-core music script, including the recovered key changes, is byte-identical to r28. Server source differs only in Oracle cleanup registration. No dependency versions changed."
+    },
+    "deployed": false
+  },
+  "twilightAndDuelRevision30": {
+    "reportedSymptoms": [
+      "Twilight repeats its instrumental intro without vocals in the jukebox, despite working Adventure sign-in. Switching songs or leaving the jukebox did not resolve it.",
+      "Tap to Restart at the end of a main-menu Card Battle did not work."
+    ],
+    "diagnosis": {
+      "lyrics": "Authenticated Twilight requests pass the r29 client gate. Reproduced separate server weaknesses: actual lyric event names received background priority, and typographic apostrophes rejected otherwise complete lyrics. The exact live provider failure was not established from logs.",
+      "duel": "The standalone result path used window.BMStorage.reload although BMStorage is a global lexical binding. Numeric scene 4 could also overlap with Adventure settlement logic."
+    },
+    "lyricChanges": [
+      "Use actual lyric events on the existing interactive AI path, retaining the configured budget and concurrency ceilings.",
+      "Normalize compatible Unicode typography and whitespace while retaining exactly 24 lines, 1–3 words per line and the existing lyric validation.",
+      "Return fixed bounded failure codes and messages for busy, budget, offline, invalid lyrics, provider failure and timeout.",
+      "Show composition or retry status in the jukebox.",
+      "Keep delayed complete lyrics for the next caller; recover on the same track without forcing bundled lyrics while online.",
+      "Settle disconnected lyric requests promptly; release owned timers and listeners when disposing a track; reject late or stale acknowledgements."
+    ],
+    "duelChanges": [
+      "Completed main-menu Card Battles show Tap to return to start menu.",
+      "Return directly to the home menu with shared table cleanup, without a page reload.",
+      "Support touch, mouse, Enter and Space while consuming closing and held gestures.",
+      "Adventure battles retain Tap to Continue and existing rewards/world return."
+    ],
+    "preserved": [
+      "Twilight score, bridges, quiet lead-ins, key changes, voices and instrumental synthesis are unchanged from r29.",
+      "144 bars at 152 BPM with all 24 vocal lines in order.",
+      "r29 authentication, Battle Oracle, round tracker and server disposal fix remain intact.",
+      "Adventure save bytes and campaign state are not changed by the completed main-menu match exit."
+    ],
+    "serverVersionRequired": "1.10.147",
+    "newDependencies": [],
+    "installation": "Install the matched index.html, server.js, package.json, package-lock.json and release.json. The lyric-priority and response fixes require the updated server.",
+    "validation": {
+      "serverLyricGroups": 9,
+      "musicLifecycleChecks": 16,
+      "cardResultChecks": 8,
+      "totalFocusedChecks": 33,
+      "syntax": {
+        "inlineAndDeferredScripts": 14,
+        "allParse": true,
+        "serverParse": true
+      },
+      "methods": "Actual production connection factory, host getters, identity/AI gates, lyric services, ClassicMusicPlayer.play/dispose, SourceLibrary timer scope, Twilight scheduler, card handlers and menu gesture ownership. Transport, storage, clock, provider responses and audible synthesis sinks were controlled.",
+      "delayedResponsesSeconds": [
+        25,
+        80
+      ],
+      "lateServerResult": "A 25-second generation survives the 20-second caller timeout, is retained and delivered without another generation or duplicate acknowledgement.",
+      "bounds": "The configured AI budget, concurrency ceilings, generation throttle, strict lyric constraints and single-pending-job behavior remain enforced.",
+      "limits": "No live deployment, live r30 model generation, rendered browser test or audible listening test was performed. Exact live lyric failure remains unconfirmed without server logs."
     },
     "deployed": false
   }
