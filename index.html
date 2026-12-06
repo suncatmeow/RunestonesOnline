@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-05-bm-v202-r28"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r28</title>
+      <meta name="suncat-build" content="2026-12-05-bm-v202-r29"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r29</title>
       <style>
         html,body {
           width:100%;
@@ -306,10 +306,61 @@ const BMOnlineAuth=(()=>{
     if(!/^[a-f0-9]{64}$/.test(secret||'')){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);secret=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
     BMStorage.setItem('suncat-auth:'+id,secret);if(actor?.memory)actor.memory.suncatCredential={id,secret};return secret;
   }
-  function ask(transport,payload,done){if(recovery)return;const box=document.createElement('section');recovery=box;box.setAttribute('role','dialog');box.setAttribute('aria-label','Recover online journal');box.style='position:fixed;inset:15% 5%;z-index:18000;overflow:auto;background:#141d20;color:#f1e3c9;padding:22px;border:1px solid #b9a06b;font:16px/1.6 system-ui';const text=document.createElement('p');text.textContent='Your online journal needs a character recovery code from the server owner. Your local adventure and journal are still available.';const input=document.createElement('input');input.type='password';input.autocomplete='off';input.placeholder='Character recovery code';input.setAttribute('aria-label','Character recovery code');input.style='width:100%;box-sizing:border-box;font:inherit;padding:12px';const connect=document.createElement('button');connect.textContent='Recover online journal';const close=document.createElement('button');close.textContent='Play offline';const remove=()=>{box.remove();recovery=null;};close.onclick=remove;connect.onclick=async()=>{const secret=input.value.trim();if(!/^[a-f0-9]{64}$/.test(secret)){text.textContent='Enter the full character recovery code.';return;}connect.disabled=true;denied.delete(transport);const result=await request(transport,{...payload,identitySecret:secret});connect.disabled=false;if(result.ok){BMStorage.setItem('suncat-auth:'+payload.persistentId,secret);Dungeon.memory.suncatCredential={id:payload.persistentId,secret};Dungeon.saveGame();await BMStorage.flush();remove();done(result);}else{text.textContent=result.error||'Recovery failed.';denied.set(transport,payload.persistentId);}};box.append(text,input,connect,close);for(const type of ['pointerdown','pointerup','touchstart','touchend','click','keydown','keyup'])box.addEventListener(type,e=>e.stopPropagation());document.body.append(box);}
-  function request(transport,payload){return new Promise(resolve=>{let ended=false;const timer=setTimeout(()=>{if(!ended){ended=true;resolve({ok:false,error:'Online journal sign-in timed out.'});}},15000);transport.emit('join_game',payload,result=>{if(ended)return;ended=true;clearTimeout(timer);resolve(result?.ok?result:{ok:false,...result});});});}
-  async function join(transport,payload,done){if(denied.get(transport)===payload.persistentId){done({ok:false,error:'Online journal is locked.'});return;}try{const identitySecret=secretFor(payload.persistentId);await BMStorage.flush();const result=await request(transport,{...payload,identitySecret});if(result.code==='RECOVERY_REQUIRED'){denied.set(transport,payload.persistentId);ask(transport,payload,done);}done(result);}catch(e){done({ok:false,error:e.message});}}
-  return {join,secretFor};
+  function ask(transport,payload,done){
+    if(recovery)return;
+    const socketId=transport.id,box=document.createElement('section');recovery=box;
+    box.setAttribute('role','dialog');box.setAttribute('aria-label','Recover online journal');box.setAttribute('aria-modal','true');
+    box.style='position:fixed;inset:15% 5%;z-index:18000;overflow:auto;background:#141d20;color:#f1e3c9;padding:22px;border:1px solid #b9a06b;font:16px/1.6 system-ui';
+    const text=document.createElement('p');text.textContent='Your online journal needs a character recovery code from the server owner. Your local adventure and journal are still available.';
+    const input=document.createElement('input');input.type='password';input.autocomplete='off';input.placeholder='Character recovery code';input.setAttribute('aria-label','Character recovery code');input.style='width:100%;box-sizing:border-box;font:inherit;padding:12px';
+    const connect=document.createElement('button');connect.textContent='Recover online journal';const close=document.createElement('button');close.textContent='Play offline';let retryAt=0;
+    const remove=()=>{box.remove();if(recovery===box)recovery=null;transport.off?.('disconnect',remove);};close.onclick=remove;transport.on?.('disconnect',remove);
+    connect.onclick=async()=>{
+      if(connect.disabled||Date.now()<retryAt)return;
+      if(!transport.connected||transport.id!==socketId){remove();return;}
+      const secret=input.value.trim();if(!/^[a-f0-9]{64}$/.test(secret)){text.textContent='Enter the full character recovery code.';return;}
+      connect.disabled=true;
+      try{
+        const result=await request(transport,{...payload,identitySecret:secret});
+        if(!transport.connected||transport.id!==socketId){remove();return;}
+        if(result.ok){
+          BMStorage.setItem('suncat-auth:'+payload.persistentId,secret);
+          const actor=typeof Dungeon==='undefined'?null:Dungeon;if(actor?.memory)actor.memory.suncatCredential={id:payload.persistentId,secret};actor?.saveGame?.();
+          await BMStorage.flush();denied.delete(transport);remove();done(result);
+        }else{
+          text.textContent=result.error||'Recovery failed.';denied.set(transport,payload.persistentId);
+          retryAt=Date.now()+Math.max(result.code==='RATE_LIMIT'?60000:1000,Number(result.retryAfterMs)||0);
+        }
+      }catch(error){text.textContent=error?.message||'The recovery code could not be saved on this device.';}
+      finally{connect.disabled=false;}
+    };
+    box.append(text,input,connect,close);for(const type of ['pointerdown','pointerup','touchstart','touchend','click','keydown','keyup'])box.addEventListener(type,e=>e.stopPropagation());document.body.append(box);
+  }
+  function request(transport,payload){
+    if(!transport?.connected)return Promise.resolve({ok:false,code:'OFFLINE',error:'The server connection is offline.',retryAfterMs:1000});
+    return new Promise(resolve=>{
+      let ended=false;const socketId=transport.id;
+      const finish=result=>{if(ended)return;ended=true;clearTimeout(timer);transport.off?.('disconnect',disconnect);resolve(result);};
+      const disconnect=()=>finish({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});
+      const timer=setTimeout(()=>finish({ok:false,code:'AUTH_TIMEOUT',error:'Online journal sign-in timed out.',retryAfterMs:10000}),15000);
+      transport.on?.('disconnect',disconnect);
+      try{transport.emit('join_game',payload,result=>{
+        if(!transport.connected||transport.id!==socketId){disconnect();return;}
+        finish(result?.ok?result:{ok:false,code:'AUTH_FAILED',...result});
+      });}catch(error){finish({ok:false,code:'AUTH_FAILED',error:error?.message||'Online journal sign-in failed.',retryAfterMs:5000});}
+    });
+  }
+  async function join(transport,payload,done,options={}){
+    if(denied.get(transport)===payload.persistentId){if(options.interactive)ask(transport,payload,done);done({ok:false,code:'RECOVERY_REQUIRED',error:'This character needs its online recovery code.'});return;}
+    try{
+      const socketId=transport.id,identitySecret=secretFor(payload.persistentId);await BMStorage.flush();
+      if(!transport.connected||transport.id!==socketId){done({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});return;}
+      const result=await request(transport,{...payload,identitySecret});
+      if(result.code==='RECOVERY_REQUIRED'){denied.set(transport,payload.persistentId);ask(transport,payload,done);}
+      done(result);
+    }catch(e){done({ok:false,code:'AUTH_FAILED',error:e.message,retryAfterMs:5000});}
+  }
+  return {join,secretFor,recoveryOpen:()=>!!recovery};
 })();
 
 </script>
@@ -105347,25 +105398,46 @@ function saveJournalEntries(entries, storageKey) {
 
 // Durable, acknowledged records. UI actions call this once at their commit point.
 const BMActivity=(()=>{
-    const key='runestones_activity_outbox';let pending=[],busy=false,next=0,lastError='',joinedSocket=null,joinedName='',joining=null;
+    const key='runestones_activity_outbox';let pending=[],busy=false,next=0,lastError='',joinedTransport=null,joinedSocket=null,joinedIdentity='',joinedName='',joining=null,retry=null;
+    const watched=new WeakSet();
     try{pending=JSON.parse(BMStorage.getItem(key)||'[]');if(!Array.isArray(pending))pending=[];}catch{pending=[];}
     function persist(){try{BMStorage.setItem(key,JSON.stringify(pending));lastError='';}catch{lastError='Activity records could not be saved on this device.';}}
     function identity(){let id=BMStorage.getItem('runestones_player_id');if(!id){id='player_'+newStoryId();BMStorage.setItem('runestones_player_id',id);}return id;}
-    function join(){
-        if(!socket?.connected)return Promise.resolve({ok:false,error:'The server connection is offline.'});
+    function ready(transport=socket){return !!(transport?.connected&&transport===joinedTransport&&transport.id===joinedSocket&&BMStorage.getItem('runestones_player_id')===joinedIdentity);}
+    function join(options={}){
+        if(!socket?.connected)return Promise.resolve({ok:false,code:'OFFLINE',error:'The server connection is offline.',retryAfterMs:1000});
         let name=playerName||'Player';if([0,1,2,3,'options','options2'].includes(startGame))try{name=JSON.parse(BMStorage.getItem('battlemage_save')||'null')?.name||name;}catch{}
-        if(joinedSocket===socket.id){if(joinedName!==name){joinedName=name;socket.emit('setIdentity',{name,sprite:playerSprite});}return Promise.resolve({ok:true});}
-        if(joining?.transport===socket&&joining.id===socket.id)return joining.promise;
-        const transport=socket,id=transport.id,attempt={transport,id,promise:null};let resolve;
-        attempt.promise=new Promise(done=>{resolve=done;});joining=attempt;
-        const failed=error=>{if(joining===attempt)joining=null;const message=error?.message||'Online journal sign-in failed.';if(socket===transport&&transport.id===id)lastError=message;resolve({ok:false,error:message});};
-        try{BMOnlineAuth.join(transport,{name,onlineVersion:1,suncatJournalSync:2,persistentId:identity(),perception:BMStorage.getItem('runestones_perception')||undefined},result=>{
+        if(ready()){if(joinedName!==name){joinedName=name;socket.emit('setIdentity',{name,sprite:playerSprite});}return Promise.resolve({ok:true});}
+        if(joining?.transport===socket&&joining.id===socket.id){if(options.interactive)joining.options.interactive=true;return joining.promise;}
+        const transport=socket,id=transport.id;let actorId;
+        try{actorId=identity();}catch(error){lastError=error?.message||'The character could not be saved on this device.';return Promise.resolve({ok:false,code:'AUTH_FAILED',error:lastError,retryAfterMs:5000});}
+        if(retry?.transport===transport&&retry.id===id&&retry.actorId===actorId&&Date.now()<retry.at&&!(options.interactive&&retry.result.code==='RECOVERY_REQUIRED')){
+            return Promise.resolve({...retry.result,...(Number.isFinite(retry.at)?{retryAfterMs:Math.max(0,retry.at-Date.now())}:{})});
+        }
+        if(!watched.has(transport)){
+            watched.add(transport);transport.on?.('disconnect',()=>{
+                if(joinedTransport===transport){joinedTransport=null;joinedSocket=null;joinedIdentity='';joinedName='';}
+                if(retry?.transport===transport)retry=null;
+                if(joining?.transport===transport){const old=joining;joining=null;old.cancelled=true;old.resolve({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});}
+            });
+        }
+        const attempt={transport,id,promise:null,options:{interactive:!!options.interactive},cancelled:false,resolve:null};let resolve;
+        attempt.promise=new Promise(done=>{resolve=done;});attempt.resolve=resolve;joining=attempt;
+        const finish=result=>{
             if(joining===attempt)joining=null;
-            if(socket!==transport||!transport.connected||transport.id!==id){resolve({ok:false,retryAfterMs:1000});return;}
-            if(!result?.ok){lastError=result?.error||'Online journal sign-in failed.';resolve(result||{ok:false,error:lastError});return;}
-            joinedSocket=id;joinedName=name;lastError='';resolve(result);
-            Dungeon.saveGame();transport.emit('setIdentity',{name,sprite:playerSprite});transport.emit('toggle_narration',window.settingsNarration!==false);
-        })?.catch?.(failed);}catch(error){failed(error);}
+            if(attempt.cancelled||socket!==transport||!transport.connected||transport.id!==id){resolve({ok:false,code:'OFFLINE',error:'The server connection was interrupted.',retryAfterMs:1000});return;}
+            if(BMStorage.getItem('runestones_player_id')!==actorId){resolve({ok:false,code:'IDENTITY_CHANGED',error:'Reconnect before changing characters.'});return;}
+            if(!result?.ok){
+                lastError=result?.error||'Online journal sign-in failed.';
+                const failure={ok:false,code:'AUTH_FAILED',...result,error:lastError};
+                const delay=['RECOVERY_REQUIRED','UPDATE_REQUIRED','IDENTITY_CHANGED'].includes(failure.code)?Infinity:Math.max(failure.code==='RATE_LIMIT'?60000:failure.code==='BUSY'?1000:5000,Math.min(60000,Number(failure.retryAfterMs)||0));
+                retry={transport,id,actorId,at:Date.now()+delay,result:failure};resolve({...failure,...(Number.isFinite(delay)?{retryAfterMs:delay}:{})});return;
+            }
+            joinedTransport=transport;joinedSocket=id;joinedIdentity=actorId;joinedName=name;lastError='';retry=null;resolve(result);
+            try{Dungeon.saveGame();transport.emit('setIdentity',{name,sprite:playerSprite});transport.emit('toggle_narration',window.settingsNarration!==false);}catch(error){lastError=error?.message||'The character could not be saved on this device.';}
+        };
+        const failed=error=>finish({ok:false,code:'AUTH_FAILED',error:error?.message||'Online journal sign-in failed.'});
+        try{BMOnlineAuth.join(transport,{name,onlineVersion:1,suncatJournalSync:2,persistentId:actorId,perception:BMStorage.getItem('runestones_perception')||undefined},finish,attempt.options)?.catch?.(failed);}catch(error){failed(error);}
         return attempt.promise;
     }
 
@@ -105382,7 +105454,7 @@ const BMActivity=(()=>{
     }
     function tick(now=Date.now(),transport=typeof socket==='undefined'?null:socket){
         if(busy||now<next||!transport?.connected||!pending.length)return;
-        if(transport===socket){join();if(joinedSocket!==socket.id)return;}
+        if(transport===socket&&!ready(transport)){void join();next=now+1000;return;}
         const actorId=BMStorage.getItem('runestones_player_id')||'local';
         const batch=pending.filter(e=>e.actorId===actorId||e.actorId==='local').slice(0,20);if(!batch.length)return;
         busy=true;next=now+5000;let ended=false;
@@ -105395,7 +105467,7 @@ const BMActivity=(()=>{
             pending=pending.filter(e=>!ack.has(e.id));persist();next=0;
         });
     }
-    return {record,tick,join,clear(){pending=[];persist();},get pending(){return pending.length;},get error(){return lastError;}};
+    return {record,tick,join,ready,clear(){pending=[];persist();},get pending(){return pending.length;},get error(){return retry?.result.error||lastError;}};
 })();
 
 // A visit ledger belongs to one accepted invitation, not to a socket connection.
@@ -107423,12 +107495,17 @@ globalThis.BMOracleRound = BMOracleRound;
 const BMOracleBattle=(()=>{
     const stats=['STR','CON','INT','AGI'];
     const inputEvents=['pointerdown','pointermove','pointerup','pointercancel','mousedown','mousemove','mouseup','touchstart','touchmove','touchend','touchcancel','click','dblclick','contextmenu','wheel','keydown','keyup','keypress'];
-    let trigger,root,reading,status,fieldDetails,closeButton,session=null,match=null,cache=null,lastSnapshot=null,serial=0,releaseUntil=0;
+    let trigger,root,reading,status,fieldDetails,closeButton,session=null,match=null,cache=null,lastSnapshot=null,serial=0,releaseUntil=0,recoveryHeld=false;
     const now=()=>performance.now();
     const uid=prefix=>prefix+'_'+Date.now().toString(36)+'_'+(++serial).toString(36)+'_'+Math.random().toString(36).slice(2,10);
     const stop=e=>{e?.preventDefault?.();e?.stopImmediatePropagation?.();};
     const scene=()=>startGame==='battle'?'world':typeof startGame==='number'&&startGame>=4&&startGame<=7?'table':'';
-    function blocked(){return !!session||now()<releaseUntil;}
+    function blocked(){
+        const recovering=!!scene()&&typeof BMOnlineAuth!=='undefined'&&BMOnlineAuth.recoveryOpen();
+        if(recoveryHeld&&!recovering){releaseUntil=Math.max(releaseUntil,now()+250);clearHeldInput();}
+        recoveryHeld=recovering;
+        return !!session||recovering||now()<releaseUntil;
+    }
     function choiceAvailable(){
         if(!scene()||typeof Player==='undefined'||!Player[0]||!Player[1]||cardIDO===1)return false;
         const [you,opponent]=Player;
@@ -107555,7 +107632,14 @@ const BMOracleBattle=(()=>{
         window.addEventListener('focusin',e=>{if(session&&!root.contains(e.target)){e.stopPropagation();closeButton.focus();}},{capture:true});
     }
     function intercept(e){
-        if(!session){if(now()<releaseUntil)stop(e);return;}
+        if(!session){
+            if(!blocked())return;
+            const recovery=document.querySelector('[role="dialog"][aria-label="Recover online journal"]');
+            if(recovery?.contains(e.target)){
+                if(e.type==='keydown'&&e.repeat&&['Enter',' ','Spacebar'].includes(e.key))stop(e);
+            }else stop(e);
+            return;
+        }
         if(e.type==='keydown'&&e.repeat&&['Enter',' ','Spacebar'].includes(e.key)){stop(e);return;}
         if(e.type==='keydown'&&e.key==='Escape'){close(e);return;}
         if(e.type==='keydown'&&e.key==='Tab'){
@@ -107598,21 +107682,22 @@ const BMOracleBattle=(()=>{
         try{
             if(!s.transport?.connected){fail(s,'The Oracle needs a server connection. You can return to battle.');return;}
             s.disconnect=()=>{if(session===s)close(null,false);};s.transport.on?.('disconnect',s.disconnect);
-            const joined=await BMActivity.join();
+            const joined=await BMActivity.join({interactive:true});
             if(!s.pending||session!==s)return;
             if(!current(s)||socket!==s.transport||s.transport.id!==s.socketId||!s.transport.connected){close(null,false);return;}
             if(!joined?.ok){
                 const recovery=document.querySelector('[role="dialog"][aria-label="Recover online journal"]');
-                if(joined?.code==='RECOVERY_REQUIRED'||recovery){
+                if(recovery){
                     close(null,false);recovery?.querySelector('input')?.focus();return;
                 }
-                fail(s,'The Oracle could not connect. You can return to battle and try again.');return;
+                const detail=bounded(joined?.error,160);
+                fail(s,detail?'The Oracle could not sign in. '+detail+' You can return to battle.':'The Oracle could not sign in. You can return to battle and try again.');return;
             }
             s.transport.emit('request_battle_oracle',{requestId:s.requestId,snapshot:s.data},reply=>{
                 if(session!==s||!s.pending)return;
                 if(!current(s)||socket!==s.transport||s.transport.id!==s.socketId||!s.transport.connected){close(null,false);return;}
-                if(reply?.requestId!==s.requestId||reply?.snapshotId!==s.data.id){fail(s,'This reading no longer matches the field. You can return to battle.');return;}
-                if(!reply.ok){fail(s,reply.error||'The Oracle could not finish. You can return to battle.');return;}
+                if(!reply?.ok){fail(s,reply?.error||'The Oracle could not finish. You can return to battle.');return;}
+                if(reply.requestId!==s.requestId||reply.snapshotId!==s.data.id){fail(s,'This reading no longer matches the field. You can return to battle.');return;}
                 const text=typeof reply.reading==='string'?reply.reading.trim():'';
                 if(!text||text.length>1800){fail(s,'The Oracle could not finish this reading. You can return to battle.');return;}
                 s.pending=false;detach(s);cache={key:s.key,reading:text};status.textContent='Round '+s.data.round+' · Your action is still yours to choose.';reading.textContent=text;
@@ -108071,6 +108156,12 @@ const BMShell=(()=>{
         el('p',controlsPanel,'Move with the D-pad or touch controls. Tap the world or press Space for a punch or a weapon swing. Hold the world or Space to repeat basic attacks at your current attack speed. Fists and swords also charge as you swing. Release for a spin kick in place or a sword thrust. A longer charge extends the sword thrust. Each new swing checks for a reachable enemy. Use Jump to clear obstacles. Repeated direction taps move normally. In 3D touch mode, drag the side opposite movement to look. With touch or D-pad controls, pinch two fingers on the 3D world to zoom. In 2D and ISO, pinch the world to zoom. The eye beside the minimap changes view. Mouse wheel zoom is also available. In ISO, hold a direction on the Move pad or drag from its center to steer. In 2D, movement follows the screen; pinch the world or use +/− keys to zoom; Home resets. Keyboard movement uses WASD or the arrows. Use 1–0 for skills. Target / T locks and cycles nearby enemies; × / Escape clears it. While locked, movement circles the target. Interact / F addresses nearby friends; bumping into them also works. A committed tile step finishes on release.','muted');
         el('p',storyPanel,'Activity records are kept for your journal while narration is off. They sync when the game server is connected.','muted');const queue=el('p',storyPanel,'','status');queue.dataset.activityStatus='';
         if(startGame==='match_pause'){storyPanel.remove();return;}
+        const signIn=button(storyPanel,'Retry character sign-in',async()=>{
+            signIn.disabled=true;
+            try{const result=await BMActivity.join({interactive:true});queue.textContent=result?.ok?'Character connected.':result?.error||'Character sign-in is unavailable.';}
+            finally{signIn.disabled=false;}
+        });
+        signIn.dataset.characterSignin='';signIn.hidden=!socket?.connected||BMActivity.ready();
         const connection=button(storyPanel,typeof socket!=='undefined'&&socket.connected?'Log off online':'Reconnect online',()=>{if(typeof socket==='undefined')return;Dungeon.requestSave();if(socket.connected){socket.disconnect();connection.textContent='Reconnect online';}else{socket.connect();connection.textContent='Log off online';}});
         const row=el('div',body,null,'row');button(row,'Save game',()=>{Dungeon.requestSave();note.textContent='Save requested.';});button(row,'Start menu',()=>{Dungeon.requestSave();menuPage='home';startGame=3;invalidate();});
         const note=el('p',body,'','status');note.setAttribute('role','status');
@@ -109197,6 +109288,7 @@ const BMShell=(()=>{
                 if(dataStamp&&dataStamp!==stamp){listScroll=body.scrollTop;invalidate();}dataStamp=stamp;
             }
             for(const label of root.querySelectorAll('[data-activity-status]'))label.textContent=BMActivity.error||`${BMActivity.pending} records waiting to sync · ${socket?.connected?'Connected':'Offline'}`;
+            for(const button of root.querySelectorAll('[data-character-signin]'))button.hidden=!socket?.connected||BMActivity.ready();
             for(const b of root.querySelectorAll('[data-use-skill]')){
             const id=Number(b.dataset.useSkill),ready=BMHotbar.source(Dungeon,id,true),ms=(Dungeon.skillCooldowns?.[id]||0)-Date.now();b.disabled=!ready;
             if(BMEquipment.isEquip(id)){b.textContent=BMEquipment.label(id);continue;}
@@ -112073,7 +112165,7 @@ BMEngine.sync(startGame);
 /* A gesture belongs to the screen where it began, through its final click. */
 const BMMenuInput=(()=>{
   let scene='',epoch=0,last=null;const pointers=new Map(),held=new Map();
-  const menus='#bm-atlas,#bm-creator,#bm-shell,#bm-match-gear,#bm-battle-oracle,#bm-battle-oracle-trigger,#bm-camp,#bm-gambler,#bm-artisan,#bm-fieldwork,#bm-book-reader,#bm-serenade-jukebox,#bm-intro,dialog';
+  const menus='#bm-atlas,#bm-creator,#bm-shell,#bm-match-gear,#bm-battle-oracle,#bm-battle-oracle-trigger,[role="dialog"][aria-label="Recover online journal"],#bm-camp,#bm-gambler,#bm-artisan,#bm-fieldwork,#bm-book-reader,#bm-serenade-jukebox,#bm-intro,dialog';
   const owner=e=>e.target?.closest?.(menus)||null;
   function reset(){
     epoch++;BMTouch.cancel();BMPlayerMotion.cancelDodge();Dungeon.clickInput=null;
@@ -115708,11 +115800,17 @@ const BMOnline = (() => {
     sock.on("playerMoved", () => syncRemotes());
     const nativeEmit = sock.emit.bind(sock);
     sock.emit = (event, data, ...args) => {
-      if (
-        !ready && !sock._bmCombatLegacy &&
-        !["join_game", "admin_auth", "online_hello"].includes(event)
-      )
+      const handshake=["join_game","admin_auth","online_hello","combat_protocol"].includes(event)||event==="chat_message"&&/^\s*\.hack\/\/login\s/i.test(String(data||''));
+      if(!handshake&&!BMActivity.ready(sock)){
+        // Capabilities describe a protocol; only join_game's acknowledgement proves sign-in.
+        // Drop current actions here so stale movement or attacks cannot be replayed later.
+        const ack=typeof args.at(-1)==='function'?args.at(-1):typeof data==='function'?data:null;
+        const timed=typeof sock.flags?.timeout==='number'||ack?.withError===true;sock.flags={};
+        if(ack){const result={ok:false,code:'AUTH_REQUIRED',error:BMActivity.error||'Character sign-in is not ready.',retryAfterMs:1000};queueMicrotask(()=>{
+          if(timed){const error=Error(result.error);error.code=result.code;ack(error,result);}else ack(result);
+        });}
         return sock;
+      }
       if (event === "move" && data && ready) {
         const p = self();
         if (
