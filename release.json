@@ -1,12 +1,12 @@
 {
   "application": "BattleMage Runestones",
   "version": 202,
-  "serverVersion": "1.10.147",
+  "serverVersion": "1.10.148",
   "date": "2026-12-05",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
-  "supersedes": "BattleMage Runestones v202 r29",
+  "supersedes": "BattleMage Runestones v202 r30",
   "deployed": false,
   "files": [
     "index.html",
@@ -23,13 +23,13 @@
     "model": "SUNCAT_MODEL changes the default brain model. SUNCAT_CHARACTER_MODEL, SUNCAT_GM_MODEL, SUNCAT_UTILITY_MODEL and SUNCAT_MODERATION_MODEL override their conversation roles.",
     "modelExample": "gemini-3.1-flash-lite",
     "accounting": "SUNCAT_AI_INPUT_PER_MILLION and SUNCAT_AI_OUTPUT_PER_MILLION set cost estimates; this is not a provider billing cap.",
-    "deployment": "Use the paired index.html and server.js for the new Battle Oracle. Server 1.10.145 is required for its request endpoint. Existing hosting variables, account state and persistence stay in use. This package has not been deployed.",
+    "deployment": "Use the paired r31 index.html and server 1.10.148 from this package. The new server is required for structured Twilight lyrics and listener activity handling. Existing hosting variables, account state and persistence remain in use. This package has not been deployed.",
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited.",
     "battleOracle": "No new dependencies or secret settings. Uses the existing SUNCAT_MODEL override and AI budget. The client waits for authenticated join and has a 45-second overall timeout."
   },
-  "clientSha256": "54e11ee976aa3122dfae80225be737e2ebe6719c7fff23c965d6ecf7a15df379",
-  "serverSha256": "4bb54b040256b4f01648d93cfd50a2248a431fd0c718f70a3eb1071fd869c9eb",
+  "clientSha256": "d6ffa800144e4e96090e1f33a77d7bdd2a244e6f0682ce3408f6fdf2e43cb3e0",
+  "serverSha256": "7f96107964dd6d5cf6eec9ef5873b37655e9c2dd57348769307cd6952cffac55",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
     "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
@@ -7146,12 +7146,12 @@
     "newDependencies": [],
     "deployed": false
   },
-  "validationScope": "twilightAndDuelRevision30 records this release; earlier validation entries are historical.",
+  "validationScope": "twilightResumeRevision31 records this release; earlier validation entries are historical.",
   "fileIntegrity": {
-    "index.html": "54e11ee976aa3122dfae80225be737e2ebe6719c7fff23c965d6ecf7a15df379",
-    "server.js": "4bb54b040256b4f01648d93cfd50a2248a431fd0c718f70a3eb1071fd869c9eb",
-    "package.json": "1c2233da71c5735a007d886e9ce0caa445653f4649797bed3d65e5cf7e9d7ce4",
-    "package-lock.json": "29b39e9117fa8cb337d1ac487d62ca0f9f25c4a23f5dab28fa7abecfa28a808f"
+    "index.html": "d6ffa800144e4e96090e1f33a77d7bdd2a244e6f0682ce3408f6fdf2e43cb3e0",
+    "server.js": "7f96107964dd6d5cf6eec9ef5873b37655e9c2dd57348769307cd6952cffac55",
+    "package.json": "0bb2bbbffabab46b2d260fc58cc7b300e05d25bafd083ab2b77edd8be2e35dc1",
+    "package-lock.json": "5e1b86ee7a732073484835718e193956a406d7547a7157d43808163d3ccd6108"
   },
   "battleOracleConnectionRevision29": {
     "problem": "Oracle cleanup registered disconnect twice through GameServerKernel.context.on. The duplicate-route exception disposed connection handlers, including join_game and request_battle_oracle, while the authentication guard remained installed.",
@@ -7250,6 +7250,65 @@
       "lateServerResult": "A 25-second generation survives the 20-second caller timeout, is retained and delivered without another generation or duplicate acknowledgement.",
       "bounds": "The configured AI budget, concurrency ceilings, generation throttle, strict lyric constraints and single-pending-job behavior remain enforced.",
       "limits": "No live deployment, live r30 model generation, rendered browser test or audible listening test was performed. Exact live lyric failure remains unconfirmed without server logs."
+    },
+    "deployed": false
+  },
+  "twilightResumeRevision31": {
+    "reportedSymptoms": [
+      "Returning to the game tab restarted Twilight lyric loading and left the listener offline until using Adventure Reconnect.",
+      "The jukebox sometimes reported that generated lyrics could not be sung."
+    ],
+    "confirmedFindings": {
+      "tabLifecycle": "The r30 BattleMusic visibility path disposed the active song and its lyrics when hidden. The actual r30 lifecycle fails six of ten new resume cases.",
+      "connectionRecovery": "The shared transport stopped after three automatic reconnect attempts. Returning to the tab did not restart it; BMActivity.join returned OFFLINE. Adventure had the explicit reconnect control.",
+      "lyricFormat": "Twilight relied on a prose-only response format. Ordinary punctuation, hyphens and accented Latin names could reject an otherwise complete 24-line song.",
+      "listenerActivity": "Authenticated lyric requests did not update lastActive. The real AFK sweeper could disconnect an active listener after 30 minutes from previous gameplay activity.",
+      "liveBaseline": "Read-only inspection during this pass found client r30 and server 1.10.147. The exact transport-disconnect reason and raw generated lyrics from the user session were not inspected."
+    },
+    "clientChanges": [
+      "Retain the active Twilight jukebox player, complete lyrics, pending lyric replies, score position and audio graph across temporary tab suspension and persisted pagehide/pageshow.",
+      "Suspend the audio context and Twilight scheduler while hidden; resume the retained song when the visible audio context runs again.",
+      "Cancel incomplete incoming handoffs while keeping the retained song and restoring its gain. Other classic scores retain their existing background-disposal behavior.",
+      "Resume the shared connection on visible return, persisted pageshow and network restoration, with quiet acknowledged authentication of an existing saved character.",
+      "Coalesce reconnect requests, bound their pending lifetime to 20 seconds, and throttle explicit transport starts to one per 15 seconds.",
+      "Respect deliberate client/server disconnection until an explicit user retry, avoiding competing-session reconnect loops.",
+      "Keep a real non-auto-connected Socket.IO instance when its script loads while offline, enabling later network recovery.",
+      "Provide a Reconnect lyrics control in the jukebox. Distinguish connecting/authenticating from recovery or waiting, and restrict delayed completion to the player that requested it."
+    ],
+    "serverChanges": [
+      "Request structured JSON with exactly 24 line arrays and one to three word strings per line; return the same existing 24-string client response.",
+      "Normalize ordinary punctuation, hyphens/dashes, Unicode whitespace/apostrophes and Latin accents before whole-song validation, retaining all spoken words and their order.",
+      "Reject missing/extra lines, malformed tokens, excess words, overlong lines, unsupported characters, labels, incomplete responses and complete duplicates. No invented fillers or truncated phrases.",
+      "Count authenticated lyric requests as listener activity without changing AFK timeouts or admitting unauthenticated requests."
+    ],
+    "preserved": [
+      "Twilight score, vocal arrangement, synthesis, bridges, quiet lead-ins, key changes, 152 BPM and all 24 vocal lines over 144 bars.",
+      "Existing configured AI budget and concurrency ceilings, output cap, 30-second generation cooldown, single pending job, 20-second caller deadline and retained late-result delivery.",
+      "Battle Oracle action locks, recovery dialog handoff and late-response rejection.",
+      "Main-menu Card Battle tap-to-return-home fix and Adventure continuation flow.",
+      "Character credentials, acknowledged-authentication binding and no replay of stale game actions.",
+      "No dependency updates or new hosting variables."
+    ],
+    "serverVersionRequired": "1.10.148",
+    "newDependencies": [],
+    "installation": "Use the matched five files from this bundle. The HTML contains the tab and reconnect fixes; the updated server contains the structured lyric and listener-activity fixes.",
+    "validation": {
+      "serverLyricGroups": 12,
+      "serverPreviousRegressions": 9,
+      "connectionResumeChecks": 11,
+      "authenticationGateChecks": 8,
+      "oracleInteractionChecks": 9,
+      "musicTabResumeChecks": 10,
+      "musicPreservationChecks": 16,
+      "jukeboxReconnectChecks": 7,
+      "totalFocusedChecks": 82,
+      "syntax": {
+        "inlineAndDeferredScripts": 14,
+        "allParse": true,
+        "serverParse": true
+      },
+      "methods": "Production modules, actual BattleMusic lifecycle and handoff handlers, actual reconnect UI hooks, full server connection factory and authentication gate, actual AFK sweeper, and exact installed SDK serialization. Browser events, DOM, audio clock/synthesis sinks, transport, provider output and storage were controlled.",
+      "limits": "No deployment, live model generation, physical Android test or audible listening test was performed. The particular live disconnect reason is unconfirmed. A true page reload or browser-discarded tab creates a new playback session; this fix retains temporary hidden/bfcache sessions."
     },
     "deployed": false
   }
