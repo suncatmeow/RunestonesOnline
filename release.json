@@ -1,12 +1,12 @@
 {
   "application": "BattleMage Runestones",
   "version": 202,
-  "serverVersion": "1.10.145",
+  "serverVersion": "1.10.146",
   "date": "2026-12-05",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
-  "supersedes": "BattleMage Runestones v202 r27",
+  "supersedes": "BattleMage Runestones v202 r28",
   "deployed": false,
   "files": [
     "index.html",
@@ -28,8 +28,8 @@
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited.",
     "battleOracle": "No new dependencies or secret settings. Uses the existing SUNCAT_MODEL override and AI budget. The client waits for authenticated join and has a 45-second overall timeout."
   },
-  "clientSha256": "7f74e425cdb98d9f57aad52701245305a87fea0ba158f810233d75d38f21a8e7",
-  "serverSha256": "3bef51e8b5088c2b9429492a20182fedb7a214156c01a8d38f134930d9f3470d",
+  "clientSha256": "9e90b69404f9a8ea70af91f6dc0731492cf4975bb7a9dee8ad41ce0b76a96341",
+  "serverSha256": "426818f178c821aeefb0d74f83d6afa02b4c880f3f9e091977e055877f88e47d",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
     "implemented": "Living Hallows passes 1–8, Eastern Wilderness, Dancer friendship, Night Court and complete Cherry rescue (Pass 2).",
@@ -6606,7 +6606,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 28,
+  "clientRevision": 29,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -7146,11 +7146,58 @@
     "newDependencies": [],
     "deployed": false
   },
-  "validationScope": "battleOracleRevision28 contains the checks run for this release. Other validation entries are retained historical records from earlier releases.",
+  "validationScope": "battleOracleConnectionRevision29 describes this release. Earlier validation entries are retained historical records.",
   "fileIntegrity": {
-    "index.html": "7f74e425cdb98d9f57aad52701245305a87fea0ba158f810233d75d38f21a8e7",
-    "server.js": "3bef51e8b5088c2b9429492a20182fedb7a214156c01a8d38f134930d9f3470d",
-    "package.json": "c42704bcfc422cbfcd0bd78f80d2c1b23f62d4072e5f4b4f9f870b11070bc918",
-    "package-lock.json": "77a8463df8b4750fdbbf53c36f158f4e47322ce10fb0c641682949fad52634fe"
+    "index.html": "9e90b69404f9a8ea70af91f6dc0731492cf4975bb7a9dee8ad41ce0b76a96341",
+    "server.js": "426818f178c821aeefb0d74f83d6afa02b4c880f3f9e091977e055877f88e47d",
+    "package.json": "76093474c524706afa78ba7c8adc4947caf137b8edc2521e7d41fa55c12558ac",
+    "package-lock.json": "2973f8411b304283697b99635c66d7f206e484a9b68fb1fe58f325789a87222d"
+  },
+  "battleOracleConnectionRevision29": {
+    "problem": "Oracle cleanup registered disconnect twice through GameServerKernel.context.on. The duplicate-route exception disposed connection handlers, including join_game and request_battle_oracle, while the authentication guard remained installed.",
+    "symptoms": [
+      "Oracle sign-in timed out before an interpretation request could be sent.",
+      "Adventure updates produced repeated Join with your character credentials first messages."
+    ],
+    "serverFix": "Register Oracle cleanup through context.own(battleOracle.close), preserving the existing disconnect handler and credential checks.",
+    "clientFixes": [
+      "Wait for acknowledged character authentication before protected outgoing traffic; do not replay dropped actions.",
+      "Bound background authentication retries and preserve useful failure reasons.",
+      "Allow explicit sign-in retry and reopening a dismissed recovery prompt.",
+      "Keep battle input locked through interpretation and recovery, including the closing gesture."
+    ],
+    "serverVersionRequired": "1.10.146",
+    "installation": "Use the matched index.html, server.js, package.json, package-lock.json and release.json from this bundle. The server change is required for the connection repair.",
+    "validation": {
+      "connectionLifecycleCases": 5,
+      "authenticationReadinessChecks": 8,
+      "oracleInteractionChecks": 9,
+      "additionalAuthenticationRouteScenarios": 6,
+      "syntax": {
+        "inlineAndDeferredScripts": 14,
+        "allParse": true,
+        "serverParse": true,
+        "scriptDetails": [
+          "inline-1",
+          "inline-2",
+          "battle-mage-startup-report",
+          "inline-4",
+          "battle-serenade-core",
+          "BM_WORKSHOP_SONGS",
+          "inline-7",
+          "inline-8",
+          "inline-9",
+          "inline-10",
+          "terrain-and-stability-pass",
+          "creator-asset-studio",
+          "movement-courtyard",
+          "inline-14"
+        ]
+      },
+      "method": "Actual production modules, full connection factory, kernel and host getters with controlled storage, DOM, transport, clock and model output. The original duplicate-route failure and both reported symptoms are reproduced before testing the correction.",
+      "scope": "The live r28 Oracle failure was reproduced in a fresh browser. Corrected r29 behavior was checked locally; this release was not deployed and no live model reading from r29 was generated.",
+      "preserved": "The entire battle-serenade-core music script, including the recovered key changes, is byte-identical to r28. Server source differs only in Oracle cleanup registration. No dependency versions changed."
+    },
+    "deployed": false
   }
 }

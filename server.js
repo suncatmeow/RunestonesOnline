@@ -13527,7 +13527,7 @@ const npcConversation=createNPCConversationService(host,socket,BMNPCCatalog);
 context.on('request_npc_conversation',npcConversation.handle);
 const battleOracle=createBattleOracleService(host,socket);
 context.on('request_battle_oracle',battleOracle.handle);
-context.on('disconnect',battleOracle.close);
+context.own(battleOracle.close);
 const routes = {
 "identity": {
 "online_hello": (_data,ack)=>{host.BMOnline.hello(socket);socket.emit("online_capabilities",{legacyCombat:true,parties:true,combatReceipts:2,respawnAck:true,groundLoot:1,groundLootParts:1});if(typeof ack==='function')ack({ok:true});},
