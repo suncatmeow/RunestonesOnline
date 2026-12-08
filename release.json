@@ -2,11 +2,11 @@
   "application": "BattleMage Runestones",
   "version": 202,
   "serverVersion": "1.10.149",
-  "date": "2026-12-06",
+  "date": "2026-12-08",
   "entryPoint": "index.html",
   "serverEntryPoint": "server.js",
   "distribution": "five-file-zip",
-  "supersedes": "BattleMage Runestones v202 r34",
+  "supersedes": "BattleMage Runestones v202 r35",
   "deployed": false,
   "files": [
     "index.html",
@@ -23,12 +23,12 @@
     "model": "SUNCAT_MODEL changes the default brain model. SUNCAT_CHARACTER_MODEL, SUNCAT_GM_MODEL, SUNCAT_UTILITY_MODEL and SUNCAT_MODERATION_MODEL override their conversation roles.",
     "modelExample": "gemini-3.1-flash-lite",
     "accounting": "SUNCAT_AI_INPUT_PER_MILLION and SUNCAT_AI_OUTPUT_PER_MILLION set cost estimates; this is not a provider billing cap.",
-    "deployment": "This r35 repair requires the updated server.js and package metadata (server 1.10.149). The r34 client is compatible; the included index.html only changes its title/build marker to r35. No new dependencies, secrets or hosting settings. The prepared files have not been pushed or deployed.",
+    "deployment": "This r36 spawn change only requires replacement of index.html. Server1.10.149, package.json and package-lock.json remain byte-identical to r35. No additional server deployment, dependencies or settings are required for the spawn change. The five-file bundle includes the prior r35 server repair. No repository push or deployment was performed.",
     "relicCustody": "One of each Hallow per saved personal story world, with a browser custody anchor and a copy inside the character save. Different offline worlds are independent; this is not global multiplayer trade authority.",
     "retiredRealm613": "The old server .realm613.json and browser battlemage.realm613.v1 ledgers remain untouched. v132 does not read, run or overwrite them. v109 remains an archived package if the experiment is revisited.",
     "battleOracle": "No new dependencies or secret settings. Uses the existing SUNCAT_MODEL override and AI budget. The client waits for authenticated join and has a 45-second overall timeout."
   },
-  "clientSha256": "a84b241840be224e64a53f7b399650ac31d14cc68a1756ad32296c9aeb898cd0",
+  "clientSha256": "eae0bcd643930b643b6acf4ac890f1af3d490d855499e03e8e426fd2523ccd60",
   "serverSha256": "0dd67d06d8603840b2790acd435cda5a454458c49e70d18382c50998aff6ca9f",
   "preservedDragonflightSectionSha256": "405d5996daa627c68b1f9a28b88ca59243682311928faa0d9773e43b5a91d112",
   "campaign": {
@@ -140,6 +140,20 @@
   },
   "naming": {
     "maps": {
+      "100": {
+        "name": "Ériu · Northern Coast",
+        "aliases": [
+          "Ireland"
+        ],
+        "nameOrigin": "Traditional Irish name used for an adapted fantasy region."
+      },
+      "102": {
+        "name": "Ériu · Southern Coast",
+        "aliases": [
+          "Ireland"
+        ],
+        "nameOrigin": "Traditional Irish name used for an adapted fantasy region."
+      },
       "160": {
         "name": "Varkana",
         "aliases": [
@@ -275,20 +289,6 @@
           "Eastern Indian Ocean"
         ],
         "nameOrigin": "Ancient Sanskrit word for sea or ocean, adopted as a game label, not a recovered prehistoric proper name."
-      },
-      "100": {
-        "name": "Ériu · Northern Coast",
-        "aliases": [
-          "Ireland"
-        ],
-        "nameOrigin": "Traditional Irish name used for an adapted fantasy region."
-      },
-      "102": {
-        "name": "Ériu · Southern Coast",
-        "aliases": [
-          "Ireland"
-        ],
-        "nameOrigin": "Traditional Irish name used for an adapted fantasy region."
       }
     },
     "approvedWesternNames": "Preserved exactly, including Kemet, Ger and Dacia.",
@@ -390,6 +390,7 @@
     "currentStatus": "Historical snapshot before the user reported committing changes; not evidence of the currently deployed version."
   },
   "changes": [
+    "New adventures start inside the Adventurer’s Guild in the Moors and use the same location as their initial soul-bind respawn point. Existing saves retain their saved positions and chosen bind points.",
     "Taliesin retains complete generated lyrics beyond its local 20-second reply deadline, up to the existing shared AI request limit; automatic retries recover the queued song without starting a duplicate request.",
     "Taliesin requests structured 24-line songs and reports specific composing, timeout, provider, invalid-lyrics, budget, busy and offline statuses through the existing client retry flow.",
     "Complete batch songs and partially consumed legacy lines have separate queues, preserving both reply formats and coherent complete songs.",
@@ -418,9 +419,9 @@
   ],
   "previousRelease": {
     "version": 202,
-    "clientRevision": 34,
-    "serverVersion": "1.10.148",
-    "summary": "Varied normal solo, duet and trio voices plus exact rages/writhes singing pronunciation; prior client lyric recovery retained."
+    "clientRevision": 35,
+    "serverVersion": "1.10.149",
+    "summary": "Taliesin late lyric recovery and specific retry statuses; varied normal solo/duet/trio voices and pronunciation fixes retained."
   },
   "validation": {
     "offlineFreshJournal": [
@@ -6616,7 +6617,7 @@
     "wildlife": "BMWild159 arrival fallback searches the local safe ring. Habitat patches are indexed by region.",
     "verification": "See AUDIT.md and verify.cjs in BattleMage-v202-Audit-and-Checks.zip."
   },
-  "clientRevision": 35,
+  "clientRevision": 36,
   "refinementPass": {
     "baseClientSha256": "04d2656790067934db591cc0c4651e6a1c371c84a630cacf8d19b71d3683d50c",
     "baseServerSha256": "fadcd39b5c784eb3dffea5a90b8d6f0eb99db7ec5ef729c5cc5b2b5d35108ad7",
@@ -7156,9 +7157,9 @@
     "newDependencies": [],
     "deployed": false
   },
-  "validationScope": "taliesinRecoveryRevision35 records this release. Earlier revision and validation entries are historical and were not rerun in this scoped pass. Client logic, voice arrangements, pronunciation, instruments and key changes are byte-preserved from r34; only its title/build marker changes. Controlled tests reproduce a connected failure path, not the exact live provider incident.",
+  "validationScope": "moorsGuildSpawnRevision36 records this release. Earlier validation and revision entries are historical. This narrow client change updates fresh adventure initialization plus the HTML build/title markers; existing save loading, server code and all prior music/game changes are preserved.",
   "fileIntegrity": {
-    "index.html": "a84b241840be224e64a53f7b399650ac31d14cc68a1756ad32296c9aeb898cd0",
+    "index.html": "eae0bcd643930b643b6acf4ac890f1af3d490d855499e03e8e426fd2523ccd60",
     "server.js": "0dd67d06d8603840b2790acd435cda5a454458c49e70d18382c50998aff6ca9f",
     "package.json": "f67bf29114962d1bbc0ba2266ec5fdba5311ba989711b8b0b1e2568f5ec27816",
     "package-lock.json": "df7d6bda3ee5e76c6ffafee174a96393cc381af8830325eab40941b3b4554384"
@@ -8460,6 +8461,31 @@
         "serverSyntax": "passed: node --check",
         "inlineScriptsParsedScope": "4 immediate executable scripts; deferred client code was verified byte-preserved from r34."
       }
+    }
+  },
+  "moorsGuildSpawnRevision36": {
+    "clientOnly": true,
+    "serverVersionUnchanged": "1.10.149",
+    "defaultStart": {
+      "mapID": 0,
+      "mapName": "Moors",
+      "location": "Adventurer’s Guild atrium",
+      "x": 53.5,
+      "y": 26.5,
+      "dir": 0,
+      "groundZ": 0
+    },
+    "source": "Uses the existing defaultSpawns[0] coordinate.",
+    "initialRespawn": "memory.globalSpawn is copied from the new starting point including mapID0.",
+    "savedAdventures": "The existing loadGame path still restores saved position and bind choices; no migration or teleport of existing characters.",
+    "tutorial": "Fresh Moors starts no longer seed the pending Haven-arrival instruction. Contextual trainer and activity guidance remains available.",
+    "validation": {
+      "review": "Verified the no-save initialization branch, saved-position restore, initial bind/death recovery, authenticated movement behavior, and safe ground-level atrium geometry.",
+      "sourceScope": "Only three fresh-start lines and the two HTML build/title markers changed.",
+      "serverFilesByteIdentical": true,
+      "physicalDeviceTest": false,
+      "inlineScriptsParsed": 14,
+      "scopeComparison": "Passed: reverting the three spawn lines and two build markers restores the exact r35 client bytes."
     }
   }
 }

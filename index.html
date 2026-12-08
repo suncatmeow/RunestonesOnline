@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-06-bm-v202-r35"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r35</title>
+      <meta name="suncat-build" content="2026-12-08-bm-v202-r36"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r36</title>
       <style>
         html,body {
           width:100%;
@@ -65904,9 +65904,9 @@ BMKernel.attachStore(this, 'renderState', () => ({}), ["renderList","visibleSpri
             this.isLoading=true;
             try {
                 if(!this.loadGame({strict:true})) {
-                    const coast=BMTintagelCoast.haven;Object.assign(this,{x:coast.x,y:coast.y,dir:coast.dir,mapID:2});
-                    this.memory.globalSpawn={...coast};this.memory.firstSteps104={arrival:false};
-                    this.loadMap(2);
+                    const guild={mapID:0,...this.defaultSpawns[0]};Object.assign(this,guild);
+                    this.memory.globalSpawn={...guild};
+                    this.loadMap(guild.mapID);
                     this._respawnProtectedUntil=Date.now()+10000;
                 }
                 this._gameInitialized=true;
