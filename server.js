@@ -11984,7 +11984,7 @@ function createCommonWorld134(catalog,host){
   }
   function snapshot(r) {
     return {
-      world134:1,
+      world134:1,planetTravel168:edition168,orbitTravel182:BMOrbits182.version,
       version: 1,
       serverTime: now(),
       self: summary(r),
@@ -12617,7 +12617,7 @@ function createCommonWorld134(catalog,host){
       });
       return false;
     }
-    if(Number.isInteger(data.mapID)&&Number.isFinite(data.x)&&Number.isFinite(data.y)&&p.mapID!==data.mapID)common134.leave(r,socket);
+    if(Number.isInteger(data.mapID)&&Number.isFinite(data.x)&&Number.isFinite(data.y)&&p.mapID!==data.mapID){delete socket.data.passage168;common134.leave(r,socket);}
     return true;
   }
   function disconnected(socket) {
@@ -13419,6 +13419,185 @@ function createCommonWorld134(catalog,host){
     if(commit){if(!enemies(a,b)&&b.notoriety<=0&&b.mode!=='PvP')crime(a,b);hostile(a,b);a.combatUntil=b.combatUntil=now()+30000;a.lastVictim=b.id;b.lastAttacker=a.id;b.lastHitAt=now();dirty=true;broadcast();}
     return true;
   }
+  // 59D.1. Campaign map IDs are stable across clients. Private editor projects
+  // are never accepted as destinations. Extend the catalogue with published editions only.
+  const campaign168 = new Map([
+    ['earth', {mapID:0,x:51.5,y:29.5,dir:0}],
+    ['moonwell', {mapID:418435593,x:2.5,y:3.5,dir:1}]
+  ]);
+  const edition168 = 'world-1qm8qfr-ydyo03-jo0cg2-w73z6c';
+  // The pure survey below is copied from the campaign client at build time.
+  const BMOrbits182=(()=>{
+ function rng(seed){let a=2166136261;for(const c of String(seed))a=Math.imul(a^c.charCodeAt(0),16777619);return()=>{a+=0x6D2B79F5;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};}
+ const BMCreatorGen={rng};
+ function starHash56(s){let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+ function systems57(rows){
+  const colors=[['Amber','#ffc579',14,1.15],['White','#fff0d8',12,1],['Blue','#a7cfff',17,1.7],['Red','#ee886e',9,.65]];
+  const names=['Sol','Aster','Vesper','Siriad','Nacre','Orionis','Thalassa','Ember','Aureole','Nox','Lumen','Caelum'];
+  const systems=names.map((name,i)=>{const h=starHash56('bm-star-system-v1:'+i),c=colors[i===0?0:h%4];return {id:i===0?'sol':'star-'+i,name,x:85+(i%4)*155+(h%49-24),y:80+Math.floor(i/4)*150+((h>>>8)%47-23),kind:c[0],color:c[1],radius:c[2],mass:c[3],planets:[]};});
+  for(const r of rows){const h=starHash56('bm-orbit-v1:'+r.id),s=systems[r.id==='earth'?0:1+h%11];s.planets.push({...r,phase:(h>>>8)/16777216*Math.PI*2,slot:(h>>>3)%8,offset:(h%997)/997});}
+  for(const s of systems){s.planets.sort((a,b)=>a.slot-b.slot||a.id.localeCompare(b.id));s.planets.forEach((p,i)=>{p.orbit=p.id==='earth'?1:0.65+p.slot*.45+p.offset*.32;p.period=22*Math.sqrt(p.orbit**3/s.mass);});}
+  return systems;
+ }
+// Stage IV · 49. Versioned positions, independent of view, save, simulation and access order.
+const BMGalaxy148=(()=>{
+ 'use strict';
+ const campaign='glass-tide',count=16384,radius=50000,tau=2*Math.PI;
+ const tones=['amber','ivory','ice','rose'];
+ function create(seed=campaign){
+  if(typeof seed!=='string'||seed.length>60||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\p{Cs}]/u.test(seed))throw Error('Use up to 60 printable characters.');
+  seed=seed.trim().normalize('NFC');
+  if(!seed||seed.length>60)throw Error('Enter a seed of 1 to 60 characters.');
+  const id='g1/'+encodeURIComponent(seed),home=seed===campaign;
+  const r=BMCreatorGen.rng(id+'/shape'),key=BMCreatorGen.rng('light/'+id)()*4294967296>>>0;
+  const arms=home?4:2+Math.floor(4*r()),phase=r()*tau,twist=(r()<.5?-1:1)*(3.8+r()*2.6),bend=r()*tau;
+  // The original atlas owns the twelve system names and planet assignments.
+  const worlds=['earth','world-1qm8qfr-ydyo03'];
+  const atlas=home?systems57(worlds.map(id=>({id}))):[];
+  const second=atlas.findIndex(s=>s.planets.some(p=>p.id===worlds[1]));
+  if(home&&(second<1||atlas.length!==12))throw Error('Check the celestial atlas bindings.');
+  const prefix=id+'/';
+  function star(index){
+   if(!Number.isInteger(index)||index<0||index>=count)throw RangeError('Star index out of range.');
+   const rand=BMCreatorGen.rng(key+'/'+index);
+   const spread=()=>rand()+rand()+rand()-1.5;
+   const anchor=home&&index<2,which=rand();
+   const legacy=atlas[index===1?second:index===second?1:index];
+   const group=anchor?'arm':which<.17?'core':which<.21?'halo':which<.34?'disc':'arm';
+   let d=rand(),angle=rand()*tau,z=spread()*.021,arm=null;
+   if(group==='core'){d=.235*d**1.7;z*=3.2;}
+   if(group==='halo'){d=.24+.74*d;z*=9;}
+   if(group==='disc')d=.12+.83*d;
+   if(group==='arm'){
+    arm=anchor?2*index:Math.floor(rand()*arms);
+    d=anchor?(index ? .67 : .53):.095+.885*d**1.23;
+    const wave=.095*Math.sin(13*d+bend+arm)+.043*Math.sin(28*d+arm);
+    angle=phase+arm*tau/arms+twist*Math.log(1+3*d)+wave+(anchor?0:spread()*(.12+.026/d));
+    z*=.58+.65*d;
+   }
+   const tone=rand(),color=anchor?(index?2:1):group==='core'?(tone<.58?0:1):tone<.18?0:tone<.52?1:tone<.94?2:3;
+   const unit=v=>Math.round(radius*v)||0;
+   return Object.freeze({id:prefix+index.toString(36),index,group,arm,
+    x:unit(d*Math.cos(angle)),y:unit(d*Math.sin(angle)),z:anchor?0:unit(z),
+    tone:legacy?({Amber:'amber',White:'ivory',Blue:'ice',Red:'rose'})[legacy.kind]:tones[color],light:anchor?255:36+Math.floor(219*rand()**3),
+    system:legacy?.id??null,name:legacy?.name??null,anchor:anchor?worlds[index]:null});
+  }
+  function resolve(ref){
+   if(typeof ref!=='string'||!ref.startsWith(prefix)||ref.length>prefix.length+3)return null;
+   const i=parseInt(ref.slice(prefix.length),36);
+   return i>=0&&i<count&&ref===prefix+i.toString(36)?star(i):null;
+  }
+  return Object.freeze({version:1,id,seed,count,radius,arms,star,resolve});
+ }
+ return Object.freeze({campaign,create});
+})();
+const BMSystems150=(()=>{
+ 'use strict';
+ const tau=2*Math.PI;
+ // Approximate distances in AU. Physical radii are deliberately exaggerated on the plate.
+ const sol=[
+  ['Mercury',.387,'Stone'],['Venus',.723,'Cloud'],['Earth',1,'Ocean'],['Mars',1.524,'Desert'],
+  ['Jupiter',5.203,'Gas giant'],['Saturn',9.537,'Gas giant'],['Uranus',19.19,'Ice giant'],['Neptune',30.07,'Ice giant']
+ ];
+ function survey(seed,ref){
+  if(typeof seed!=='string')throw TypeError('Choose a sky.');
+  const g=BMGalaxy148.create(seed),star=g.resolve(ref);
+  if(!star)throw RangeError('Choose a star in this sky.');
+  const id=star.id+'/s1',rng=k=>BMCreatorGen.rng(id+'/'+k),r=rng('structure');
+  // One Earth orbit in the atlas clock defines one displayed Earth year.
+  const legacy=systems57([{id:'earth'},...(star.anchor&&star.anchor!=='earth'?[{id:star.anchor}]:[])]);
+  const yearTicks=legacy[0].planets[0].period;
+  const atlas=star.system?legacy.find(s=>s.id===star.system):null;
+  const anchor=atlas?.planets[0],sun=star.anchor==='earth',moonwell=!!star.anchor&&!sun;
+  if(star.system&&!atlas||star.anchor&&anchor?.id!==star.anchor)throw Error('Inconsistent stellar atlas.');
+  const mass=atlas?.mass??+(({rose:.48,amber:.82,ivory:1.17,ice:1.75}[star.tone])*(.86+.28*r())).toFixed(3);
+  const name=star.name||'Site '+star.index;
+  const count=sun?8:moonwell?7:2+Math.floor(7*r());
+  const arms=['Ash','Auri','Bel','Cala','Eir','Fen','Iri','Lio','Mer','Nara','Oro','Rin','Sae','Tala','Ves','Ysa'];
+  const ends=['dor','en','eth','hollow','ia','is','mere','on','ora','os','reach','un','vale','wen','yn','a'];
+  const names=new Set(),planets=[];
+  let orbit=.18+.22*r();
+  for(let i=0;i<count;i++){
+   const key='p'+i,roll=rng(key),pinned=sun?i===2:moonwell&&i===4;
+   if(sun)orbit=sol[i][1];
+   else if(moonwell)orbit=anchor.orbit*1.72**(i-4);
+   else if(i)orbit*=1.48+.62*r();
+   const au=pinned?anchor.orbit:+orbit.toFixed(5);
+   // Fictional material families, influenced by orbital distance and the host star.
+   const heat=mass**1.7/au,gas=roll()<.13+.34/(1+heat);
+   const family=sun?sol[i][2]:pinned?'Tidal':gas?(heat<.16?'Ice giant':'Gas giant'):
+    heat>2.8?'Ember':heat>1.4?'Desert':heat>.64?(roll()<.5?'Ocean':'Cloud'):heat<.28?'Frost':'Stone';
+   let title=sun?sol[i][0]:pinned?'Moonwell Prime':arms[Math.floor(16*roll())]+ends[Math.floor(16*roll())];
+   if(names.has(title))title+=' '+(i+1);
+   names.add(title);
+   const giant=family.endsWith('giant');
+   const period=pinned?anchor.period:22*Math.sqrt(au**3/mass);
+   const planet=Object.freeze({id:id+'/'+key,index:i,name:title,family,au,
+    phase:pinned?anchor.phase:roll()*tau,period,
+    year:period/yearTicks,ring:sun?i===5:giant&&roll()<.44,
+    radius:giant?19+roll()*5:10+roll()*6,
+    worldId:pinned?star.anchor:null,
+    satellite:sun&&pinned?'Moon · Farwatch':null});
+   planets.push(planet);
+  }
+  return Object.freeze({version:1,id,star,name,mass,yearTicks,planets:Object.freeze(planets)});
+ }
+ return Object.freeze({survey});
+})();
+// 59D.6 · Campaign-only addresses. The server and client resolve the same
+// immutable survey. No private sky, caller-supplied map or coordinates.
+const BMOrbits182=(()=>{
+ const base=1200000000,stride=512,version='glass-tide/s1/land1';
+ function resolve(address){
+  if(typeof address!=='string'||address.length>32)return null;
+  const m=/^(g1\/glass-tide\/[a-z0-9]{1,3})\/s1\/p([0-7])$/.exec(address);
+  if(!m)return null;
+  const g=BMGalaxy148.create(),s=g.resolve(m[1]);
+  if(!s)return null;
+  const body=BMSystems150.survey(g.seed,s.id).planets[+m[2]];
+  if(!body||body.id!==address||body.worldId||body.family.endsWith('giant'))return null;
+  const mapID=base+(8*s.index+body.index)*stride;
+  return {body,star:s,pad:{mapID,x:50.5,y:50.5,dir:0}};
+ }
+ function decode(id){
+  if(!Number.isInteger(id)||id<base||id>=base+16384*8*stride)return null;
+  const slot=Math.floor((id-base)/stride);
+  return 'g1/glass-tide/'+Math.floor(slot/8).toString(36)+'/s1/p'+(slot%8);
+ }
+ return Object.freeze({resolve,decode,version,stride});
+})();
+ return BMOrbits182;
+  })();
+  function checkPassage168(socket,q){
+    const r=requireReady(socket),p=player(r),dest=campaign168.get(q.to)??BMOrbits182.resolve(q.to)?.pad;
+    if(!p||p.persistentId!==r.id||p.mapID!==q.from||!Number.isSafeInteger(q.from))
+      throw Error('Your location changed. Reopen the Atlas.');
+    if(q.edition!==edition168||!dest)throw Error('The client and server need the same campaign edition.');
+    if([888,999].includes(p.mapID)||p.pendingMapTransition!==undefined||p.acceptingMapInvite)
+      throw Error('Finish your current map visit first.');
+    if(p.isDead||locked(r)||p.status==='dueling'||!p.onlineVitals?.active||now()-p.onlineVitals.seenAt>10000)
+      throw Error('Finish combat and return to safe ground before travelling.');
+    return {r,p,dest};
+  }
+  function route168(socket,q){
+    const {r,dest}=checkPassage168(socket,q);
+    const ticket=require('node:crypto').randomUUID();
+    socket.data.passage168={id:r.id,from:q.from,to:q.to,edition:q.edition,ticket,until:now()+12000};
+    return {ticket,...dest};
+  }
+  function land168(socket,q){
+    const grant=socket.data.passage168;
+    if(!grant||grant.ticket!==q.ticket||grant.until<now())throw Error('Travel approval expired. Try again.');
+    delete socket.data.passage168;
+    const {r,p,dest}=checkPassage168(socket,grant);
+    if(grant.id!==r.id)throw Error('Sign in again with the travelling character.');
+    common134.leave(r,socket);
+    BMCombatTransport.clearDuel(socket.id,'map change');
+    Object.assign(p,dest,{summons:[],onlineSummons:[],lastActive:now()});
+    delete p.realmInstance147;
+    broadcast();
+    return {ticket:grant.ticket,...dest};
+  }
   function bind(socket, context = socket) {
     const on = (event, fn) =>
       context.on(event, (data, ack) => {
@@ -13440,6 +13619,8 @@ function createCommonWorld134(catalog,host){
 
     on("online_command", (data) => command(socket, data));
     on("online_vitals", (data) => vitals(socket, data));
+    on("planet_route168", q=>route168(socket,q));
+    on("planet_land168", q=>land168(socket,q));
     on("guild_chapter", data => guildChapter(socket,data));
     on("region_enter134",q=>{const r=requireReady(socket);if(saveError)throw Error("Shared saving unavailable.");const answer=common134.join(r,socket,q);publishPresence();return answer;});
     on("region_pick134",q=>{const r=requireReady(socket);if(saveError)throw Error("Shared saving unavailable.");return common134.gather(r,socket,q);});
