@@ -13036,13 +13036,13 @@ function createCommonWorld134(catalog,host){
       crash: (v, loss, event) => {
         if (!enemy(v) || v.dead || protectedBody(v)) return;
         v.target=killer.id; v.hitAt=t;
-        const lethal=v.wards<=0&&v.shattered>t;
+        const lethal=v.wards<=0&&v.shattered>t,amount192=lethal?0:Math.min(v.wards,loss)/.75;
         if(!lethal){
           v.wards=Math.max(0, v.wards-loss);
           if (v.wards <= 0) v.shattered=t+Math.max(2000,9000-(v.stat[1][0]*v.stat[1][1]+v.stat[1][2]-4)*200);
         }
         for(const id of room.profile?common134.audience(room).map(r=>r.id):party(killer)?.members||[]){const member=byId(id);if(player(member)?.mapID===room.mapID)
-          tell(member,'expedition_impact',{room:room.key,mapID:room.mapID,index:v.index,spawn:v.spawn,x:v.x,y:v.y,dx:event.dx,dy:event.dy,lethal,player:killer.socketId});}
+          tell(member,'expedition_impact',{room:room.key,mapID:room.mapID,index:v.index,spawn:v.spawn,x:v.x,y:v.y,dx:event.dx,dy:event.dy,lethal,amount192,player:killer.socketId});}
         if(lethal)killMonster(room,v,killer);
       },
     });
@@ -13130,7 +13130,7 @@ function createCommonWorld134(catalog,host){
     n.hitAt = t;
     if (n.wards <= 0 && n.shattered > t) {
       killMonster(room, n, r);
-      return { landed: true, lethal: true, room: room.key, mapID: room.mapID, index: n.index, spawn: n.spawn };
+      return { landed: true, lethal: true, amount192:0, room: room.key, mapID: room.mapID, index: n.index, spawn: n.spawn };
     }
     const damage =
       Math.max(
@@ -13139,6 +13139,7 @@ function createCommonWorld134(catalog,host){
           (summon?.damage ?? p.onlineVitals.damage) -
           roll(n.stat[s.defStat ?? 1]),
       ) * 0.75;
+    const amount192=Math.min(n.wards,damage)/.75;
     n.wards = Math.max(0, n.wards - damage);
     if(damage>0&&!summon&&[null,9999,9998,51,52,59,65,95].includes(data.spellId??null)){
       const props=p.onlineVitals.workshop||{},coat=p.workshopCoating;let strength=Math.min(8,(props.poison||0)+(props.burn||0));
@@ -13157,7 +13158,7 @@ function createCommonWorld134(catalog,host){
     const melee = damage > 0 && isBasic && data.melee ? pushMeleeContact(room, n, actor, data.spellId, data.melee, stats, r, t) : null;
     room.revision++;
     sendRoomMembers(room, room.profile?common134.audience(room):party(r).members.map(byId));
-    return { landed: damage > 0, lethal: !!n.dead, room: room.key, mapID: room.mapID, index: n.index, spawn: n.spawn, melee };
+    return { landed: damage > 0, amount192, lethal: !!n.dead, room: room.key, mapID: room.mapID, index: n.index, spawn: n.spawn, melee };
   }
   function killMonster(room, n, killer) {
     if (n.dead) return;
@@ -18702,7 +18703,7 @@ const BMEternalRules = (() => {
     eligible:(a,b)=>a.s===b.s&&b.s===1&&Math.abs(height(a.x,a.y)-height(b.x,b.y))<=1.05,
     terrain:barrier,
     move:(a,x,y)=>{a.x=x;a.y=y;},
-    crash:(a,loss,event)=>{if(hit(w,a,loss))impact.crash?.(a,loss,event);},
+    crash:(a,loss,event)=>{const prior=a.hp;if(hit(w,a,loss))impact.crash?.(a,prior-a.hp,event);},
     fall:(a,event)=>{if(hit(w,a,a.hp))impact.fall?.(a,event);}};
    const result=resolvePush(n,dx,dy,dist,context);impact.result=result;
    return result.moved.length>0||result.collisions.length>0||result.fallen.length>0;
@@ -18831,7 +18832,7 @@ function installEternalBattle(io){
   return {force,
    save(n){const stats=BM_WORLD.actors?.[Math.floor(n.type)]?.stat,dice=R.resistanceDice(stats,n.role==='leader'?8:2);let value=dice[2];for(let i=0;i<dice[0];i++)value+=1+Math.floor(Math.random()*dice[1]);return Math.max(0,value);},
    crash(n,_loss,e){
-    io.to(room).emit('eternal:impact',{seed:war.seed,id:n.id,x:n.x,y:n.y,dx:e.dx,dy:e.dy,lethal:n.hp<=0,player:sock.id});credit(n);
+    io.to(room).emit('eternal:impact',{seed:war.seed,id:n.id,amount192:_loss/.75,x:n.x,y:n.y,dx:e.dx,dy:e.dy,lethal:n.hp<=0,player:sock.id});credit(n);
    },
    fall(n){io.to(room).emit('eternal:fall',{seed:war.seed,id:n.id,x:n.x,y:n.y});credit(n,true);}
   };
@@ -18882,14 +18883,14 @@ function installEternalBattle(io){
    if(!n||Math.abs(m.z-R.height(n.x,n.y))>(p.ranged?3:1.05)||Math.hypot(m.x-n.x,m.y-n.y)>(p.ranged?28:7)||!R.clear(m.x,m.y,n.x,n.y)||!Number.isFinite(p.loss))return reply({hit:false});
    const now=Date.now(),castHit=p.castId!==undefined&&!p.ranged?BMCombatTransport.meleeAttempt(sock,p.castId,'eternal:hit:'+war.seed+':'+n.id):null;
    if(p.castId!==undefined?!castHit:now-(m.hits.get(n.id)||0)<85)return reply({hit:false});
-   if(m.hits.size>512)m.hits.clear();m.hits.set(n.id,now);if(!R.hit(war,n,Math.min(32,p.loss)))return reply({hit:false});
+   if(m.hits.size>512)m.hits.clear();m.hits.set(n.id,now);const prior192=n.hp;if(!R.hit(war,n,Math.min(32,p.loss)))return reply({hit:false});
    if(castHit)castHit.landed=true;
    if(!p.ranged&&n.hp>0){
     m.impacts??=new Map();for(const [key,value]of m.impacts)if(now-value.at>1500)m.impacts.delete(key);
     if(m.impacts.size>=512)m.impacts.delete(m.impacts.keys().next().value);
     m.impacts.set(pushKey(war.seed,n.id,p.castId),{unit:n,at:now,force:BMCombatTransport.strengthRoll(sock)});
    }
-   reply({hit:true,id:n.id,lethal:n.hp===0});
+   reply({hit:true,id:n.id,amount192:(prior192-n.hp)/.75,lethal:n.hp===0});
    if(n.hp===0)sock.emit('eternal:credit',{seed:war.seed,id:n.id});
    else if(!p.ranged){const dx=n.x-m.x,dy=n.y-m.y,len=Math.hypot(dx,dy)||1;
     io.to(room).emit('eternal:melee',{seed:war.seed,player:sock.id,blows:[[0,n.id,dx/len,dy/len]]});}
