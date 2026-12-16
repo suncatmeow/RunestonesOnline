@@ -2,8 +2,8 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-15-bm-v202-r185"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r185</title>
+      <meta name="suncat-build" content="2026-12-15-bm-v202-r191"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r191</title>
       <style>
         html,body {
           width:100%;
@@ -1703,6 +1703,7 @@ const MusicEngine = {
         'c': { type: 'stop', freq: 3500, voiced: false }, // 'ch'
         'j': { type: 'stop', freq: 3500, voiced: true }
       };
+      if(!refined&&runtime?.renderPart&&runtime.renderPart(this,arguments[0],text,Phonetics,startTime,notesArray[0],rootFreq,targetDuration,resonance,breathiness,pan,volOffset,voiceOutput))return;
       const createNoise = (duration) => {
               const bufferSize = speech ? Math.ceil(this.ctx.sampleRate * Math.max(duration, 0.1)) : this.ctx.sampleRate * Math.max(duration, 0.1);
               const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -24872,7 +24873,17 @@ const Workshop = (() => {
 const clone=v=>{if(!v?.audioTracks?.length)return JSON.parse(JSON.stringify(v));const {audioTracks,...rest}=v;return {...JSON.parse(JSON.stringify(rest)),audioTracks:audioTracks.map(t=>{const {data,...meta}=t;return {...JSON.parse(JSON.stringify(meta)),data};})};}, clamp=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
 const hz=m=>440*2**((m-69)/12), midi=f=>69+12*Math.log2(Math.max(1,f)/440);
 const COLORS=['#b5ef86','#83caff','#e8a4e7','#ffc482','#8de5d5','#ff9baf','#c5b1ff','#e3dd8f'];
-function rng(seed){let n=Number(seed)>>>0;const fn=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};fn.state=()=>n;return fn;}
+function rng(seed){let n=Number(seed)>>>0;const fn=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};fn.state=()=>n;
+ // Advance the original 32-bit generator in logarithmic time. Skipping the
+ // old noise buffers must leave the next accompaniment draw in the same place.
+ fn.advance=count=>{
+  let a=1664525,b=1013904223;
+  for(let k=count>>>0;k;k>>>=1){
+   if(k&1)n=(Math.imul(n,a)+b)>>>0;
+   b=Math.imul(b,a+1)>>>0;a=Math.imul(a,a)>>>0;
+  }
+ };
+ return fn;}
 class MockParam {constructor(v=0){this._v=v;this.first=null;}get value(){return this._v;}set value(v){this._v=v;if(this.first===null)this.first=v;}setValueAtTime(v){this.value=v;return this;}linearRampToValueAtTime(v){this._v=v;return this;}exponentialRampToValueAtTime(v){this._v=v;return this;}setTargetAtTime(v){this._v=v;return this;}setValueCurveAtTime(){return this;}cancelScheduledValues(){return this;}cancelAndHoldAtTime(){return this;}}
 function mockContext(clock={now:0}){
  const c={sampleRate:512,state:'running',created:[],get currentTime(){return clock.now;},resume:()=>Promise.resolve(),createBuffer(ch,len,sr){len=Math.max(1,Math.floor(len));const data=Array.from({length:ch},()=>new Float32Array(len));return {sampleRate:sr,length:len,numberOfChannels:ch,duration:len/sr,getChannelData:i=>data[i],copyToChannel:(a,i)=>data[i].set(a)};},createPeriodicWave:()=>({})};
@@ -25170,7 +25181,7 @@ function apply(events,r,m){
 }
 // Dedicated workshop singing; original native voices remain separately callable.
 SourceLibrary.metadata['Workshop.sing']={module:'WorkshopVocalModule',method:'sing',params:['text','t','midi','duration','vocal'],timeIndex:1,pitchMode:'midi',vocal:true};
-SourceLibrary.instruments['Workshop.sing']=function(text,t,midi,duration,vocal){const v={...defaults(),...vocal};validate(v);if(v.profile!=='legacy'&&typeof NaturalSinger!=='undefined'){const output=NaturalSinger.output(this,v);v.intervals.forEach((interval,i)=>{const context={...this.vocalContext};if(Number.isFinite(context.previousMidi))context.previousMidi+=interval;NaturalSinger.sing(this.ctx,output,String(text),t,midi+interval,duration,{...v,singerIndex:i,pan:v.intervals.length===1?0:(i/(v.intervals.length-1)*2-1)*v.spread,level:.8/Math.sqrt(v.intervals.length)},context);});return;}const engine=SourceLibrary.engine;const gate=this.ctx.createGain();gate.gain.setValueAtTime(0,t);gate.gain.linearRampToValueAtTime(1,t+.012);gate.gain.setValueAtTime(1,Math.max(t+.013,t+duration-.035));gate.gain.linearRampToValueAtTime(0,t+duration+.08);gate.connect(this.graph.voices);let remaining=v.intervals.length;v.intervals.forEach((interval,i)=>{const pan=v.intervals.length===1?0:(i/(v.intervals.length-1)*2-1)*v.spread;engine.sing(String(text).toLowerCase().replace(/[!?]/g,''),t,[0],440*2**((midi+interval-69)/12),duration,v.resonance,v.breathiness,pan,.6/Math.sqrt(v.intervals.length),gate,v.profile==='legacy'&&!v.syllabic?null:{...voices[v.profile],strictTime:true,melisma:!!v.melisma,singerIndex:i,phonetic:v.phonemes||null,syllabic:!!v.syllabic,stress:v.stress,delivery:v.delivery,onEnd:()=>{if(--remaining===0)gate.disconnect();}});});};
+SourceLibrary.instruments['Workshop.sing']=function(text,t,midi,duration,vocal){const v={...defaults(),...vocal};validate(v);if(v.profile!=='legacy'&&typeof NaturalSinger!=='undefined'){const output=NaturalSinger.output(this,v);v.intervals.forEach((interval,i)=>{const context={...this.vocalContext};NaturalSinger.sing(this.ctx,output,String(text),t,midi+interval,duration,{...v,singerIndex:i,pan:v.intervals.length===1?0:(i/(v.intervals.length-1)*2-1)*v.spread,level:.8/Math.sqrt(v.intervals.length)},context);});return;}const engine=SourceLibrary.engine;const gate=this.ctx.createGain();gate.gain.setValueAtTime(0,t);gate.gain.linearRampToValueAtTime(1,t+.012);gate.gain.setValueAtTime(1,Math.max(t+.013,t+duration-.035));gate.gain.linearRampToValueAtTime(0,t+duration+.08);gate.connect(this.graph.voices);let remaining=v.intervals.length;v.intervals.forEach((interval,i)=>{const pan=v.intervals.length===1?0:(i/(v.intervals.length-1)*2-1)*v.spread;engine.sing(String(text).toLowerCase().replace(/[!?]/g,''),t,[0],440*2**((midi+interval-69)/12),duration,v.resonance,v.breathiness,pan,.6/Math.sqrt(v.intervals.length),gate,v.profile==='legacy'&&!v.syllabic?null:{...voices[v.profile],strictTime:true,melisma:!!v.melisma,singerIndex:i,phonetic:v.phonemes||null,syllabic:!!v.syllabic,stress:v.stress,delivery:v.delivery,onEnd:()=>{if(--remaining===0)gate.disconnect();}});});};
 VOICE_TEMPLATES['Workshop.sing']={id:'sing-template',track:'Workshop.sing',voice:'Workshop.sing',args:['la',0,62,.7,defaults()],state:{},seed:61391,time:0,sourceTime:0,midi:62,originalMidi:62,duration:.7,originalDuration:.7,velocity:.85,pan:0};
 return {defaults,presets,voices,validate,apply};
 })();
@@ -25517,15 +25528,95 @@ let fallback = token;
 return fallback.replace(/[^aeiou@U1IEObcdfghjklmnpqrstvwxyzSTDZN]/g,'');
 }
 function normal(word){return word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’]/g,"'");}
-function pronunciation(word){const w=normal(word);if(curated[w])return curated[w].slice();if(lexicon[w])return splitPhones(lexicon[w]);return splitPhones(fallbackWord(w)||'@');}
-function overrides(text=''){const map={};if(String(text).length>4000)throw Error('Pronunciation corrections can contain up to 4,000 characters.');for(const row of String(text).split('\n')){if(!row.trim())continue;const at=row.indexOf('=');if(at<1)throw Error('Write pronunciation corrections as word = PEE-ter, one per line.');const key=normal(row.slice(0,at).trim()),spelling=row.slice(at+1).trim();if(!spelling)throw Error('Add a pronunciation after =.');map[key]=spelling.split(/[\s-]+/).filter(Boolean).flatMap(part=>pronunciation(part).map(phones=>({phones,stress:part===part.toUpperCase()&&/[A-Z]/.test(part)?1:.45})));}return map;}
+// Workshop and dialogue share a reading. The old dictionary remains available
+// to Original and to the Light lyric planner, including their word divisions.
+function originalPronunciation(word){
+ const w=normal(word);
+ if(Object.hasOwn(curated,w))return curated[w].slice();
+ if(Object.hasOwn(lexicon,w))return splitPhones(lexicon[w]);
+ return splitPhones(fallbackWord(w)||'@');
+}
+const readings=Object.create(null);
+for(const item of (
+ 'the=D@ this=D1s there=Der yield=yild yields=yildz siege=sij sieges=si-j1z grows=groz '+
+ 'grow=gro arrow=a-ro arrows=a-roz blow=blo blows=bloz break=brEk breaks=brEks raise=rEz raised=rEzd '+
+ 'give=g1v gives=g1vz given=g1-v@n saved=sEvd save=sEv saves=sEvz darkness=dark-n@s presses=pre-s1z '+
+ 'resound=r1-zOnd awakes=@-wEks rider=rI-d@r riders=rI-d@rz striking=strI-k1N watchmen=woc-m@n '+
+ 'iron=I-@rn courage=k@-r1j cleave=kliv cleaves=klivz tyrant=tI-r@nt tyrants=tI-r@nts '+
+ 'enemy=e-n@-mi enemies=e-n@-miz victory=v1k-t@-ri brother=br@-D@r brothers=br@-D@rz shield=Sild '+
+ 'lock=lok pass=pas gate=gEt wait=wEt want=wont need=nid open=o-p@n close=kloz '+
+ 'guard=gard guards=gardz guild=g1ld guilds=g1ldz knight=nIt knights=nIts key=ki keys=kiz quest=kwest quests=kwests '+
+ 'silver=s1l-v@r merchant=m@r-c@nt village=v1-l1j captain=kap-t@n welcome=wel-k@m journey=j@r-ni '+
+ 'road=rod roads=rodz bridge=br1j inn=1n market=mar-k1t forest=fo-r@st carry=ka-ri tired=tI-@rd '+
+ 'people=pi-p@l ready=re-di already=ol-re-di traveler=trav-@-l@r traveller=trav-@-l@r '+
+ 'mountain=mOn-t@n temple=tem-p@l trail=trEl river=r1-v@r danger=dEn-j@r dangerous=dEn-j@-r@s '+
+ 'listen=l1-s@n speak=spik gone=gon back=bak return=r1-t@rn remember=r1-mem-b@r forget=f@r-get '+
+ 'before=b1-for behind=b1-hInd again=@-gen tonight=t@-nIt tomorrow=t@-mo-ro morning=mor-n1N '+
+ 'seen=sin stars=starz sky=skI beneath=b1-niT quiet=kwI-@t quietly=kwI-@t-li through=Tru '+
+ 'though=Do thought=Tot brought=brot enough=1-n@f here=hir hear=hir heard=h@rd where=wer '+
+ 'watch=woc wish=w1S wash=woS reach=ric rest=rest ask=ask help=help walk=wok talk=tok '+
+ 'look=lUk stop=stop cross=kros seal=sil find=fInd follow=fo-lo leave=liv left=left '+
+ 'take=tEk trade=trEd learn=l@rn train=trEn reward=r1-word name=nEm message=me-s1j '+
+ 'sword=sord spell=spel stone=ston runestone=run-ston runestones=run-stonz taliesin=ta-li-e-s1n '+
+ 'twilight=twI-lIt gods=godz magic=ma-j1k mage=mEj battle=ba-t@l healer=hi-l@r '+
+ 'your=yor you=yu their=Der have=hav been=b1n do=du are=ar could=kUd would=wUd should=SUd '+
+ 'does=d@z says=sez said=sed come=k@m comes=k@mz please=pliz once=w@ns more=mor still=st1l '+
+ 'red=red bed=bed fed=fed led=led fled=fled bled=bled seed=sid speed=spid deed=did indeed=1n-did '+
+ 'wicked=w1-k1d sacred=sE-kr1d naked=nE-k1d hundred=h@n-dr@d wounded=wun-d1d '+
+ "i'm=Im i'll=Il i've=Iv i'd=Id you'll=yul you're=yor you've=yuv you'd=yud he's=hiz she's=Siz it's=1ts "+
+ "let's=lets don't=dont doesn't=d@-z@nt didn't=d1-d@nt can't=kant won't=wont isn't=1-z@nt "+
+ "aren't=arnt wouldn't=wU-d@nt couldn't=kU-d@nt shouldn't=SU-d@nt haven't=ha-v@nt "+
+ "we're=wir we'll=wil we've=wiv they're=Der they've=DEv they'll=DEl that's=Dats there's=Derz what's=w@ts"
+).split(/\s+/)){
+ const [key,value]=item.split('=');readings[key]=value.split('-');
+}
+function knownReading(w){
+ if(readings[w])return readings[w].slice();
+ if(Object.hasOwn(curated,w)||Object.hasOwn(lexicon,w))return originalPronunciation(w);
+ return null;
+}
+function pronunciation(word){
+ const w=normal(word),known=knownReading(w);
+ if(known)return known;
+ // Match the ending to the last sound of the stem. Plosives /t/ and /d/
+ // need an extra vowel before the past tense suffix. Keep silent e in roots.
+ const stem=(s,addE=false)=>{
+  const base=s.replace(/([bdgklmnprst])\1$/,'$1');
+  return knownReading(s)||(addE&&knownReading(s+'e'))||knownReading(base)||originalPronunciation(s);
+ };
+ const suffix=(parts,ending,syllabic)=>{
+  if(syllabic)parts.push(ending);else parts[parts.length-1]+=ending;
+  return parts;
+ };
+ if(w.length>3&&/[^e]ed$/.test(w)){
+  const base=w.slice(0,-2),root=stem(base.endsWith('i')&&base.length>2?base.slice(0,-1)+'y':base,true);
+  const last=root.at(-1).slice(-1),extra=/[td]/.test(last);
+  return suffix(root,extra?'1d':/[ptkfsSTc]/.test(last)?'t':'d',extra);
+ }
+ if(w.length>5&&w.endsWith('ing')){
+  const base=w.slice(0,-3);
+  if(knownReading(base)||knownReading(base+'e')||/([bdglmnprt])\1$/.test(base))return [...stem(base,true),'1N'];
+ }
+ if(w.endsWith("'s")||w.length>3&&/[^sui]s$/.test(w)){
+  const root=w.endsWith("'s")?stem(w.slice(0,-2)):w.endsWith('ies')?knownReading(w.slice(0,-3)+'y'):
+   knownReading(w.slice(0,-1))||(/(?:ss|ch|sh|x|z)es$/.test(w)&&stem(w.slice(0,-2)));
+  if(root){
+   const last=root.at(-1).slice(-1),extra=/[szSZcj]/.test(last);
+   return suffix(root,extra?'1z':/[ptkfT]/.test(last)?'s':'z',extra);
+  }
+ }
+ return originalPronunciation(w);
+}
+const moreLate=new Set('resound awakes afraid tonight tomorrow reward return remember forget behind before beneath across again already indeed enough'.split(' '));
+function stressIndex(w){return w==='taliesin'?2:lateStress.has(w)||moreLate.has(w)?1:0;}
+function overrides(text='',original=false){const map=Object.create(null);if(String(text).length>4000)throw Error('Pronunciation corrections can contain up to 4,000 characters.');for(const row of String(text).split('\n')){if(!row.trim())continue;const at=row.indexOf('=');if(at<1)throw Error('Write pronunciation corrections as word = PEE-ter, one per line.');const key=normal(row.slice(0,at).trim()),spelling=row.slice(at+1).trim();if(!spelling)throw Error('Add a pronunciation after =.');map[key]=spelling.split(/[\s-]+/).filter(Boolean).flatMap(part=>(original?originalPronunciation:pronunciation)(part).map(phones=>({phones,stress:part===part.toUpperCase()&&/[A-Z]/.test(part)?1:.45})));}return map;}
 // A few heteronyms, with local evidence only. User corrections take precedence.
 const stressPairs={
  record:{noun:['re','k@rd'],verb:['r1','kord']},project:{noun:['pra','jekt'],verb:['pr@','jekt']},
  contract:{noun:['kan','trakt'],verb:['k@n','trakt']},permit:{noun:['p@r','m1t'],verb:['p@r','m1t']}
 };
 function lexicalContext(tokens,index){
- const w=normal(tokens[index]),pair=stressPairs[w];if(!pair)return null;
+ const w=normal(tokens[index]),pair=Object.hasOwn(stressPairs,w)&&stressPairs[w];if(!pair)return null;
  const previous=normal(tokens[index-1]||''),prior=normal(tokens[index-2]||''),next=normal(tokens[index+1]||'');
  const determiner=/^(a|an|the|this|that|these|those|my|your|our|their|his|her|its|each|every|another)$/;
  let noun=0,verb=0;
@@ -25540,13 +25631,13 @@ function lexicalContext(tokens,index){
  return {kind,phones:pair[kind],stressIndex:kind==='verb'?1:0,confidence};
 }
 
-function word(raw,index,lineIndex,corrections,context=null){const w=normal(raw),manual=corrections[w],resolved=manual?null:context,phones=manual||(resolved?.phones||pronunciation(w)).map((phones,i)=>({phones,stress:weak.has(w)?.3:i===(resolved?.stressIndex??(lateStress.has(w)?1:0))?1:.45}));return phones.map((part,i)=>{const match=part.phones.match(/[aeiou@U1IEO]/),at=match?match.index:0,onset=part.phones.slice(0,at),nucleus=part.phones.slice(at).match(/^(OI|[aeiou@U1IEO])/)?.[0]||'@',consonants=part.phones.replace(/[aeiou@U1IEO]/g,'').length;return {text:raw,word:index,line:lineIndex,syllable:i,wordEnd:i===phones.length-1,phones:part.phones,nucleus,onset,stress:part.stress,...(resolved?{lexicalRole:resolved.kind,contextualStress:true,stressConfidence:resolved.confidence}:{}),weight:(part.stress>.7?1.3:.8)+consonants*.055,minSeconds:.22+Math.min(8,consonants)*.035};});}
-function parse(text,corrections=''){
- const fixes=overrides(corrections),warnings=[],lines=String(text).replace(/\r/g,'').split('\n');while(lines.at(-1)===''&&lines.length>1)lines.pop();
- let wordIndex=0;const result=lines.map((line,lineIndex)=>{const units=[];const tokens=line.match(/[\p{L}]+(?:['’][\p{L}]+)*|\d+|[,;:.!?]/gu)||[];for(const [tokenIndex,token]of tokens.entries()){if(/^[,;:.!?]$/.test(token)){if(units.length)units.at(-1).pause=/[,;:]/.test(token)?.25:.5;continue;}const words=/^\d+$/.test(token)?token.split('').map(d=>['zero','one','two','three','four','five','six','seven','eight','nine'][+d]):[token];for(const w of words){if(!/[a-z]/i.test(normal(w)))warnings.push('Pronunciation is designed for English; check “'+w+'”.');units.push(...word(w,wordIndex++,lineIndex,fixes,lexicalContext(tokens,tokenIndex)));}}return {text:line,units,blank:!line.trim()};});
+function word(raw,index,lineIndex,corrections,context=null,original=false){const w=normal(raw),manual=corrections[w],resolved=manual?null:context,phones=manual||(resolved?.phones||(original?originalPronunciation:pronunciation)(w)).map((phones,i)=>({phones,stress:weak.has(w)?.3:i===(resolved?.stressIndex??(original?(lateStress.has(w)?1:0):stressIndex(w)))?1:.45}));return phones.map((part,i)=>{const match=part.phones.match(/[aeiou@U1IEO]/),at=match?match.index:0,onset=part.phones.slice(0,at),nucleus=part.phones.slice(at).match(/^(OI|[aeiou@U1IEO])/)?.[0]||'@',consonants=part.phones.replace(/[aeiou@U1IEO]/g,'').length;return {text:raw,word:index,line:lineIndex,syllable:i,wordEnd:i===phones.length-1,phones:part.phones,nucleus,onset,stress:part.stress,...(resolved?{lexicalRole:resolved.kind,contextualStress:true,stressConfidence:resolved.confidence}:{}),weight:(part.stress>.7?1.3:.8)+consonants*.055,minSeconds:.22+Math.min(8,consonants)*.035};});}
+function parse(text,corrections='',original=false){
+ const fixes=overrides(corrections,original),warnings=[],lines=String(text).replace(/\r/g,'').split('\n');while(lines.at(-1)===''&&lines.length>1)lines.pop();
+ let wordIndex=0;const result=lines.map((line,lineIndex)=>{const units=[];const tokens=line.match(/[\p{L}]+(?:['’][\p{L}]+)*|\d+|[,;:.!?]/gu)||[];for(const [tokenIndex,token]of tokens.entries()){if(/^[,;:.!?]$/.test(token)){if(units.length)units.at(-1).pause=/[,;:]/.test(token)?.25:.5;continue;}const words=/^\d+$/.test(token)?token.split('').map(d=>['zero','one','two','three','four','five','six','seven','eight','nine'][+d]):[token];for(const w of words){if(!/[a-z]/i.test(normal(w)))warnings.push('Pronunciation is designed for English; check “'+w+'”.');units.push(...word(w,wordIndex++,lineIndex,fixes,lexicalContext(tokens,tokenIndex),original));}}return {text:line,units,blank:!line.trim()};});
  return {lines:result,words:wordIndex,syllables:result.reduce((n,l)=>n+l.units.length,0),warnings:[...new Set(warnings)]};
 }
-return {parse,pronunciation,splitPhones,overrides,lexicalContext};
+return {parse,pronunciation,originalPronunciation,splitPhones,overrides,lexicalContext,stressIndex};
 })();
 
 
@@ -25577,7 +25668,7 @@ const LyricPhrasing=(()=>{
   return Math.ceil((cost+.20/(60/m.tempo))/m.meter)*m.meter;
  }
  function plan(vocal,r,m){
-  const v={...defaults(),...vocal};validate(v);const parsed=SingingDiction.parse(v.lyrics,v.pronunciations);if(!parsed.syllables)throw Error('Enter some words or choose a lyric set. Blank lines can separate sung phrases.');
+  const v={...defaults(),...vocal};validate(v);const parsed=SingingDiction.parse(v.lyrics,v.pronunciations,v.profile==='legacy');if(!parsed.syllables)throw Error('Enter some words or choose a lyric set. Blank lines can separate sung phrases.');
   const cursor=cleanCursor(v,parsed),start=Number(r.startBeat)||0,end=start+Math.max(0,r.bars)*m.meter,spb=60/m.tempo,slots=[],entries=[],begin=clone(cursor),phrases=[];
   const grid=gridFor(v),ceil=n=>Math.ceil((n-EPS)/grid)*grid,floorTicks=u=>Math.ceil((minimum(u,m,v)-EPS)/grid),pauseTicks=u=>Math.ceil(((u.pause||0)-EPS)/grid),breath=ceil((v.phrasing==='precise'?.15:v.delivery==='legato'?.20:.28)/spb);
   const hardCost=units=>units.reduce((n,u,i)=>n+(floorTicks(u)+(i===units.length-1?0:pauseTicks(u)))*grid,0);let beat=start,guard=0,compressed=0;
@@ -25619,7 +25710,7 @@ const LyricPhrasing=(()=>{
   const consumed=parsed.lines.slice(0,cursor.line).reduce((n,l)=>n+l.units.length,0)+cursor.unit,remainingSyllables=Math.max(0,parsed.syllables-consumed);
   return {slots,entries,phrases,compressedPhrases:compressed,start:begin,next:cursor,done:remainingSyllables===0,remainingSyllables,remainingText:remaining(parsed,cursor),totalSyllables:parsed.syllables,scheduledSyllables:slots.length,warnings:parsed.warnings,seconds:slots.length?(slots.at(-1).beat+slots.at(-1).dur-start)*spb:0};
  }
- function estimate(v,m){const parsed=SingingDiction.parse(v.lyrics,v.pronunciations);return {bars:parsed.lines.reduce((n,l)=>n+(l.units.length?phraseBeats(l.units,m,v)/m.meter:1),0),syllables:parsed.syllables,words:parsed.words,warnings:parsed.warnings};}
+ function estimate(v,m){const parsed=SingingDiction.parse(v.lyrics,v.pronunciations,v.profile==='legacy');return {bars:parsed.lines.reduce((n,l)=>n+(l.units.length?phraseBeats(l.units,m,v)/m.meter:1),0),syllables:parsed.syllables,words:parsed.words,warnings:parsed.warnings};}
  function scan(p,sections){const reports=new Map();for(const t of p.tracks.filter(t=>t.recipe?.voiceKey==='Workshop.sing'&&t.recipe.vocal?.fit==='phrases'&&!t.recipe.vocal.weave)){let next=null,last=null;const entries=[];for(const s of sections){if(s.parts!=null&&!s.parts.includes(t.id))continue;const overrides=s.partSettings?.[t.id]||{},r={...t.recipe,...overrides,bars:s.bars,startBeat:0};if(r.barPlacement){r.startBeat=((r.startBar||1)-1)*s.meter;r.bars=Math.min(r.endBar||s.bars,s.bars)-(r.startBar||1)+1;}if(r.vocal?.weave||r.vocal?.storyRefrain||r.sectionCopy)continue;const v={...r.vocal,flowStart:r.vocal?.restartLyrics?null:next},m={...PartComposer.music(p),...s};last=plan(v,r,m);next=last.next;entries.push({sectionId:s.id,name:s.name,syllables:last.scheduledSyllables});}
   if(!last){last=plan({...t.recipe.vocal,flowStart:null},{startBeat:0,bars:0},PartComposer.music(p));}reports.set(t.id,{trackId:t.id,name:t.name,next:last.next,remainingText:last.remainingText,remainingSyllables:last.remainingSyllables,totalSyllables:last.totalSyllables,sections:entries});}
   return [...reports.values()];
@@ -25758,18 +25849,34 @@ const VoiceExcitation=(()=>{
   const lower=-(delta/eps-(1-te)*shift)/delta;
   const area=a=>{const e0=-1/(Math.exp(a*te)*Math.sin(omega*te));return e0*(Math.exp(a*te)*(a*Math.sin(omega*te)-omega*Math.cos(omega*te))+omega)/(a*a+omega*omega)+lower;};
   let lo=-40,hi=80;for(let n=0;n<64;n++){const mid=(lo+hi)/2;if(area(mid)>0)lo=mid;else hi=mid;}const alpha=(lo+hi)/2,e0=-1/(Math.exp(alpha*te)*Math.sin(omega*te));
-  return phase=>phase<te?e0*Math.exp(alpha*phase)*Math.sin(omega*phase):-(Math.exp(-eps*(phase-te))-shift)/delta;
+  // Anchor the moment of closure across Rd. Blending two unaligned pulses
+  // otherwise creates a second, weaker excitation inside a single cycle.
+  return u=>{const phase=(u+te+.32)%1;return phase<te?e0*Math.exp(alpha*phase)*Math.sin(omega*phase):-(Math.exp(-eps*(phase-te))-shift)/delta;};
  }
  function coefficients(rd){if(spectra.has(rd))return spectra.get(rd);const fn=lf(rd),n=512,samples=Float64Array.from({length:n},(_,i)=>fn(i/n)),real=new Float64Array(97),imag=new Float64Array(97);
   for(let k=1;k<=96;k++){const a=TAU*k/n,ca=Math.cos(a),sa=Math.sin(a);let c=1,s=0,re=0,im=0;for(const x of samples){re+=x*c;im+=x*s;const next=c*ca-s*sa;s=s*ca+c*sa;c=next;}real[k]=2*re/n;imag[k]=2*im/n;}const out={real,imag};spectra.set(rd,out);return out;
  }
  function table(rd,harmonics){const key=rd+':'+harmonics;if(tables.has(key))return tables.get(key);const {real,imag}=coefficients(rd),out=new Float32Array(SIZE+1);
-  for(let k=1;k<=harmonics;k++){const a=TAU*k/SIZE,ca=Math.cos(a),sa=Math.sin(a),roll=k>harmonics*.82?.5+.5*Math.cos(Math.PI*(k/harmonics-.82)/.18):1;let c=1,s=0;for(let j=0;j<SIZE;j++){out[j]+=(real[k]*c+imag[k]*s)*roll;const next=c*ca-s*sa;s=s*ca+c*sa;c=next;}}
+  for(let k=1;k<=harmonics;k++){const a=TAU*k/SIZE,ca=Math.cos(a),sa=Math.sin(a),roll=harmonics>1&&k>harmonics*.82?.5+.5*Math.cos(Math.PI*(k/harmonics-.82)/.18):1;let c=1,s=0;for(let j=0;j<SIZE;j++){out[j]+=(real[k]*c+imag[k]*s)*roll;const next=c*ca-s*sa;s=s*ca+c*sa;c=next;}}
   let power=0;for(let j=0;j<SIZE;j++)power+=out[j]*out[j];const gain=.40/Math.sqrt(power/SIZE);for(let j=0;j<SIZE;j++)out[j]*=gain;out[SIZE]=out[0];tables.set(key,out);return out;
  }
- function band(hz){const limit=Math.floor(RATE*.44/hz);return [96,64,32,16,8,4,2,1].find(n=>n<=limit)||1;}
+ // Limit both the source and the tract predictor to the same partials.
+ function spectrumAt(hz){
+  const h=band(hz*1.07),key='bank:'+h;if(spectra.has(key))return spectra.get(key);
+  const arr=RDS.map(rd=>{
+   const {real,imag}=coefficients(rd),re=new Float64Array(h+1),im=new Float64Array(h+1);let sum=0;
+   for(let k=1;k<=h;k++){
+    const taper=h>1&&k>h*.82?.5+.5*Math.cos(Math.PI*(k/h-.82)/.18):1;
+    re[k]=real[k]*taper;im[k]=imag[k]*taper;sum+=re[k]**2+im[k]**2;
+   }
+   const scale=1/Math.sqrt(sum);for(let k=1;k<=h;k++){re[k]*=scale;im[k]*=scale;}
+   return {re,im};
+  });
+  const bank={h,arr};spectra.set(key,bank);return bank;
+ }
+ function band(hz){const limit=Math.floor(RATE*.44/hz);return [96,80,64,48,40,32,24,20,16,12,10,8,6,4,3,2,1].find(n=>n<=limit)||1;}
  async function prepare(events){const bands=new Set();for(const e of events)if(e.voice==='Workshop.sing'&&e.args[4]?.profile!=='legacy')for(const interval of e.args[4]?.intervals||[0])bands.add(band(440*2**((e.midi+interval-69)/12)*1.07));for(const h of bands)for(const rd of RDS){table(rd,h);await new Promise(r=>setTimeout(r,0));}}
- function render(ctx,data,v,context){const count=Math.max(1,Math.ceil(data.duration*RATE)),buffer=ctx.createBuffer(1,count,RATE),out=buffer.getChannelData(0),h=band(data.hz*1.07),bank=RDS.map(rd=>table(rd,h)),key=(context.voiceSeed||1)+':'+v.profile+':'+(v.singerIndex||0),prior=context.streams?.get(key),join=context.connectedBefore&&prior&&Math.abs(prior.until-(context.clock||0))<.065;
+ function render(ctx,data,v,context){const count=Math.max(1,Math.ceil(data.duration*RATE)),buffer=ctx.createBuffer(1,count,RATE),out=buffer.getChannelData(0),h=band(data.hz*1.07),bank=RDS.map(rd=>table(rd,h)),key=(context.voiceSeed||1)+':'+v.profile+':'+(v.singerIndex||0),prior=context.streams?.get(key),join=data.join&&prior&&Math.abs(prior.until-(context.clock||0))<.065;
   let phase=join?prior.phase:0,seed=join?prior.seed:((context.seed||1)+(v.singerIndex||0)*104729)>>>0,jitter=join?prior.jitter:0,shimmer=join?prior.shimmer:1,tension=join?prior.tension:0,cycleSign=join?(prior.cycleSign||1):1;const rough=(VocalParts.voices[v.profile]?.roughness||0)*(.35+.65*(v.intensity??.8));
   let airSeed=join?prior.airSeed:(seed^0x5ab376c1)>>>0,airLow=join?prior.airLow:0;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},pitch=data.curves.pitch,rdCurve=data.curves.rd,air=data.curves.glotAir;
@@ -25779,13 +25886,15 @@ const VoiceExcitation=(()=>{
    // Turbulence is coupled to the opening folds, not a constant hiss laid over
    // the note. Its own random stream preserves pulse timing at syllable joins.
    airSeed=(Math.imul(airSeed,1664525)+1013904223)>>>0;const white=airSeed/2147483648-1;airLow=.62*airLow+.38*white;
-   const openness=Math.min(1,phase/(.56+.10*rd)),gate=openness<1?4*openness*(1-openness):0,airAmount=air?air[lo]+((air[lo+1]??air[lo])-air[lo])*f:0;
+   const openness=clamp((.68-phase)/(.39+.11*rd),0,1),gate=.20+3.2*openness*(1-openness),airAmount=air?air[lo]+((air[lo+1]??air[lo])-air[lo])*f:0;
    const body=(first+(second-first)*m)*shimmer;out[i]=rough?Math.tanh(body*(1+rough))*(1-rough*(.18+.16*cycleSign))/(1+rough*.4)+(white-airLow)*(airAmount+rough*.045)*gate:body+(white-airLow)*airAmount*gate;phase+=hz*(1+jitter)/RATE;
-   if(phase>=1){phase-=Math.floor(phase);cycleSign=-cycleSign;jitter=jitter*.72+(random()-.5)*(.0017+rough*.009);shimmer=shimmer*.82+(1+(random()-.5)*.035)*.18;tension=tension*.94+(random()-.5)*.035;}
+   if(phase>=1){phase-=Math.floor(phase);cycleSign=-cycleSign;jitter=jitter*.64+(random()-.5)*(.006+rd*.002+rough*.017);
+    shimmer=1+(shimmer-1)*.74+(random()-.5)*(.038+.012*rd+rough*.05);
+    tension=tension*.86+(random()-.5)*(.051+rough*.05);}
   }
   context.streams?.set(key,{phase,seed,jitter,shimmer,tension,cycleSign,airSeed,airLow,until:(context.clock||0)+data.duration});return buffer;
  }
- return {render,prepare,lf,coefficients,band};
+ return {render,prepare,lf,coefficients,band,spectrumAt};
 })();
 
 
@@ -25801,52 +25910,102 @@ const VoiceTract=(()=>{
   const source=VoiceExcitation.render(ctx,data,v,context).getChannelData(0),count=source.length,c=data.curves,frames=c.pitch.length;
   const body=ctx.createBuffer(1,count,RATE),consonants=ctx.createBuffer(1,count,RATE),out=body.getChannelData(0),noiseOut=consonants.getChannelData(0);
   const key='tract:'+(context.voiceSeed||1)+':'+v.profile+':'+(v.singerIndex||0),previous=context.streams?.get(key);
-  const join=context.connectedBefore&&previous&&Math.abs(previous.until-(context.clock||0))<.065;
+  const join=data.join&&previous&&Math.abs(previous.until-(context.clock||0))<.065;
   const state=join?previous:{y1:new Float64Array(5),y2:new Float64Array(5),presenceLow:0,low:0,dcX:0,dcY:0,n1:0,n2:0,x1:0,x2:0,z1:0,z2:0,white:0,asp:0,seed:((context.seed||1)+(v.singerIndex||0)*104729)>>>0};
   const y1=state.y1,y2=state.y2;
   // All-pole resonators have unity DC gain. Their combined transfer determines
   // relative vowel peaks, rather than four equally loud band-pass oscillations.
   const b1=Array.from({length:5},()=>new Float64Array(frames)),b2=Array.from({length:5},()=>new Float64Array(frames));
   const presence=new Float64Array(frames),shelfA=Math.exp(-TAU*1200/RATE),normal=new Float64Array(frames),lp=new Float64Array(frames),fb1=new Float64Array(frames),fb2=new Float64Array(frames),fb0=new Float64Array(frames),sb1=new Float64Array(frames),sb2=new Float64Array(frames),sb0=new Float64Array(frames);
-  const spectrum=VoiceExcitation.coefficients(1.1),harmonics=Math.min(64,VoiceExcitation.band(data.hz*1.07)),power=new Float64Array(harmonics),cos1=new Float64Array(harmonics),sin1=new Float64Array(harmonics),cos2=new Float64Array(harmonics),sin2=new Float64Array(harmonics);let total=0;
-  for(let k=0;k<harmonics;k++){const h=k+1,w=TAU*data.hz*h/RATE,roll=h>harmonics*.82?.5+.5*Math.cos(Math.PI*(h/harmonics-.82)/.18):1;power[k]=(spectrum.real[h]**2+spectrum.imag[h]**2)*roll*roll;total+=power[k];cos1[k]=Math.cos(w);sin1[k]=Math.sin(w);cos2[k]=Math.cos(2*w);sin2[k]=Math.sin(2*w);}
+  const {arr,h}=VoiceExcitation.spectrumAt(data.hz);
+  const ring=new Float64Array(frames),ringB=new Float64Array(frames),ringG=new Float64Array(frames);
+  const step=data.duration/(frames-1),smooth=1-Math.exp(-step/.019);
   let norm=join?state.norm:0;
   for(let j=0;j<frames;j++){
    for(let k=0;k<5;k++){const f=c['f'+k][j],bw=c['bw'+k][j],r=Math.exp(-Math.PI*bw/RATE);b1[k][j]=2*r*Math.cos(TAU*f/RATE);b2[k][j]=-r*r;}
    lp[j]=Math.exp(-TAU*c.tilt[j]/RATE);
    // Preserve upper-vowel detail when a low first formant would otherwise hide it.
    presence[j]=clamp(1.9-(c.f0[j]-280)/260,.45,1.9);
-   // Predict energy from the harmonic source, not an audio-level follower that
-   // would pump between consonants. The slow correction preserves phrase stress.
-   let energy=0;for(let k=0;k<harmonics;k++){let h=1;for(let n=0;n<5;n++){const a=b1[n][j],b=b2[n][j],g=1-a-b,re=1-a*cos1[k]-b*cos2[k],im=a*sin1[k]+b*sin2[k];h*=g*g/(re*re+im*im);}const a=lp[j];h*=(1-a)**2/(1+a*a-2*a*cos1[k]);const b=presence[j],re=1+b*shelfA-(1+b)*shelfA*cos1[k],im=(1+b)*shelfA*sin1[k];h*=(re*re+im*im)/(1+shelfA*shelfA-2*shelfA*cos1[k]);energy+=power[k]*h;}
-   const target=clamp(.19/(.4*Math.sqrt(energy/Math.max(1e-12,total))),.008,3.5);
-   norm=j===0&&!join?target:norm+(target-norm)*Math.min(1,data.duration/(frames-1)/.028);normal[j]=norm;
+   // Predict the radiated energy at the current pitch with the same
+   // source mixture as the pulse generator. Step through harmonics by rotation.
+   const rad=TAU*c.pitch[j]/RATE,cs=Math.cos(rad),sn=Math.sin(rad),pos=clamp((c.rd[j]-.8)/.3,0,4),idx=Math.min(3,Math.floor(pos)),u=pos-idx;
+   const left=arr[idx],right=arr[idx+1],tilt=lp[j],boost=presence[j];let energy=0,co=1,si=0;
+   for(let k=1;k<=h;k++){
+    const next=co*cs-si*sn;si=si*cs+co*sn;co=next;
+    const co2=2*co*co-1,si2=2*si*co;
+    const x=left.re[k]+(right.re[k]-left.re[k])*u,y=left.im[k]+(right.im[k]-left.im[k])*u;
+    let power=x*x+y*y;
+    for(let n=0;n<5;n++){
+     const a=b1[n][j],b=b2[n][j],g=1-a-b,re=1-a*co-b*co2,im=a*si+b*si2;
+     power*=g*g/(re*re+im*im);
+    }
+    power*=(1-tilt)**2/(1+tilt*tilt-2*tilt*co);
+    const re=1+boost*shelfA-(1+boost)*shelfA*co,im=(1+boost)*shelfA*si;
+    energy+=power*(re*re+im*im)/(1+shelfA*shelfA-2*shelfA*co);
+   }
+   const target=clamp(.19/(.4*Math.sqrt(Math.max(1e-12,energy))),.00001,2.8);
+   norm=j===0&&!join?target:norm+(target-norm)*smooth;normal[j]=norm;
+   // A wider parallel resonance carries upper harmonics for rounded vowels
+   // whose low mouth resonances would otherwise mask the singer's timbre.
+   const center=.70*c.f2[j]+.30*c.f3[j],r=Math.exp(-Math.PI*(450+.065*center)/RATE);
+   ring[j]=2*r*Math.cos(TAU*center/RATE);ringB[j]=-r*r;
+   ringG[j]=(1-r)*c.ring[j]/Math.max(.2,2*Math.sin(Math.PI*center/RATE));
    for(const [frequency,bw,a,b,g]of [[c.nf[j],c.nbw[j],fb1,fb2,fb0],[c.nf2[j],c.nbw2[j],sb1,sb2,sb0]]){const r=Math.exp(-Math.PI*bw/RATE);a[j]=2*r*Math.cos(TAU*frequency/RATE);b[j]=-r*r;g[j]=(1-r)*1.65;}
   }
   let presenceLow=state.presenceLow,low=state.low,dcX=state.dcX,dcY=state.dcY,n1=state.n1,n2=state.n2,x1=state.x1,x2=state.x2,z1=state.z1,z2=state.z2,white=state.white,asp=state.asp,seed=state.seed;
   // A nasal side branch removes oral energy around 1 kHz. This is blended only
   // during nasals and their neighboring vowel transitions.
   const nw=TAU*1050/RATE,nr=.88,na1=2*nr*Math.cos(nw),na2=-nr*nr,nb1=-2*Math.cos(nw),ng=(1-na1-na2)/(2+nb1);
-  const coeff=new Float64Array(10),p=new Float64Array(15),arrays=[c.gain,c.air,c.noise,normal,lp,fb1,fb2,fb0,sb1,sb2,sb0,c.nmix,c.bypass,c.nasal,presence];let pos=0;
+  const coeff=new Float64Array(10),p=new Float64Array(19),arrays=[c.gain,c.air,c.noise,normal,lp,fb1,fb2,fb0,sb1,sb2,sb0,c.nmix,c.bypass,c.nasal,presence,ring,ringB,ringG,c.front];let pos=0,nextControl=0;
+  let ring1=state.ring1||0,ring2=state.ring2||0,prevWave=state.prevWave||0;
+  let front1=state.front1||0,front2=state.front2||0,frontPrev=state.frontPrev||0;
+  let weight=state.weight||0,air=state.air||0,breath=state.breath||0;
+  let chest=state.chest||0,flow=state.flow||0,wind=state.wind||0,puff=state.puff||0;
+  const delta=new Float64Array(10),slope=new Float64Array(p.length);
   for(let i=0;i<count;i++){
-   if((i&7)===0){pos=i/count*(frames-1);const j=Math.floor(pos),h=Math.min(frames-1,j+1),m=pos-j;
-    for(let k=0;k<5;k++){coeff[k*2]=b1[k][j]+(b1[k][h]-b1[k][j])*m;coeff[k*2+1]=b2[k][j]+(b2[k][h]-b2[k][j])*m;}
-    for(let k=0;k<arrays.length;k++)p[k]=arrays[k][j]+(arrays[k][h]-arrays[k][j])*m;
+   // Exact linear ramps between the 240 Hz tract frames. Advance by
+   // one sample in the inner loop so a stop burst never becomes a staircase.
+   if(i===nextControl){
+    const scale=(frames-1)/count;
+    pos=i*scale;const j=Math.min(frames-2,Math.floor(pos+1e-10)),h=j+1,m=pos-j;
+    nextControl=Math.max(i+1,Math.ceil(h/scale-1e-10));
+    for(let k=0;k<5;k++){
+     const a=b1[k],b=b2[k],d=a[h]-a[j],e=b[h]-b[j];
+     coeff[k*2]=a[j]+d*m;delta[k*2]=d*scale;
+     coeff[k*2+1]=b[j]+e*m;delta[k*2+1]=e*scale;
+    }
+    for(let k=0;k<arrays.length;k++){const a=arrays[k],d=a[h]-a[j];p[k]=a[j]+d*m;slope[k]=d*scale;}
    }
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;const random=seed/2147483648-1,hiss=random-.84*white;white=random;asp=.55*asp+.45*random;
    presenceLow=(1-shelfA)*source[i]+shelfA*presenceLow;
-   let sample=((source[i]+p[14]*(source[i]-presenceLow))*p[0]+asp*p[1])*p[3];
+   weight+=.008*(p[0]-weight);air+=.021*(p[1]-air);
+   // The low radiated component retains the pitch even when the second
+   // or third harmonic passes directly through the first formant.
+   flow+=.22*(source[i]-flow);chest+=.28*(flow-chest);
+   wind=.78*wind+.22*random;puff+=.21*(wind-puff);
+   const wave=source[i]-presenceLow;
+   const ringNow=p[17]*(wave-prevWave)+p[15]*ring1+p[16]*ring2;
+   const bright=wave-prevWave;
+   const front=(1+coeff[3])*(bright-frontPrev)+coeff[2]*front1+coeff[3]*front2;
+   front2=front1;front1=front;frontPrev=bright;
+   ring2=ring1;ring1=ringNow;prevWave=wave;
+   let sample=((source[i]+p[14]*wave)*weight+asp*air)*p[3];
    for(let k=0;k<5;k++){const a=coeff[k*2],b=coeff[k*2+1],y=(1-a-b)*sample+a*y1[k]+b*y2[k];y2[k]=y1[k];y1[k]=y;sample=y;}
    const nz=ng*(sample+nb1*x1+x2)+na1*z1+na2*z2;x2=x1;x1=sample;z2=z1;z1=nz;sample+=p[13]*(nz-sample);
+   sample=.87*sample+(ringNow+p[18]*front+.145*chest)*weight+(wind-puff)*air*.50;
    low=(1-p[4])*sample+p[4]*low;const clean=low-dcX+.992*dcY;dcX=low;dcY=clean;
    // Separate broad and focused turbulence distinguishes s/sh, f/th, and p/t/k.
    const a=fb0Sample(hiss,p[5],p[6],p[7],n1,n2),b=fb0Sample(hiss,p[8],p[9],p[10],state.s1||0,state.s2||0);n2=n1;n1=a;state.s2=state.s1||0;state.s1=b;
-   const edge=context.connectedBefore?1:Math.min(1,i/(RATE*.002)),tail=context.connectedAfter?1:Math.min(1,(count-1-i)/(RATE*.004)),gate=edge*tail;
+   const edge=join?1:Math.min(1,i/(RATE*.002)),tail=data.carry?1:Math.min(1,(count-1-i)/(RATE*.004)),gate=edge*tail;
    // Transparent below normal singing level, bounded for extreme saved settings.
    out[i]=.85*Math.tanh(clean/.85)*gate;
-   noiseOut[i]=(a*(1-p[11])+b*p[11]+hiss*p[12])*p[2]*gate;
+   breath=.62*breath+.38*random;
+   const oral=a*(1-p[11])+b*p[11]+(random-breath)*p[12];
+   noiseOut[i]=oral*p[2]*gate;
+   for(let k=0;k<10;k++)coeff[k]+=delta[k];
+   for(let k=0;k<p.length;k++)p[k]+=slope[k];
   }
-  Object.assign(state,{presenceLow,low,dcX,dcY,n1,n2,x1,x2,z1,z2,white,asp,seed,norm,until:(context.clock||0)+data.duration});context.streams?.set(key,state);
+  Object.assign(state,{front1,front2,frontPrev,chest,flow,wind,puff,ring1,ring2,prevWave,weight,air,breath,presenceLow,low,dcX,dcY,n1,n2,x1,x2,z1,z2,white,asp,seed,norm,until:(context.clock||0)+data.duration});context.streams?.set(key,state);
   return {body,consonants};
  }
  function fb0Sample(x,a,b,g,y1,y2){return g*x+a*y1+b*y2;}
@@ -25903,15 +26062,15 @@ const NaturalSinger=(()=>{
   m:[255,1150,2180],n:[270,1610,2300],N:[280,2050,2450]
  };
  const ends={I:vowel['1'],E:vowel['1'],O:vowel.U,OI:vowel['1'],o:[350,760,2320]};
- const fric={s:[6500,.20],z:[5900,.10],S:[3150,.17],Z:[3100,.09],f:[4300,.095],v:[4100,.055],T:[5300,.075],D:[4800,.045],h:[1500,.035]};
+ const fric={s:[6400,.143],z:[5750,.080],S:[3100,.15],Z:[2950,.087],f:[4100,.076],v:[2700,.042],T:[4800,.066],D:[3200,.032],h:[1500,.035]};
  const stop={p:[850,.20],b:[750,.085],t:[5200,.21],d:[4100,.095],k:[2300,.21],g:[2050,.095],c:[3400,.18],j:[3200,.09]};
  const voiced=new Set(['z','Z','v','D','b','d','g','j']);
  const nasal=new Set(['m','n','N']),vowels=new Set(Object.keys(vowel).filter(k=>!['r','l','w','y','m','n','N'].includes(k)));
- const trap=new Set('and an as at can have has had that hand hands land stand standing sand lantern lanterns carry carried candle candles glass last fast past after ash ashes black back brass crack snap map maps cat cap clap tap taps tapped tapping dance dancer dancing pass passing matching shadow shadows am anger apple band basket blanket branches cannot catch chance clap clapping fancy flash grand grandpa had laugh laughed pack rafters ran sat saturday thanks track'.split(' '));
- const strut=new Set('sun suns some come coming love loved loving once one won run running drum drums thunder under another cover color up above enough blood young tongue touch hush hum humming rush dust trust pulse pulses but done none nothing from what bucket bus comes cup cups fuss hums hungry hurry just mud somebody tucked'.split(' '));
+ const trap=new Set('passed arrows arrow captain magic battle ask asked planted plant and an as at can have has had that hand hands land stand standing sand lantern lanterns carry carried candle candles glass last fast past after ash ashes black back brass crack snap map maps cat cap clap tap taps tapped tapping dance dancer dancing pass passing matching shadow shadows am anger apple band basket blanket branches cannot catch chance clap clapping fancy flash grand grandpa had laugh laughed pack rafters ran sat saturday thanks track'.split(' '));
+ const strut=new Set('brother brothers courage does sun suns some come coming love loved loving once one won run running drum drums thunder under another cover color up above enough blood young tongue touch hush hum humming rush dust trust pulse pulses but done none nothing from what bucket bus comes cup cups fuss hums hungry hurry just mud somebody tucked'.split(' '));
  const roundO=new Set('or nor four born sword swords glory falls dawn door doors storm shore shores more before morning north song songs soft gone lost long along beyond clock tock stop drop on off not pocket copper water walk walks walking wall walls tall fall falling all call calls calling small thought caught for floor draw warm your upon across bought calling coffee common corner got hall honest hot short story washed watch wrong'.split(' '));
  function tokens(phones){return String(phones).match(/OI|aw|[a-zA-Z@13]/g)||[];}
- const lot=new Set('on not got stop drop clock tock pocket copper common honest hot song songs long along beyond wrong off coffee promise watch'.split(' '));
+ const lot=new Set('lock locks locked locking gods god on not got stop drop clock tock pocket copper common honest hot song songs long along beyond wrong off coffee promise watch'.split(' '));
  // Correct individual syllables, including older takes whose phonemes are saved.
  // Reducing every schwa in a whole word made e.g. "under" sound like "un-dur".
  const precise={under:{'@n':'Vn','d@r':'d@r'},thunder:{'T@n':'TVn','d@r':'d@r'},another:{'@':'@','n@':'nV','D@r':'D@r'},above:{'@':'@','b@v':'bVv'},enough:{'1':'1','n@f':'nVf'},cover:{'k@':'kV','v@r':'v@r'},color:{'k@':'kV','l@r':'l@r'},summer:{'s@':'sV','m@r':'m@r'},somebody:{'s@m':'sVm','bo':'bQ','di':'di'},follow:{'fo':'fQ','lo':'lo'},hollow:{'ho':'hQ','lo':'lo'},neon:{'on':'Qn'},borrowed:{'bo':'bQ','rod':'rod'},grandpa:{'pa':'pa'},their:{'Der':'Der'}};
@@ -25925,81 +26084,244 @@ const NaturalSinger=(()=>{
  function phoneList(text,v){if(v.phonemes)return colorPhones(v.phonemes,text);return SingingDiction.parse(text,v.pronunciations).lines.flatMap(l=>l.units.flatMap(u=>colorPhones(u.phones,u.text)));}
  function segments(text,duration,v){
   const chars=phoneList(text,v);if(!chars.length)chars.push('@');
-  const fixed=chars.map((c,i)=>stop[c]?(c==='c'||c==='j'?.105:.067):fric[c]?(c==='h'?.052:i===chars.length-1?.105:.092):nasal.has(c)?.074:vowels.has(c)?0:.062);
-  const count=chars.filter(c=>vowels.has(c)).length,consonants=fixed.reduce((a,b)=>a+b,0),budget=count?Math.max(duration*.38,duration-Math.min(duration*.58,.095*count)):duration,scale=Math.min(1,budget/Math.max(.001,consonants));
-  const vowelTime=count?(duration-consonants*scale)/count:0;if(!count){for(let i=0;i<fixed.length;i++)fixed[i]*=duration/Math.max(.001,consonants);}let time=0;
-  return chars.map((char,i)=>{const length=fixed[i]?fixed[i]*(count?scale:1):vowelTime;const s={char,start:time,end:time+length,duration:length};time+=length;return s;});
+  const fixed=chars.map((c,i)=>stop[c]?(c==='c'||c==='j'?.105:.067):fric[c]?(['v','D','h'].includes(c)?.055:i===chars.length-1?.101:.086):nasal.has(c)?.072:vowels.has(c)?0:c==='w'||c==='y'?.078:.058);
+  if(v.speech)for(let i=0;i<fixed.length;i++){
+   const c=chars[i];fixed[i]*=stop[c]?.71:fric[c]?.78:nasal.has(c)?.73:.69;
+  }
+  // Leave the vowel early enough to hear a final nasal or liquid before
+  // phrase support falls away. Never extend the score or move the next note.
+  if(!v.speech&&v.phraseEnd&&fixed.length){
+   const last=chars.at(-1);
+   if(nasal.has(last))fixed[fixed.length-1]=clamp(duration*.21,.082,.177);
+   if(last==='r'||last==='l')fixed[fixed.length-1]=clamp(duration*.13,.067,.123);
+  }
+  // Treat the syllable with lexical stress as the main vowel. A reduced
+  // vowel gets less time, particularly in speech. Keep clusters audible.
+  const nuclei=chars.filter(c=>vowels.has(c));
+  const count=nuclei.length,main=clamp(v.accentIndex??0,0,Math.max(0,count-1));
+  const delay=Math.min(v.entranceDelay||0,duration*.24);
+  const span=duration+(v.sharedEnd?delay:0);
+  const consonants=fixed.reduce((a,b)=>a+b,0);
+  const budget=span-Math.min(span*.58,(v.speech?.076:.095)*count);
+  const scale=count?Math.min(1,budget/Math.max(.001,consonants)):span/Math.max(.001,consonants);
+  const weights=nuclei.map((c,i)=>i===main?1.18:c==='@'?(v.speech?.57:.69):.86);
+  const unit=(span-consonants*scale)/Math.max(.001,weights.reduce((a,b)=>a+b,0));
+  let time=0,n=0;
+  const result=chars.map((char,i)=>{
+   const isVowel=vowels.has(char),accent=isVowel?(count===1?1:n===main?1.06:char==='@'?.61:.81):1;
+   const length=isVowel?unit*weights[n++]:fixed[i]*scale;
+   const p={char,start:time,end:time+length,duration:length,accent};time+=length;return p;
+  });
+  if(delay&&count){
+   // A late harmony still starts on its written beat. Shorten the pickup
+   // consonants so the vowel meets the lead, with a floor for short attacks.
+   const onset=result.find(p=>vowels.has(p.char)).start;
+   const target=Math.max(onset*.38,onset-delay);
+   const shift=t=>t<onset?t*target/onset:target+(t-onset)*(duration-target)/(span-onset);
+   for(const p of result){p.start=shift(p.start);p.end=shift(p.end);p.duration=p.end-p.start;}
+  }
+  return result;
  }
  function voiceShape(char,near){return vowel[char]||near||vowel['@'];}
  function locus(char,shape){const f=shape.slice();if(/[pbmfv]/.test(char)){f[0]*=.78;f[1]=mix(f[1],780,.5);}else if(/[tdnszTD]/.test(char)){f[0]*=.72;f[1]=mix(f[1],1800,.42);}else if(/[kgN]/.test(char)){f[0]*=.78;f[1]=mix(f[1],f[2]*.82,.52);}return f;}
  function controls(text,midi,duration,v,context={}){
-  duration=clamp(duration,.04,120);const phones=segments(text,duration,v),profile=VocalParts.voices[v.profile]||VocalParts.voices.warm;
+  duration=clamp(duration,.01,120);const phones=segments(text,duration,v),profile=VocalParts.voices[v.profile]||VocalParts.voices.warm;
   const gestureOnset=phones.find(s=>vowels.has(s.char))?.start||0;
-  const hz=440*2**((midi-69)/12),register=smooth((midi-55)/25),tract=clamp((v.resonance||1)*(profile.tract||1),.65,1.6),size=Math.min(28801,Math.max(24,Math.ceil(duration*240)+1));
-  const names=['pitch','gain','air','noise','nf','nbw','nf2','nbw2','nmix','bypass','nasal','tilt','rd','wet','glotAir',...Array.from({length:5},(_,i)=>'f'+i),...Array.from({length:5},(_,i)=>'bw'+i)];
+  const hz=440*2**((midi-69)/12),register=smooth((midi-55)/25),tract=clamp((v.resonance||1)*(profile.tract||1),.65,1.6),size=Math.min(28801,Math.max(9,Math.ceil(duration*240)+1));
+  const names=['pitch','gain','ring','front','air','noise','nf','nbw','nf2','nbw2','nmix','bypass','nasal','tilt','rd','wet','glotAir',...Array.from({length:5},(_,i)=>'f'+i),...Array.from({length:5},(_,i)=>'bw'+i)];
   const curves=Object.fromEntries(names.map(k=>[k,new Float32Array(size)]));
   const nearby=i=>{for(let d=0;d<phones.length;d++)for(const n of [i+d,i-d])if(vowels.has(phones[n]?.char))return vowel[phones[n].char];return vowel['@'];};
   const singer=v.singerIndex||0,clock=context.clock||0,variation=Number(context.voiceSeed||context.seed||1)%997/997,prevPhones=colorPhones(context.previousPhones||'',context.previousText||''),nextPhones=colorPhones(context.nextPhones||'',context.nextText||'');
-  const join=!!context.connectedBefore,carry=!!context.connectedAfter,lastF=voiceShape(prevPhones.at(-1),nearby(0)).map(f=>f*tract),stress=clamp(v.stress??.65,.2,1),phrase=clamp(v.phrasePosition??.35,0,1);let at=0;
+  const join=!!context.connectedBefore&&(!context.previousIntervals||singer<context.previousIntervals.length),carry=!!context.connectedAfter&&(!context.nextIntervals||singer<context.nextIntervals.length),lastF=voiceShape(prevPhones.at(-1),nearby(0)).map(f=>f*tract),stress=clamp(v.stress??.65,.2,1),phrase=clamp(v.phrasePosition??.35,0,1);let at=0;
+  // Each harmony line follows its own neighbours, including changing inversions.
+  const previous=context.previousMidi==null?midi:context.previousMidi+(context.previousIntervals?.[singer]??0);
+  const next=context.nextMidi==null?midi:context.nextMidi+(context.nextIntervals?.[singer]??0);
+  const contour={...context,previousMidi:previous};
+  const gesture=v.performanceGesture,marked=gesture?.kind==='slide'&&gesture.slideSeconds>0&&Number.isFinite(gesture.slideCents),ornament=!!profile.ornament;
+  const sonant=c=>!!vowel[c]||voiced.has(c)&&!stop[c];
+  const enter=join&&!marked&&!ornament&&!context.previousEnd&&sonant(phones[0]?.char)&&sonant(prevPhones.at(-1));
+  const leave=carry&&!v.phraseEnd&&!ornament&&!context.nextSlide&&sonant(phones.at(-1)?.char)&&sonant(nextPhones[0]);
+  const seedPhase=variation*TAU+singer*1.63;
+  const rate=profile.vibratoRate??({baritone:4.78,alto:5.27,soprano:5.66,tenor:5.19,ethereal:5.06}[v.profile]||5.12);
+  const color=({baritone:[-.05,.88,1.08],tenor:[-.10,1.08,1.06],alto:[.09,1.27,.9],soprano:[.12,1.05,.94],ethereal:[.14,1.67,.72],plant:[-.12,.88,1.1],artpunk:[-.08,.98,1.04]}[v.profile]||[0,1,1]);
+  const last=phones.at(-1)?.char,finalSonorant=nasal.has(last)||['r','l'].includes(last);
+  const releaseTime=v.speech?Math.min(.040,duration*.22):v.phraseEnd||!carry?Math.min(finalSonorant?Math.max(.049,phones.at(-1).duration*.89):.205,duration*.32):.024;
+  // At the top of the editor range the fundamental can exceed ordinary
+  // vowel resonances. Open the tract and damp the resonances progressively.
+  const high=smooth((midi-76)/24),width=1+high*3.5;
+  const colors=phones.map((p,i)=>nearby(i));
+  // The lips can prepare for a rounded vowel while the tongue is still
+  // forming a different consonant. Look through one consonant in either
+  // direction, including at word boundaries, once per phone.
+  const rounded=new Set(['o','u','U','aw','w']);
+  const neighbours=[...prevPhones.slice(-2),...phones.map(p=>p.char),...nextPhones.slice(0,2)];
+  const priorCount=Math.min(2,prevPhones.length);
+  const motionPlan=phones.map((p,i)=>{
+   const at=priorCount+i;
+   const target=d=>{
+    const c=neighbours[at+d];
+    if(vowel[c]&&!nasal.has(c))return c;
+    return neighbours[at+2*d];
+   };
+   const back=target(-1),ahead=target(1);
+   return {roundIn:rounded.has(back),roundOut:rounded.has(ahead),
+    front:ahead==='i'||ahead==='y'||ahead==='1',rhotic:neighbours[at+1]==='r'};
+  });
+  const primary=Array.isArray(v.intervals)?Math.max(0,v.intervals.indexOf(0)):0;
+  const backing=!v.speech&&singer!==primary;
+  const emotion=clamp(v.expression??0,-1,1);
+  const focus=clamp((v.intensity??.55),0,1);
   for(let j=0;j<size;j++){
    const t=j/(size-1)*duration;while(at<phones.length-1&&t>=phones[at].end)at++;
-   const s=phones[at],c=s.char,x=clamp((t-s.start)/s.duration,0,1),isVowel=vowels.has(c),isNasal=nasal.has(c),isStop=!!stop[c],isFric=!!fric[c],near=nearby(at),before=phones[at-1]?.char||(join?prevPhones.at(-1):''),after=phones[at+1]?.char||(carry?nextPhones[0]:'');
-   let form=voiceShape(c,near).slice(),amp=isVowel?1:isNasal?.56:vowel[c]?.72:voiced.has(c)?.34:0,noise=0,nf=3500,nbw=2800,nf2=6800,nbw2=3500,nmix=.25,bypass=.08,nasality=isNasal?.56:0;
+   const s=phones[at],c=s.char,x=clamp((t-s.start)/s.duration,0,1),isVowel=vowels.has(c),isNasal=nasal.has(c),isStop=!!stop[c],isFric=!!fric[c],near=colors[at],before=phones[at-1]?.char||(join?prevPhones.at(-1):''),after=phones[at+1]?.char||(carry?nextPhones[0]:'');
+   let form=voiceShape(c,near).slice(),amp=isVowel?1:isNasal?.58:vowel[c]?.68:voiced.has(c)?.29:0,noise=0,nf=3500,nbw=2800,nf2=6800,nbw2=3500,nmix=.25,bypass=.08,nasality=isNasal?.62:0;
    if(isVowel){
     // Sustain the identifying vowel and place the glide close to its release.
-    if(ends[c]){const glide=Math.min(.15,s.duration*.30);form=form.map((f,i)=>mix(f,ends[c][i],smooth((t-s.end+glide)/glide)));}
-    if(after==='r'&&['@','V'].includes(c))form=[460,1320,1690];
-    const onsetTime=Math.min(.045,s.duration*.23),codaTime=Math.min(.040,s.duration*.18);
-    if(before){const mouth=vowel[before]||locus(before,form),blend=1-smooth((t-s.start)/onsetTime);form=form.map((f,i)=>mix(f,mouth[i],blend*.68));if(nasal.has(before))nasality=Math.max(nasality,blend*.10);}
-    if(after){const mouth=vowel[after]||locus(after,form),blend=smooth((t-s.end+codaTime)/codaTime);form=form.map((f,i)=>mix(f,mouth[i],blend*.48));if(nasal.has(after))nasality=Math.max(nasality,blend*.12);}
+    if(ends[c]){const glide=Math.min(.195,s.duration*.38);form=form.map((f,i)=>mix(f,ends[c][i],smooth((t-s.end+glide)/glide)));}
+    if(after==='r'&&['@','V'].includes(c)){
+     const curl=smooth((x-.06)/.80);form=[475-45*curl,1390-100*curl,1950-315*curl];
+    }
+    // The jaw opens under stress. Tongue and lips gradually relax and
+    // anticipate the following consonant even on a long sustained pitch.
+    const motion=Math.sin(Math.PI*x),round=['aw','o','u','U','Q'].includes(c);
+    form[0]*=.886+.113*motion+.044*stress;
+    form[1]=mix(form[1],1470,(1-stress)*.093+.029*(1-motion));
+    if(round){form[1]*=1+.042*(.5-x);form[2]*=1-.031*x;}
+    if(c==='@')amp*=.88;
+    if(c==='1'){form[0]*=1.065;form[1]*=.975;}
+    if(c==='aw'&&after==='r'){form[0]*=1-.15*smooth((x-.34)/.66);form[1]*=.94;}
+    if(c==='aw'&&before==='w'){form[0]*=1.08;form[1]*=1.04;}
+    if(c==='A')form[1]*=.963;
+    const onsetTime=Math.min(['w','l','r','y'].includes(before)?.084:.063,s.duration*.33);
+    const codaTime=Math.min(after==='r'?.168:nasal.has(after)?.107:.073,s.duration*.37);
+    if(before){const mouth=vowel[before]||locus(before,form),blend=1-smooth((t-s.start)/onsetTime);form=form.map((f,i)=>mix(f,mouth[i],blend*.87));if(nasal.has(before))nasality=Math.max(nasality,blend*.24);}
+    if(after){const mouth=vowel[after]||locus(after,form),blend=smooth((t-s.end+codaTime)/codaTime);form=form.map((f,i)=>mix(f,mouth[i],blend*(vowel[after]?.82:.55)));if(nasal.has(after))nasality=Math.max(nasality,blend*.41);}
     // Breath support belongs to the phrase. It no longer reattacks every syllable.
     const voicedOnset=before&&(stop[before]||fric[before])&&!voiced.has(before);if(voicedOnset)amp*=.25+.75*smooth((t-s.start)/Math.min(.020,s.duration*.18));
     if(after&&stop[after])amp*=1-.35*smooth((t-s.end+.012)/.012);
-    amp*=.94+.06*Math.sin(Math.PI*x);
+    amp*=.80+.22*Math.sin(Math.PI*(x**.78));
+    if(nasal.has(after))amp*=1-.16*smooth((x-.73)/.27);
+   }else if(isNasal||vowel[c]){
+    const first=vowel[before]||near,last=vowel[after]||near;
+    form=form.map((f,k)=>mix(mix(f,first[k],.38*(1-smooth(x/.42))),last[k],.32*smooth((x-.56)/.44)));
    }
    if(isStop){
-    const aff=c==='c'||c==='j',release=aff?.36:.48,elapsed=Math.max(0,t-s.start-s.duration*release),burst=Math.exp(-elapsed/(aff?.035:.009));
-    noise=x<release?0:(aff?.25:.34)*burst*smooth(elapsed/.002);if(voiced.has(c))noise*=.60;
+    const aff=c==='c'||c==='j',release=aff?.29:.44,elapsed=Math.max(0,t-s.start-s.duration*release),burst=Math.exp(-elapsed/(aff?.035:.009));
+    noise=x<release?0:(aff?.235:.31)*burst*smooth(elapsed/.0015);if(voiced.has(c))noise*=.60;
     nf=stop[c][0];nbw=['p','b'].includes(c)?1700:['k','g'].includes(c)?900:2300;nf2=['p','b'].includes(c)?3700:7500;nbw2=3800;nmix=['p','b'].includes(c)?.38:.25;bypass=['p','b'].includes(c)?.32:.10;
     amp=voiced.has(c)?.085*(1-smooth((x-release)/.2)):0;form=locus(c,near);
    }
    if(isFric){
-    noise=fric[c][1]*1.25*smooth((t-s.start)/.007)*(1-smooth((t-s.end+.009)/.009));nf=fric[c][0];
-    const sibilant=['s','z','S','Z'].includes(c);nbw=['s','z'].includes(c)?2300:sibilant?1600:3800;nf2=['S','Z'].includes(c)?5600:8200;nbw2=3800;nmix=sibilant?.33:.12;bypass=sibilant?.025:['f','v'].includes(c)?.65:.90;
+    const swell=.64+.47*Math.sin(Math.PI*(.06+.92*x));
+    noise=fric[c][1]*swell*smooth(x/.165)*(1-smooth((x-.72)/.28));
+    nf=fric[c][0]*(1+.45*(tract-1))*(.93+.104*Math.sin(Math.PI*x)+.042*x);
+    const sibilant=['s','z','S','Z'].includes(c);nbw=['s','z'].includes(c)?2300:sibilant?1600:3800;nf2=['S','Z'].includes(c)?5400:sibilant?7900:5900;nbw2=3400;nmix=sibilant?.26:.24;bypass=sibilant?.03:['f','v'].includes(c)?.40:.50;
     if(c==='h'){noise=0;amp=0;}form=locus(c,near);
    }
-   const aspiration=c==='h'?.24:isStop&&!voiced.has(c)&&x>.62?.09*(1-smooth((x-.85)/.15)):0;
-   const finalSonorant=nasal.has(phones.at(-1)?.char)||['r','l'].includes(phones.at(-1)?.char);
-   const releaseTime=v.phraseEnd&&!finalSonorant?Math.min(.14,duration*.18):.024,edge=join?1:smooth(t/.014),release=carry&&!v.phraseEnd?1:1-smooth((t-duration+releaseTime)/releaseTime);
-   const support=1-.085*phrase-.035*t/duration,flutter=1+.007*Math.sin(TAU*(clock+t)*7.17+variation*TAU)+.004*Math.sin(TAU*(clock+t)*11.3+singer);
-   const wordSeparation=context.wordStart&&join&&vowels.has(prevPhones.at(-1))&&vowels.has(phones[0]?.char)?.55+.45*smooth(t/.018):1;
-   curves.gain[j]=amp*edge*release*support*flutter*(.76+.24*stress)*wordSeparation;
-   curves.air[j]=aspiration*smooth(t/.002)*(1-smooth((t-duration+.004)/.004));
+   const move=motionPlan[at];
+   const prep=smooth((t-s.end+Math.min(.089,s.duration*.52))/Math.min(.089,s.duration*.52));
+   const relax=1-smooth((t-s.start)/Math.min(.057,s.duration*.45));
+   const round=(move.roundIn?.43*relax:0)+(move.roundOut?.75*prep:0);
+   if(!isStop&&!isFric){
+    if(!rounded.has(c)){
+     form[0]*=1-.039*round;
+     form[1]*=1-.105*round;
+     form[2]*=1-.045*round;
+    }
+    if(move.front&&c!=='i'&&c!=='1')form[1]=mix(form[1],2040,.115*prep);
+    if(move.rhotic&&isVowel)form[2]=mix(form[2],1720,.41*prep);
+    if(c==='l'&&!vowels.has(after))form[1]=mix(form[1],870,.54*smooth(x));
+    if(isVowel){
+     // The stressed nucleus opens more, while weak syllables relax toward
+     // a neutral vowel. Let the mouth keep moving through the transition.
+     const strength=clamp(stress*s.accent,.2,1);
+     form[0]*=1+.058*(strength-.63)+.032*emotion;
+     if(s.accent<1&&c!=='@')form[1]=mix(form[1],1450,.21*(1-s.accent));
+     amp*=.65+.35*s.accent;
+    }
+   }
+   const now=clock+t,life=t/duration,age=t-gestureOnset;
+   const ending=carry&&!v.phraseEnd?0:smooth((t-duration+releaseTime)/releaseTime);
+   const edge=join?1:smooth(t/Math.min(duration*.24,.027)),release=1-ending;
+   const rise=smooth((age+.012)/Math.min(.105,duration*.33)),pulse=smooth((age+.01)/.044)*(1-smooth((age-.05)/.17));
+   const settle=v.speech?.90+.10*rise+.07*stress*pulse:.68+.32*rise+.165*stress*pulse;
+   const support=(1-.11*phrase-.076*life)*settle*(1-.08*smooth((life-.58)/.42));
+   const flutter=1+.018*Math.sin(TAU*now*3.17+seedPhase)+.011*Math.sin(TAU*now*8.31+singer)+.012*Math.sin(TAU*1.28*now+seedPhase);
+   const wordSeparation=context.wordStart&&enter&&vowels.has(prevPhones.at(-1))&&vowels.has(phones[0]?.char)?.50+.50*smooth(t/.028):1;
+   const aspiration=c==='h'?.45*Math.sin(Math.PI*x):isStop&&!voiced.has(c)&&x>.44?.135*(1-smooth((x-.58)/.42)):0;
+   const attackAir=(join&&sonant(prevPhones.at(-1))?0:1-smooth(age/.077));
+   const breath=clamp(v.breathiness??.1,0,1),turbulence=color[1]*(.062+.25*breath+(profile.air||0));
+   const airBed=isVowel||vowel[c]?turbulence*(.57+1.05*attackAir+.88*ending)*(isNasal?.23:isVowel?1:.49):0;
+   curves.gain[j]=amp*edge*release*support*flutter*(.67+.44*stress)*wordSeparation;
+   const breathEdge=join?1:smooth(t/.014),breathTail=carry?1:1-smooth((t-duration+releaseTime*.64)/(releaseTime*.64));
+   curves.air[j]=(aspiration+airBed)*breathEdge*breathTail;
    const consonantFocus=isStop||['f','v','T','D'].includes(c)?1.12:1;
    curves.noise[j]=noise*consonantFocus*(v.delivery==='percussive'?1.08:1);if(v.profile==='artpunk'){curves.gain[j]*=1+.065*stress*Math.sin(Math.PI*x);}curves.nf[j]=nf;curves.nbw[j]=nbw;curves.nf2[j]=nf2;curves.nbw2[j]=nbw2;curves.nmix[j]=nmix;curves.bypass[j]=bypass;
-   const gesture=v.performanceGesture,voiceAge=gesture?t:join?(context.voicedAge||0)+t:t,vibDepth=mix(5,12,stress)*(profile.vibrato||.004)/.004*(gesture?.vibratoScale??1)*smooth((voiceAge-(gesture?.vibratoDelay??profile.vibratoDelay??.20))/.4);
-   const vibPhase=TAU*((profile.vibratoRate??5.10)+singer*.13)*(clock+t)+.18*Math.sin(TAU*.48*(clock+t)+variation*4);
-   const vib=vibDepth*Math.sin(vibPhase),wander=2.2*Math.sin(TAU*.63*(clock+t)+variation*5)+.9*Math.sin(TAU*8.73*(clock+t)+singer);
-   const scoop=gesture?0:profile.scoop??6,approach=gesture?.kind==='slide'?gesture.slideCents*(1-smooth(Math.max(0,t-gestureOnset)/gesture.slideSeconds)):join?clamp(((context.previousMidi??midi)-midi)*100,-(gesture?35:85+scoop),gesture?35:85+scoop)*(1-smooth(t/(profile.scoop?.11:.075))):-scoop*(1-smooth(t/(profile.scoop?.12:.045)));
-   const styledApproach=TraditionalStyles.vocalCents(v,profile,t,duration,gestureOnset,isVowel,context,midi,approach);
-   const cents=styledApproach+vib+wander+(singer?Math.sin(singer*2.3)*3:0)-(v.phraseEnd?4:1)*smooth((t/duration-.80)/.20);
-   curves.rd[j]=clamp(1.12+register*.26-stress*.15+(v.breathiness||0)*.24+(profile.softness||0)+(profile.rdBias||0)+.055*Math.sin(TAU*(clock+t)*.57+variation*4)+.09*phrase,.8,2);
-   curves.pitch[j]=hz*2**(cents/1200);curves.nasal[j]=Math.min(.65,nasality+(profile.nasal||0));
-   curves.glotAir[j]=(isVowel||vowel[c])?(.012+(v.breathiness||0)*.07+(profile.air||0)*.25)*(1+.18*register):0;
-   curves.tilt[j]=mix(6200,4400,register)*(profile.brightness||.85)*(isNasal?.7:1);
+   // Connected notes meet in log pitch. Explicit slides and traditional
+   // ornaments keep their written contours. Obstruents interrupt portamento.
+   const into=Math.min(duration*.37,.072+Math.abs(previous-midi)*.009);
+   const from=Math.min(duration*.32,.053+Math.abs(next-midi)*.009);
+   const scoop=profile.scoop??(37+28*stress);
+   const entering=enter?1-smooth(t/into):0,leaving=leave?smooth((t-duration+from)/from):0;
+   let approach=enter?clamp((previous-midi)*50,-340,340)*entering:
+    -scoop*(1-smooth((age+.016)/Math.min(.108,duration*.40)));
+   if(marked)approach=gesture.slideCents*(1-smooth(Math.max(0,age)/gesture.slideSeconds));
+   if(leave)approach+=clamp((next-midi)*50,-340,340)*leaving;
+   const styled=TraditionalStyles.vocalCents(v,profile,t,duration,gestureOnset,isVowel,contour,midi,approach);
+   const phase=TAU*(rate+singer*.096)*now+.31*Math.sin(TAU*.66*now+seedPhase)+.14*Math.sin(TAU*1.51*now+singer)+seedPhase;
+   const delay=gesture?.kind==='bloom'?(gesture.vibratoDelay??.32):(profile.vibratoDelay??.15);
+   const opening=v.speech?0:smooth((age-delay)/.31);
+   const depth=(profile.vibrato||.004)/.004*mix(14,38,stress)*(gesture?.kind==='plain'?.84:gesture?.vibratoScale??1);
+   const vibrato=depth*(.09+.91*opening)*(1-.65*ending)*(1+.13*Math.sin(TAU*.91*now+seedPhase))*Math.sin(phase);
+   const wander=9.3*Math.sin(TAU*.81*now+seedPhase)+5.8*Math.sin(TAU*2.13*now+1.2*seedPhase)+1.2*Math.sin(TAU*8.73*now+singer);
+   const droop=v.phraseEnd?47*smooth((life-.71)/.29)+56*ending:12*smooth((life-.65)/.35)*(leave?0:1);
+   // Carry the phrase drift through the join. Ease note-specific accents
+   // into the shared pitch so changing vibrato depth cannot cause a step.
+   const accent=1-Math.max(entering,leaving),styleScale=ornament?.46:1;
+   const cents=styled+styleScale*wander+accent*(vibrato+styleScale*(stress*pulse*17-droop))+(singer?Math.sin(singer*2.3)*3:0);
+   curves.gain[j]*=1+.046*opening*Math.sin(phase-.8);
+   const tension=.072*pulse+.054*focus+.023*Math.sin(phase+.65)*opening;
+   curves.rd[j]=clamp(1.21+color[0]+register*.24-stress*.23+breath*.27+(profile.softness||0)+(profile.rdBias||0)+.055*Math.sin(TAU*now*.57+seedPhase)+.08*phrase+.14*attackAir+.265*ending-tension,.8,2);
+   curves.pitch[j]=hz*2**(cents/1200);curves.nasal[j]=Math.min(.78,nasality+(profile.nasal||0));
+   curves.glotAir[j]=(isVowel||vowel[c])?turbulence*(.56+.22*register+.63*attackAir+.6*ending):0;
+   curves.tilt[j]=mix(6800,4900,register)*(profile.brightness||.85)*(isNasal?.62:1);
+   curves.ring[j]=clamp(235/hz,.35,1.9)*color[2]*(isVowel?1:isNasal?.10:.41)*(1.08+.50*stress)*(profile.brightness||.85);
+   // Keep front vowels clear as F1 drops and the tongue lifts.
+   curves.front[j]=isVowel?(.18+smooth((form[1]-1290)/830)*.91)*color[2]*clamp(222/hz,.37,1.47):0;
    curves.wet[j]=isVowel?1:(isNasal||vowel[c])?.40:0;
+   // Support and release follow a whole phrase. Vocal effort changes the
+   // glottal opening and spectral tilt, independently of the written pitch.
+   const position=context.phraseTime!=null?(context.phraseTime+t)/context.phraseLength:clamp(phrase*.78+.22*life,0,1);
+   const arc=Math.sin(Math.PI*position),tail=v.phraseEnd?smooth((life-.62)/.38):0;
+   const effort=.07*arc+.085*(stress-.70)+.11*emotion-.092*tail;
+   const airRelease=(1-.72*effort+.38*tail)*(backing?.69:1);
+   curves.air[j]*=airRelease;
+   curves.glotAir[j]*=airRelease;
+   curves.rd[j]=clamp(curves.rd[j]-effort,.80,2);
+   curves.tilt[j]*=1+effort*.65;
+   curves.gain[j]*=(.97+.066*arc+.072*emotion)*(backing?.94:1);
+   // The lead supplies intelligible attacks. Other parts stay voiced
+   // through their vowels without multiplying sibilants and stop releases.
+   if(backing){
+    curves.noise[j]*=isFric?.32:.45;
+    curves.ring[j]*=.89;
+    curves.front[j]*=.91;
+    if(isStop||isFric)curves.gain[j]*=.68;
+   }
+   if(join&&at===0&&c===prevPhones.at(-1)&&(isFric||isStop))curves.noise[j]*=.55;
+   const flex=1+.014*Math.sin(TAU*now*1.23+seedPhase)+.008*opening*Math.sin(phase-.23);
    for(let k=0;k<3;k++){
-    const target=form[k]*tract*(1+(k===0?.045:.012)*register),opened=k===0&&isVowel?mix(target,Math.max(target,hz*1.08),smooth((midi-67)/17)):target;
+    const target=form[k]*tract*flex*(1+(k===0?.045:.012)*register),opened=k===0&&isVowel?mix(target,Math.max(target,Math.min(1450,hz*1.055)),smooth((midi-61)/16)):target;
     lastF[k]+=(opened-lastF[k])*(j===0&&!join?1:Math.min(1,duration/(size-1)/(isStop?.005:.009)));
     curves['f'+k][j]=clamp(lastF[k],100,8500);
-    curves['bw'+k][j]=([100,130,180][k]+hz*[.20,.12,.10][k])*(isNasal?1.55:1)*(c==='h'?1.7:1)*(profile.formantWidth||1);
+    curves['bw'+k][j]=([77,108,158][k]+hz*[.24,.16,.14][k])*(isNasal?1.55:1)*(c==='h'?1.7:1)*(profile.formantWidth||1)*width;
    }
    // Leave room between the upper resonances even at extreme resonance settings.
    curves.f1[j]=Math.max(curves.f1[j],curves.f0[j]+200);curves.f2[j]=Math.max(curves.f2[j],curves.f1[j]+220);
-   curves.f3[j]=Math.max(3500*tract,curves.f2[j]+350);curves.bw3[j]=250+hz*.12;
-   curves.f4[j]=Math.min(10000,Math.max(4600*tract,curves.f3[j]+450));curves.bw4[j]=420+hz*.12;
+   curves.f3[j]=Math.max(3420*tract*flex,curves.f2[j]+350);curves.bw3[j]=(250+hz*.12)*width;
+   curves.f4[j]=Math.min(10000,Math.max(4500*tract*flex,curves.f3[j]+450));curves.bw4[j]=(420+hz*.12)*width;
   }
-  return {curves,hz,register,duration,profile,phones};
+  return {curves,hz,register,duration,profile,phones,join,carry};
  }
  function sing(ctx,output,text,time,midi,duration,v,context={}){
   const cacheKey=(context.cache?.retain?0:context.playCycle||0)+':'+context.eventId+':'+(v.singerIndex||0),cached=context.cache?.get(cacheKey),hit=cached&&cached.midi===midi&&Math.abs(cached.duration-duration)<1e-6;
@@ -26011,8 +26333,37 @@ const NaturalSinger=(()=>{
   body.start(time);consonants.start(time);body.stop(time+data.duration);consonants.stop(time+data.duration);
   let remaining=2;const cleanup=()=>{if(--remaining)return;for(const n of nodes)try{n.disconnect();}catch{}};body.onended=cleanup;consonants.onended=cleanup;
  }
- function index(project){const map=new Map(),tracks=new Map(),streams=new Map(),cache=new Map();map.cache=cache;for(const e of project.events)if(e.voice==='Workshop.sing'){if(!tracks.has(e.track))tracks.set(e.track,[]);tracks.get(e.track).push(e);}
-  for(const [track,events] of tracks){events.sort((a,b)=>a.time-b.time||b.midi-a.midi);let voiceSeed=project.seed||1;for(const c of String(track))voiceSeed=(Math.imul(voiceSeed,31)+c.charCodeAt(0))>>>0;let age=0;for(let i=0;i<events.length;i++){const e=events[i],prev=events[i-1],next=events[i+1],before=!!prev&&Math.abs(e.time-prev.time-prev.duration)<.002&&e.time>prev.time+.001,after=!!next&&Math.abs(next.time-e.time-e.duration)<.002&&next.time>e.time+.001;age=before?age+prev.duration:0;map.set(e.id,{streams,cache,eventId:e.id,genre:project.songRecipe?.style,clock:e.time,seed:e.seed,voiceSeed,previousMidi:prev?.midi,previousPhones:before?prev.args[4]?.phonemes:'',previousText:prev?.args[0],nextPhones:after?next.args[4]?.phonemes:'',nextText:next?.args[0],wordStart:!!e.lyricUnit&&!!prev?.lyricUnit&&(e.lyricUnit.word!==prev.lyricUnit.word||e.lyricUnit.line!==prev.lyricUnit.line||e.lyricUnit.cycle!==prev.lyricUnit.cycle),connectedBefore:before,connectedAfter:after,voicedAge:age});}}
+ function index(project){
+  const map=new Map(),tracks=new Map(),streams=new Map(),cache=new Map();map.cache=cache;
+  for(const e of project.events)if(e.voice==='Workshop.sing'){
+   if(!tracks.has(e.track))tracks.set(e.track,[]);
+   tracks.get(e.track).push(e);
+  }
+  const linked=(a,b)=>!!a&&!!b&&Math.abs(b.time-a.time-a.duration)<.002&&b.time>a.time+.001
+   &&a.args[4]?.profile===b.args[4]?.profile&&a.args[4]?.profile!=='legacy';
+  for(const [track,events] of tracks){
+   events.sort((a,b)=>a.time-b.time||b.midi-a.midi);
+   let voiceSeed=project.seed||1;
+   for(const c of String(track))voiceSeed=(Math.imul(voiceSeed,31)+c.charCodeAt(0))>>>0;
+   const edges=events.map(e=>{
+    const v=e.args[4]||{};
+    if(v.profile==='legacy'||v.phonemes)return null;
+    const phones=phoneList(e.args[0],v);return [phones[0],phones.at(-1)];
+   });
+   let age=0;
+   for(let i=0;i<events.length;i++){
+    const e=events[i],prev=events[i-1],next=events[i+1],before=linked(prev,e),after=linked(e,next);
+    age=before?age+prev.duration:0;
+    map.set(e.id,{streams,cache,eventId:e.id,genre:project.songRecipe?.style,clock:e.time,seed:e.seed,voiceSeed,
+     previousMidi:prev?.midi,nextMidi:next?.midi,previousEnd:!!prev?.args[4]?.phraseEnd,
+     nextSlide:next?.args[4]?.performanceGesture?.kind==='slide',
+     previousIntervals:prev?.args[4]?.intervals,nextIntervals:next?.args[4]?.intervals,
+     previousPhones:before?(prev.args[4]?.phonemes||edges[i-1]?.[1]):'',previousText:prev?.args[0],
+     nextPhones:after?(next.args[4]?.phonemes||edges[i+1]?.[0]):'',nextText:next?.args[0],
+     wordStart:!!e.lyricUnit&&!!prev?.lyricUnit&&(e.lyricUnit.word!==prev.lyricUnit.word||e.lyricUnit.line!==prev.lyricUnit.line||e.lyricUnit.cycle!==prev.lyricUnit.cycle),
+     connectedBefore:before,connectedAfter:after,voicedAge:age});
+   }
+  }
   return map;
  }
  // Prepare complete ordinary takes before playback; large scores use a bounded rolling cache.
@@ -26027,10 +26378,10 @@ const NaturalSinger=(()=>{
   const useLightVoice=()=>{cache.clear();audio.savedVocalTake=null;for(const e of project.events)if(e.voice==='Workshop.sing')e.args[4]={...e.args[4],profile:'legacy'};audio.vocalPreparation={mode:'light-fallback',prepared:0,bytes:0};renderer.dispose();audio.vocalRenderer=null;};
   if(audio.requireVocalWorker){const ready=await renderer.ready;if(!valid())return null;if(!ready){useLightVoice();return null;}}
   let cursor=0,cycle=0,busy=false;const estimatedBytes=jobs.reduce((n,j)=>n+Math.ceil(j.duration*24000)*8,0),complete=estimatedBytes<=64*1024*1024;audio.vocalPreparation={mode:complete?'complete':'rolling',singers:jobs.length,prepared:0,bytes:estimatedBytes};
-  const takeKey=complete?JSON.stringify([project.seed,from,until,jobs.filter(j=>j.v.singerIndex===0).map(j=>[j.e.id,j.e.track,j.e.seed,j.e.time,j.e.midi,j.e.duration,j.e.args]),[...contexts].map(([id,c])=>[id,c.previousMidi,c.connectedBefore,c.connectedAfter,c.previousPhones,c.nextPhones,c.previousText,c.nextText,c.voicedAge])]):null;
+  const takeKey=complete?JSON.stringify([project.seed,from,until,jobs.filter(j=>j.v.singerIndex===0).map(j=>[j.e.id,j.e.track,j.e.seed,j.e.time,j.e.midi,j.e.duration,j.e.args]),[...contexts].map(([id,c])=>[id,c.previousMidi,c.nextMidi,c.previousIntervals,c.nextIntervals,c.previousEnd,c.nextSlide,c.connectedBefore,c.connectedAfter,c.previousPhones,c.nextPhones,c.previousText,c.nextText,c.voicedAge])]):null;
   if(complete&&audio.savedVocalTake?.key===takeKey){for(const [key,item]of audio.savedVocalTake.cache)cache.set(key,item);cache.retain=true;audio.vocalPreparation.prepared=jobs.length;audio.vocalPreparation.reused=true;renderer.dispose();audio.vocalRenderer=null;return null;}
   audio.savedVocalTake=null;
-  const build=async job=>{const {e,v,interval,duration}=job,context={...contexts.get(e.id),playCycle:cycle};if(Number.isFinite(context.previousMidi))context.previousMidi+=interval;const midi=e.midi+interval,data=controls(String(e.args[0]),midi,duration,v,context),buffers=await renderer.render(data,v,context);if(!valid())return;cache.set(cycle+':'+e.id+':'+v.singerIndex,{data,buffers,midi,duration,cycle,time:e.time,bytes:buffers.body.length*8});audio.vocalPreparation.prepared++;if(!complete&&v.singerIndex===v.intervals.length-1)ready.push({event:{...e,duration},cycle});};
+  const build=async job=>{const {e,v,interval,duration}=job,context={...contexts.get(e.id),playCycle:cycle};const midi=e.midi+interval,data=controls(String(e.args[0]),midi,duration,v,context),buffers=await renderer.render(data,v,context);if(!valid())return;cache.set(cycle+':'+e.id+':'+v.singerIndex,{data,buffers,midi,duration,cycle,time:e.time,bytes:buffers.body.length*8});audio.vocalPreparation.prepared++;if(!complete&&v.singerIndex===v.intervals.length-1)ready.push({event:{...e,duration},cycle});};
   // Render ordinary-length vocal performances before the clock starts. This also
   // protects content:// browsers that cannot start a Blob worker and use the CPU fallback.
   audio.onStatus('Preparing singing…');
@@ -28623,6 +28974,208 @@ return {profiles,freshSeed,generate,vocalColor,proof};
 // game's context, mixer and director; none of them owns a game-state listener.
 /* Render each native sung phrase ahead, at the live sample rate, retaining the original
    formants, breath, vibrato, harmony, pan and gain. Only playback uses the small buffer. */
+// A phrase can come from a dialogue turn or from one already-scored vocal
+// part. Join its mouth movements before exciting the glottis, so voicing,
+// aspiration and filter memory can cross word boundaries without reattacks.
+const PhraseVoice=(()=>{
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ 
+ function hash(s){
+  let n=2166136261;for(const c of String(s))n=Math.imul(n^c.charCodeAt(0),16777619);
+  return n>>>0;
+ }
+ function pitchAt(path,t){
+  let a=path[0];
+  for(let i=1;i<path.length;i++){
+   const b=path[i];
+   if(t<=b.at){
+    const x=clamp((t-a.at)/Math.max(.001,b.at-a.at),0,1);
+    return a.semitones+(b.semitones-a.semitones)*(.34*x+.66*smooth(x));
+   }
+   a=b;
+  }
+  return a.semitones;
+ }
+ function build(words,duration,hz,v,identity,seed,spoken=null,limits=null){
+  const frames=Math.max(9,Math.ceil(duration*240)+1),curves={},midi=69+12*Math.log2(hz/440);
+  const context={voiceSeed:hash(identity),seed:seed||1,clock:0};
+  let frame=0,prev=null;
+  for(let i=0;i<words.length;i++){
+   const w=words[i],before=words[i-1],next=words[i+1],len=w.end-w.at;
+   const opts={...v,entranceDelay:i?0:v.entranceDelay,accentIndex:w.accentIndex,stress:w.stress,phonemes:w.phones,phrasePosition:i/Math.max(1,words.length-1),phraseEnd:!next&&!spoken?.continuation};
+   const data=NaturalSinger.controls(w.text,midi,len,opts,{...context,clock:w.at+(spoken?.clauseTime||0),wordStart:!!before,
+    phraseTime:w.at+(spoken?.clauseTime||0),phraseLength:spoken?.clauseLength||duration,
+    connectedBefore:!!before,connectedAfter:!!next,previousMidi:midi,nextMidi:midi,
+    previousPhones:before?.phones,previousText:before?.text,nextPhones:next?.phones,nextText:next?.text});
+   const local=data.curves,n=local.pitch.length-1;
+   if(!i)for(const name of Object.keys(local))curves[name]=new Float32Array(frames);
+   const names=Object.keys(curves),pitchControls=spoken?.pitch;
+   const nuclei=data.phones.filter(p=>/^[aeiouAEIOU1@VQ]/.test(p.char));
+   const vowelStart=(nuclei[w.accentIndex||0]||nuclei[0])?.start||0;
+   for(;frame<frames;frame++){
+    const t=duration*frame/(frames-1);
+    if(next&&t>=w.end-1e-9)break;
+    const x=clamp((t-w.at)/len,0,1),index=x*n,k=Math.min(n-1,Math.floor(index)),f=index-k;
+    // Ease into a new mouth shape; keep consonant bursts and closures sharp.
+    const blend=prev?smooth((t-w.at)/Math.min(.013,len*.13)):1;
+    for(const name of names){
+     const a=local[name],b=curves[name],y=a[k]+(a[k+1]-a[k])*f;
+     b[frame]=blend<1&&name!=='noise'&&name!=='pitch'?prev[name].at(-1)*(1-blend)+y*blend:y;
+    }
+    if(spoken){
+     // Follow the character's speech contour in semitones. No sung scoop,
+     // rhythmic vibrato or note quantization enters the speaking pitch.
+     const p=spoken.profile,wordAge=t-w.at,age=wordAge-vowelStart;
+     const accent=smooth((age+.012)/.04)*(1-smooth((age-.055)/.095));
+     const arc=pitchAt(pitchControls,t),drift=.11*Math.sin(2.9*t+seed%7)+.055*Math.sin(19*t+seed%17);
+     const release=w.final?smooth((x-.62)/.38):0;
+     const shift=arc+drift+(.23*accent-.09*(1-accent))*p.range+(release*.12*Math.sign(arc));
+     curves.pitch[frame]=hz*2**(shift/12);
+     const edge=before?1-.16*(1-smooth(wordAge/.017)):1;
+     const weight=w.energy*(p.smooth?.98:1)*edge*(.96+.085*accent);
+     curves.gain[frame]*=weight;
+     curves.noise[frame]*=(p.smooth?.76:.88)*(.8+.2*w.energy);
+     curves.air[frame]*=.80+.4*release;
+     curves.rd[frame]=clamp(curves.rd[frame]+(p.slope-2)*.36+.065*release-.048*accent,.8,2);
+     curves.tilt[frame]*=clamp(p.brightness/.85,.72,1.34);
+     curves.ring[frame]*=p.brightness;
+     curves.front[frame]*=Math.sqrt(p.brightness);
+    }else{
+     // The score owns F0. Keep expression close to the specified frequency
+     // and inside the original register even on the very lowest/highest note.
+     const cents=1200*Math.log2(curves.pitch[frame]/hz);
+     const deviation=clamp(cents*.72,-34,34);
+     curves.pitch[frame]=clamp(hz*2**(deviation/1200),limits[0],limits[1]);
+     curves.gain[frame]*=w.energy;
+    }
+   }
+   prev=local;
+  }
+  return {data:{duration,hz,curves,join:false,carry:false},v,context};
+ }
+ function speech(speaker,p,phrase){
+  const origin=phrase.words[0].at;
+  const words=phrase.words.map((w,i)=>{
+   const light=w.energy<.95;
+   return {text:w.word,phones:w.phonetic.replace(/!/g,''),at:w.at-origin,
+    end:i+1<phrase.words.length?phrase.words[i+1].at-origin:phrase.duration,
+    stress:light?.38:w.emphasis?.97:clamp(.71+.18*w.beat,.5,.9),
+    energy:w.energy,accentIndex:w.accentIndex,final:w.final};
+  });
+  const v={profile:'warm',resonance:p.tract,breathiness:clamp(p.breath*1.7,.02,.25),
+    delivery:p.smooth?'legato':'clear',intensity:.42,speech:true,expression:phrase.expression||0};
+  const seed=hash(speaker+'|'+words.map(w=>w.text).join(' '));
+  return build(words,phrase.duration,p.hz,v,speaker,seed,{profile:p,pitch:phrase.pitch,continuation:phrase.continuation,clauseTime:phrase.clauseTime,clauseLength:phrase.clauseLength});
+ }
+ function sung(id,text,hz,duration,resonance,breath,pan,seed,notation,delay=0){
+  const bard=id===46;
+  // Match each line by position in the existing harmony stack. Never fit a
+  // melody to a Workshop profile's suggested writing range.
+  const part=bard?(pan<0?1:pan>0?2:0):(resonance===1?1:resonance<1?2:0);
+  const profile=bard?['tenor','alto','baritone'][part]:['alto','tenor','warm'][part];
+  const v={profile,singerIndex:part,resonance:1+(resonance-1)*.35,breathiness:breath,intensity:bard?.48:.76,entranceDelay:delay,sharedEnd:!bard};
+  const limits=bard?(hz<369.1?[163.91,369.1]:[369.1,613.91]):[220,resonance===1.2&&hz<=440?440:659.25];
+  const words=[];
+  if(notation){
+   words.push({text:'',phones:text.replace(/!/g,''),stress:text.includes('!')?1:.76,energy:1,at:0,end:duration});
+  }else{
+   const units=SingingDiction.parse(text).lines.flatMap(l=>l.units);
+   for(const unit of units){
+    let w=words.at(-1);
+    if(!w||unit.word!==w.index){
+     w={index:unit.word,text:unit.text,phones:'',weight:0,stress:0};words.push(w);
+    }
+    if(unit.stress>w.stress)w.accentIndex=unit.syllable;
+    w.phones+=unit.phones;w.stress=Math.max(w.stress,unit.stress);w.weight+=.68+.24*unit.stress+.045*unit.phones.length;
+   }
+   if(!words.length)return null;
+   words.at(-1).weight*=1.17;
+   // Twilight's harmonies start late and finish with the lead. Use the
+   // lead's word boundaries, reducing only the pickup of the first word.
+   const total=words.reduce((sum,w)=>sum+w.weight,0);
+   const offset=bard?0:Math.min(delay,.24*duration*words[0].weight/total);
+   v.entranceDelay=bard?delay:offset;
+   let at=0,weight=0;
+   for(const w of words){
+    w.at=at;weight+=w.weight;at=(duration+offset)*weight/total-offset;
+    w.end=at;w.energy=.88+.12*w.stress;
+   }
+   words.at(-1).end=duration;
+  }
+  return build(words,duration,hz,v,id+'/'+part,seed,null,limits);
+ }
+ function combine(buffers){
+  const b=buffers.body,a=b.getChannelData(0),noise=buffers.consonants.getChannelData(0);
+  for(let i=0;i<a.length;i++)a[i]=clamp(a[i]+noise[i],-.97,.97);
+  return b;
+ }
+ function render(ctx,job){return combine(VoiceTract.render(ctx,job.data,job.v,job.context));}
+ return {speech,sung,hash,combine,render};
+})();
+
+// Both song modules still choose every note and every entrance. Only the
+// source feeding their original mixer is substituted, one call per voice.
+class ScoredVoice {
+ constructor(player,id){
+  this.player=player;this.id=id;this.pending=new Set();this.events=0;this.fallbacks=0;this.late=0;
+  this.renderer=VocalRenderWorker.create(player.ctx,true);
+ }
+ submit(engine,text,legacy,table,at,interval,root,duration,resonance,breath,pan,volume,bus){
+  const p=this.player,ctx=p.ctx;
+  const raw=String(text),hz=root*2**(interval/12);
+  if(!Number.isFinite(hz)||!(duration>.009)||!raw.trim())return false;
+  // The old singer drew breath noise and phoneme timing from the composer
+  // RNG. Count those draws exactly, including the fractional buffer tails.
+  let draws=10*ctx.sampleRate;
+  for(const c of legacy){
+   const type=table[c]?.type;
+   if(type==='stop'||type==='fricative')draws+=Math.ceil(ctx.sampleRate*(type==='stop'?.1:.12));
+   else if(type)draws++;
+  }
+  const isCode=this.id===46&&(/[@1]|[a-z][IEOUTDSNZ]|^[TDSNZ][@1]|[aeiouIEO@]![a-z]/.test(raw));
+  const seed=PhraseVoice.hash(raw+'|'+this.id+'|'+resonance+'|'+pan+'|'+this.events);
+  let job;
+  // Link only adjacent parts of the same line in this performance.
+  // Ambient playback may omit a part, so never assume a partner exists.
+  const lead=this.id===46?pan===0:resonance>1;
+  if(lead)this.lead={raw,at,duration};
+  const gap=at-this.lead?.at;
+  const pair=!lead&&this.lead?.raw===raw&&gap>0&&gap<.060&&
+   Math.abs(this.lead.duration-duration-(this.id===55?gap:0))<.001;
+  try{job=PhraseVoice.sung(this.id,raw,hz,duration,resonance,breath,pan,seed,isCode,pair?gap:0);}
+  catch(_){this.fallbacks++;return false;}
+  if(!job)return false;
+  const src=p.audio.createBufferSource(),gain=p.audio.createGain(),stereo=p.audio.createStereoPanner();
+  gain.gain.value=volume*(this.id===46?1.84:2.08);
+  stereo.pan.value=pan;src.connect(gain);gain.connect(stereo);stereo.connect(bus||p.output);
+  engine.activeVoiceNodes.push(src);
+  src.onended=()=>{engine.activeVoiceNodes=engine.activeVoiceNodes.filter(n=>n!==src);};
+  const task={timer:null};this.pending.add(task);
+  const finish=b=>{
+   if(!this.pending.delete(task))return;
+   clearTimeout(task.timer);if(p.disposed)return;
+   if(ctx.currentTime>at+.005)this.late++;
+   src.buffer=b;
+   // If a suspended device misses a deadline, retain the original end time.
+   const offset=Math.max(0,ctx.currentTime-at);
+   if(offset<duration){src.start(at+offset,offset);src.stop(at+duration);}
+   else{src.disconnect();p.voiceNodes=p.voiceNodes.filter(n=>n!==src);}
+  };
+  const immediate=()=>{
+   if(!this.pending.has(task)||p.disposed)return;
+   finish(PhraseVoice.render(ctx,job));
+  };
+  if(this.renderer.active&&at-ctx.currentTime>.060){
+   task.timer=globalThis.setTimeout(immediate,Math.max(0,(at-ctx.currentTime-.046)*1000));
+   this.renderer.render(job.data,job.v,job.context).then(buffers=>{
+    if(this.pending.has(task))finish(PhraseVoice.combine(buffers));
+   }).catch(immediate);
+  }else immediate();
+  p.rt.random.advance(draws);this.events++;return true;
+ }
+ dispose(){for(const task of this.pending)clearTimeout(task.timer);this.pending.clear();this.renderer.dispose();}
+}
+
 const NativeClassicSing=SourceLibrary.engine.sing;
 class ClassicVocalBuffer {
  constructor(player){this.player=player;this.jobs=new Set();this.bytes=0;this.stats={prepared:0,fallback:0,late:0,peak:0,pending:0};}
@@ -28655,11 +29208,12 @@ class ClassicVocalBuffer {
 }
 
 class ClassicMusicPlayer {
- constructor(ctx,destination,{seed=1,combat=false,listening=false,fullVocals=false,sfx=()=>{},lyricTransport=null,prepareLyrics=null,beforeStart=null}={}){
+ constructor(ctx,destination,{seed=1,combat=false,listening=false,fullVocals=false,useWorkshop=()=>false,sfx=()=>{},lyricTransport=null,prepareLyrics=null,beforeStart=null}={}){
   this.ctx=ctx;this.output=ctx.createGain();this.output.gain.value=0;this.output.connect(destination);
   this.beforeStart=beforeStart;this.volume=.72;this.playing=false;this.disposed=false;this.errors=[];this.dropped=0;
   this.nodes=new Map();this.sources=new Set();this.params=new WeakMap();this.voiceNodes=[];
   this.persistent=true;this.nextVocal=ctx.currentTime+12;this.combat=combat;this.sfx=sfx;
+  this.useWorkshop=useWorkshop;this.performer=null;
   this.leadSeconds=fullVocals?.35:0;this.vocalBuffer=fullVocals?new ClassicVocalBuffer(this):null;
   this.listening=listening;this.fullVocals=fullVocals;this.lyricCues=[];this.pendingLyric=null;this.activeLyric=null;this.lastLead=-Infinity;this.leadEnd=-Infinity;
   this.lyricRequests=new Set();this.lyricRequest={phase:'idle',code:'',message:''};
@@ -28729,7 +29283,12 @@ class ClassicMusicPlayer {
    else if(host.activeLyric&&at-host.activeLyric.start<16)host.activeLyric.end=Math.max(host.activeLyric.end,at+Math.min(8,duration));
    return true;
   };
-  this.audio=new Proxy(ctx,{get(target,key){if(key==='currentTime')return ctx.currentTime+host.leadSeconds;if(key==='destination')return host.output;const value=ctx[key];if(typeof value!=='function')return value;
+  this.audio=new Proxy(ctx,{get(target,key){if(key==='currentTime'){
+    const now=ctx.currentTime;
+    const lead=host.workshopAt==null?host.leadSeconds:Math.min(.19,Math.max(0,now-host.workshopAt)*.55);
+    return now+lead;
+   }
+   if(key==='destination')return host.output;const value=ctx[key];if(typeof value!=='function')return value;
    if(!String(key).startsWith('create'))return value.bind(ctx);
    return(...args)=>{const n=value.apply(ctx,args);if(!n||typeof n.disconnect!=='function')return n;
     if(host.disposed){n.disconnect();n.connect=out=>out;if(n.start){n.start=()=>{};n.stop=()=>{};}return n;}
@@ -28760,8 +29319,22 @@ class ClassicMusicPlayer {
   info.parents.clear();info.edges.clear();
  }
  enter(fn){
+  // Recheck the choice between phrases. Original-only playback needs no Workshop worker.
+  const id=this.entry?.id;
+  const workshop=!this.disposed&&(id===46||id===55)&&this.useWorkshop(id);
+  if(workshop&&!this.performer){
+   // A switch during Twilight used to inherit the short Original lookahead.
+   // Grow the scheduling horizon over several ticks. Leave all scheduled
+   // events, the score cursor and the real output clock alone.
+   if(id===55&&this.leadSeconds<.19)this.workshopAt=this.ctx.currentTime;
+   this.performer=new ScoredVoice(this,id);
+   this.renderPart=this.performer.submit.bind(this.performer);
+  }
   const e=SourceLibrary.engine,old=[e.ctx,e.masterGain,e.songOutput,e.activeVoiceNodes,e.play3DSFX,e.sing];
-  e.ctx=this.audio;e.masterGain=this.output;e.songOutput=this.output;e.activeVoiceNodes=this.voiceNodes;e.play3DSFX=this.sfx;if(this.vocalBuffer){e.sing=(...args)=>this.vocalBuffer.sing(NativeClassicSing,e,args);}
+  e.ctx=this.audio;e.masterGain=this.output;e.songOutput=this.output;e.activeVoiceNodes=this.voiceNodes;e.play3DSFX=this.sfx;
+  this.rt.renderPart=workshop?this.renderPart:null;
+  if(this.rt.renderPart)e.sing=NativeClassicSing;
+  else if(this.vocalBuffer)e.sing=(...args)=>this.vocalBuffer.sing(NativeClassicSing,e,args);
   try{return SourceLibrary.withRuntime(this.rt,fn);}finally{this.voiceNodes=e.activeVoiceNodes;[e.ctx,e.masterGain,e.songOutput,e.activeVoiceNodes,e.play3DSFX,e.sing]=old;}
  }
  run(fn){try{return this.enter(fn);}catch(error){this.errors.push(error.message);this.dispose();}}
@@ -28776,6 +29349,11 @@ class ClassicMusicPlayer {
     this.playing=this.native.isPlaying;this.started=this.native.audio.started;this.rangeEnd=this.listening?Infinity:this.native.project.seconds;
     this.project=this.native.project;this.persistent=false;this.lyricCues=null;return;
    }
+  if(entry.id===46||entry.id===55){
+   // Queue the same amount of extra audio for every musician. The timing
+   // seen by the score, vocal delays and the beat clock stay in lockstep.
+   if(this.useWorkshop(entry.id))this.leadSeconds=Math.max(.19,this.leadSeconds);
+  }
   await BMAudioBuffers.prepare(this.ctx,entry.Module.name,()=>this.disposed);if(this.disposed)return;
   if(this.beforeStart)await this.beforeStart();if(this.disposed)return;
   this.native=this.enter(()=>new entry.Module(this.audio,this.output,{seed:this.rt.random()*4294967295>>>0}));
@@ -28831,7 +29409,7 @@ class ClassicMusicPlayer {
   if(this.entry?.id===46)this.native?.scheduler();else this.native?.schedule();
  }
  dispose(fadeSeconds=.025){
-  if(this.disposed)return;this.disposed=true;this.playing=false;this.vocalBuffer?.dispose();if(this.preparer)this.preparer.token++;
+  if(this.disposed)return;this.disposed=true;this.playing=false;this.vocalBuffer?.dispose();this.performer?.dispose();if(this.preparer)this.preparer.token++;
   for(const cancel of [...this.lyricRequests])cancel();
   if(this.entry?.workshopProject)this.native?.audio?.stop();
   for(const id of this.rt.timers)globalThis.clearTimeout(id);for(const id of this.rt.intervals)globalThis.clearInterval(id);this.rt.timers.clear();this.rt.intervals.clear();
@@ -29006,7 +29584,7 @@ class BMPartPlayer extends MusicWorkshopAudio {
  stop(fade=.025){super.stop(fade);this.sampleBank?.clear();this.readyParts?.clear();this.preparingParts=0;this.bmVocalsPrepared=false;}
 }
 
-globalThis.BattleSerenadeCore={makeTurkanaShoreCue,BMMusicParts,BMPartPlayer,InstrumentCatalog,BackingTracks,BackingChords,TraditionalStyles,registerWorkshopSong,ClassicMusicPlayer,Workshop,SongMaker,MusicWorkshopAudio,SourceLibrary,VOICE_TEMPLATES,AutoBalance,SongPreferences,StudioStrings,NaturalSinger,SingingDiction,VoiceExcitation,VocalParts,HookWorkshop};
+globalThis.BattleSerenadeCore={PhraseVoice,makeTurkanaShoreCue,BMMusicParts,BMPartPlayer,InstrumentCatalog,BackingTracks,BackingChords,TraditionalStyles,registerWorkshopSong,ClassicMusicPlayer,Workshop,SongMaker,MusicWorkshopAudio,SourceLibrary,VOICE_TEMPLATES,AutoBalance,SongPreferences,StudioStrings,NaturalSinger,SingingDiction,VoiceExcitation,VocalParts,HookWorkshop};
 })();
 </script>
 <script type="text/x-bm-deferred" id="BM_WORKSHOP_SONGS">
@@ -43381,6 +43959,7 @@ drawAtlasMinimap(scene, ctx, viewX, viewY, viewW, viewH) {
                 let pSize = mapBoxSize / mapSize;
                 
                 // 2. Draw the Explored Map Pixels
+                if(editor||!host.window.BMMinimap191(scene,ctx,dock.x,dock.y,dock.size))
                 for (let y = 0; y < mapSize; y++) {
                     for (let x = 0; x < mapSize; x++) {
                         
@@ -47521,27 +48100,30 @@ const BMOverhead=(()=>{
   const rect=best||{...desired,w:width,h:height};toolbarCache={key,rect};return rect;
  }
  function tick(){
-  const live=window.gameViewMode==='2d'&&BMTouch.live();if(!live){if(bar){bar.hidden=true;bar.style.display='none';}keys.clear();Dungeon._isoMoving=false;return;}
+  const live=window.gameViewMode==='2d'&&BMTouch.live();if(!live){if(bar&&!bar.hidden){bar.hidden=true;bar.style.display='none';}keys.clear();Dungeon._isoMoving=false;return;}
   if(!bar){bar=document.createElement('div');bar.id='bm-overhead-view';bar.style.cssText='position:fixed;z-index:946;display:flex;gap:6px;align-items:center;touch-action:none';
    for(const [label,title,fn]of [['ISO','Switch between 2D and isometric',()=>setMode(mode==='iso'?'2d':'iso')],['↶','Rotate map left',()=>rotate(-Math.PI/4)],['↷','Rotate map right',()=>rotate(Math.PI/4)]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.style.cssText='height:36px;min-width:34px;padding:4px 8px;background:#111913df;color:#e6d7a6;border:1px solid #9d8a5299;border-radius:5px;font:14px system-ui;touch-action:manipulation';b.onclick=fn;bar.append(b);}
    for(const event of ['pointerdown','pointermove','pointerup','pointercancel','click','touchstart','touchmove','touchend','mousedown','mouseup'])bar.addEventListener(event,e=>e.stopPropagation());document.body.append(bar);
   }
-  bar.hidden=false;bar.style.display='flex';const r=toolbarRect();Object.assign(bar.style,{left:r.x+'px',top:r.y+'px'});
+  if(bar.hidden){bar.hidden=false;bar.style.display='flex';}const r=toolbarRect();if(bar._rect===r&&bar._mode===mode)return;bar._rect=r;bar._mode=mode;Object.assign(bar.style,{left:r.x+'px',top:r.y+'px'});
   const buttons=bar.children;buttons[0].textContent=mode==='iso'?'ISO ▾':'2D ▾';buttons[0].style.width='78px';buttons[0].setAttribute('aria-pressed',String(mode==='iso'));buttons[1].hidden=buttons[2].hidden=mode!=='iso';buttons[1].style.display=buttons[2].style.display=mode==='iso'?'block':'none';bar.title=mode==='iso'?'Swipe sideways to turn, up/down to tilt · Pinch to zoom':'Switch to isometric';
  }
+ const noSight={seen:false,alpha:0},clearSight={seen:true,alpha:1};
+ let eye191;
  function visibility(d,x,y){const limit=Math.max(0,Math.min(18,d.dSense||0)),dx=x-d.x,dy=y-d.y;
-  if(limit<=0||Math.abs(dx)>limit||Math.abs(dy)>limit)return {seen:false,alpha:0};
+  if(limit<=0||Math.abs(dx)>limit||Math.abs(dy)>limit)return noSight;
   const square=dx*dx+dy*dy;
-  if(square>limit*limit+1e-9)return {seen:false,alpha:0};
-  const distance=square<limit*limit*.3025?0:Math.hypot(dx,dy);if(distance>limit)return {seen:false,alpha:0};
-  const tx=Math.floor(x),ty=Math.floor(y),key=tx>=0&&tx<65536&&ty>=0&&ty<65536?ty*65536+tx:tx+':'+ty;let seen=seenCache.get(key);if(seen===undefined){seen=d.checkLineOfSight(tx+.5,ty+.5);seenCache.set(key,seen);}const f=Math.max(0,Math.min(1,(distance-limit*.55)/Math.max(1,limit*.45)));return {seen,alpha:1-.82*f*f*(3-2*f)};
+  if(square>limit*limit+1e-9)return noSight;
+  const distance=square<limit*limit*.3025?0:Math.hypot(dx,dy);if(distance>limit)return noSight;
+  const tx=Math.floor(x),ty=Math.floor(y),key=tx>=0&&tx<65536&&ty>=0&&ty<65536?ty*65536+tx:tx+':'+ty;let seen=seenCache.get(key);if(seen===undefined){seen=d.checkLineOfSight(tx+.5,ty+.5,eye191);seenCache.set(key,seen);}if(!seen)return noSight;if(distance===0)return clearSight;const f=Math.max(0,Math.min(1,(distance-limit*.55)/Math.max(1,limit*.45)));return {seen,alpha:1-.82*f*f*(3-2*f)};
  }
  function draw(d,dt){
   const v=worldViewport(),g=ctx,cell=Math.min(v.w,v.h)/BMTopDownCamera.step(dt)*1.35,ref=d.groundZ||0,cx=v.x+v.w*.5,cy=v.y+v.h*.56;
   const cr=Math.cos(rotation),sr=Math.sin(rotation),sp=Math.sin(pitch),cp=Math.cos(pitch);
   const project=(x,y,z=ref)=>{const u=x-d.x,w=y-d.y,a=u*cr-w*sr,b=u*sr+w*cr;return {x:cx+(a-b)*.70*cell,y:cy+(a+b)*.70*sp*cell-(z-ref)*cell*cp};};
   const frameRight=v.x+v.w,frameBottom=v.y+v.h,edge=cell*.5+3;
-  const tileArt=new Map(),drawSteps=d.mapID===9142||BMStairs.catalog(d).size>0;
+  eye191=d.getFloorElevation(d.x,d.y)+.5;
+  const tileArt=new Map(),steps=BMStairs.catalog(d),drawSteps=d.mapID===9142||steps.size>0;
   const plain=d.mapID!==9142&&!(d.mapID>9142&&d.mapID<=9166)&&!d.memory?.home140;
   const now=performance.now(),stamp=[d.mapID,d.musicVisitSerial,Math.floor(d.x),Math.floor(d.y),d.dSense].join(':');if(stamp!==seenStamp||now>=seenUntil){seenCache.clear();seenStamp=stamp;seenUntil=now+150;}
   g.save();g.beginPath();g.rect(v.x,v.y,v.w,v.h);g.clip();g.fillStyle='#080d11';g.fillRect(v.x,v.y,v.w,v.h);g.imageSmoothingEnabled=true;
@@ -47564,38 +48146,48 @@ const BMOverhead=(()=>{
   const ux=(cr-sr)*.70*cell,vx=-(sr+cr)*.70*cell,uy=(sr+cr)*.70*sp*cell,vy=(cr-sr)*.70*sp*cell;
   const halfWidth=(Math.abs(ux)+Math.abs(vx))*.5+.001;
   const halfHeight=(Math.abs(uy)+Math.abs(vy))*.5+.001;
-  const emptySlabs=[];
+  const emptySlabs=[],layers=d.layerCells,width=d.maze[0].length;
+  const depthAt=(x,y)=>{const u=x+.5-d.x,w=y+.5-d.y,a=u*cr-w*sr,b=u*sr+w*cr;return cy+(a+b)*.70*sp*cell;};
+  // Resolve discovery even for clipped cells. Unseen empty cells need no projection.
+  const surface=BMGuildDecor.surface191(d.mapID),village=d._village173?.shade;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=Math.min(d.maze[y].length-1,x1);x++){
-   const id=d.maze[y][x];if(id===undefined)continue;const vis=visibility(d,x+.5,y+.5);if(vis.seen){d.explored[y]??=[];d.explored[y][x]=1;}
-   // Keep discovery intact, including tiles just outside the visible diamond.
+   const id=d.maze[y][x];if(id===undefined)continue;
    const midX=cx+(x+.5-d.x)*ux+(y+.5-d.y)*vx;
-   if(midX+halfWidth<v.x-cell||midX-halfWidth>frameRight+cell)continue;
-   const slabs=BMLayers.cell(d,x,y)||emptySlabs,shell=slabs.length>0&&slabs.some(q=>!q.mountain);
+   const clippedX=midX+halfWidth<v.x-cell||midX-halfWidth>frameRight+cell;
+   // Discovery still covers unseen cells outside the visible diamond.
+   if(clippedX&&d.explored[y]?.[x]===1)continue;
+   const vis=visibility(d,x+.5,y+.5);if(vis.seen&&d.explored[y]?.[x]!==1){d.explored[y]??=[];d.explored[y][x]=1;}
+   if(clippedX)continue;
+   const slabs=layers?.[y*width+x]||emptySlabs;
+   if(!vis.seen&&!d.explored[y]?.[x]&&!slabs.length)continue;
+   const shell=slabs.length>0&&slabs.some(q=>!q.mountain);
    if(!vis.seen&&!d.explored[y]?.[x]&&!(shell&&Math.hypot(x+.5-d.x,y+.5-d.y)<Math.min(d.dSense||0,22,range)))continue;
-   const z=d.getFloorElevation(x+.5,y+.5);
-   if(plain&&z<=ref+.1&&!slabs.length&&(id<=0||TERRAIN_SURFACES[id])){
+   const flat=!slabs.length&&(id<=0||TERRAIN_SURFACES[id]),z=flat?0:d.getFloorElevation(x+.5,y+.5);
+   if(plain&&flat&&z<=ref+.1){
     // A bare ground tile has no raised faces to project. Use its two half
     // extents and retain the exact original center depth for painter ties.
-    const depth=project(x+.5,y+.5,ref).y,mid=depth-(z-ref)*cell*cp;
+    const depth=depthAt(x,y),mid=depth-(z-ref)*cell*cp;
     if(midX+halfWidth>=v.x-edge&&midX-halfWidth<=frameRight+edge&&
        mid+halfHeight+Math.max(0,depth-mid)>=v.y-edge&&mid-halfHeight<=frameBottom+edge){
      tiles.push({x,y,z,id,base:null,alpha:vis.seen?vis.alpha:.16,depth});
     }
     continue;
    }
+   const depth=depthAt(x,y),midY=depth-(z-ref)*cell*cp;
+   if(midY+halfHeight<v.y-cell*5||midY-halfHeight>frameBottom+cell*5)continue;
    const base=[project(x,y,z),project(x+1,y,z),project(x+1,y+1,z),project(x,y+1,z)];
    const [p0,p1,p2,p3]=base,minX=Math.min(p0.x,p1.x,p2.x,p3.x),maxX=Math.max(p0.x,p1.x,p2.x,p3.x),minY=Math.min(p0.y,p1.y,p2.y,p3.y),maxY=Math.max(p0.y,p1.y,p2.y,p3.y);
    if(maxX<v.x-cell||minX>frameRight+cell||maxY<v.y-cell*5||minY>frameBottom+cell*5)continue;
    // Discover first. The ground and each raised solid have independent screen bounds.
    const lift=(z-ref)*cell*cp;
    const outside=(lo,hi)=>maxX<v.x-3||minX>frameRight+3||maxY+lift-(lo-ref)*cell*cp<v.y-3||minY+lift-(hi-ref)*cell*cp>frameBottom+3;
-   const alpha=vis.seen?vis.alpha:shell?.64:.16,depth=project(x+.5,y+.5,ref).y;if(!plain||maxX>=v.x-edge&&minX<=frameRight+edge&&maxY+Math.max(0,lift)>=v.y-edge&&minY<=frameBottom+edge)tiles.push({x,y,z,id,base,alpha,depth});
+   const alpha=vis.seen?vis.alpha:shell?.64:.16;if(!plain||maxX>=v.x-edge&&minX<=frameRight+edge&&maxY+Math.max(0,lift)>=v.y-edge&&minY<=frameBottom+edge)tiles.push({x,y,z,id,base,alpha,depth});
    const wall=id>0&&!TERRAIN_SURFACES[id]&&d.isWall(x+.5,y+.5,z),surface=wall?d.getSurfaceHeight(x+.5,y+.5):0;
-   if(wall){const height=heartPalette&&id===43?1.6:cutTree142&&(id===37||id===43)?(id===37?1.25:2.6):Math.max(.125,Number.isFinite(surface)?surface-z:1.4);if(!plain||!outside(z,z+height))objects.push({depth:depth+cell*.26,wall:true,x,y,z,top:z+height,id,alpha});}
+   if(wall){const height=heartPalette&&id===43?1.6:cutTree142&&(id===37||id===43)?(id===37?1.25:2.6):Math.max(.125,Number.isFinite(surface)?surface-z:1.4);if(!plain||!outside(z,z+height))objects.push({depth:depth+cell*.26,wall:true,base,x,y,z,top:z+height,id,alpha});}
    for(const slab of slabs){
     if(plain&&!slab.bounds&&outside(slab.bottom,slab.top))continue;
     const bounds=slab.bounds||[x,y,x+1,y+1],top=slab.top;
-    objects.push({depth:depth+cell*.018+(slab.bottom>ref+.85?cell*.018:0),wall:true,x,y,z:slab.bottom,top,id:slab.tile,alpha,slab,bounds});
+    objects.push({depth:depth+cell*.018+(slab.bottom>ref+.85?cell*.018:0),wall:true,base:!slab.bounds&&slab.bottom===z?base:null,x,y,z:slab.bottom,top,id:slab.tile,alpha,slab,bounds});
    }
   }
   tiles.sort((a,b)=>a.depth-b.depth);
@@ -47620,8 +48212,8 @@ const BMOverhead=(()=>{
     g.save();g.transform((base[1].x-base[0].x)/48,(base[1].y-base[0].y)/48,(base[3].x-base[0].x)/48,(base[3].y-base[0].y)/48,base[0].x,base[0].y);
    }
    g.drawImage(image,px,py,48.5,48.5);
-   BMGuildDecor.tile(d,g,x,y,px,py,48,48,id);
-   if(drawSteps)BMStairs.draw(d,g,x,y,px,py,48,48);
+   if(!plain||BMGuildDecor.indoor(d,x,y)||id===0&&(surface?.has(x+','+y)||village?.has(y*width+x)))BMGuildDecor.tile(d,g,x,y,px,py,48,48,id);
+   if(drawSteps&&(d.mapID===9142||steps.has(x+","+y)))BMStairs.draw(d,g,x,y,px,py,48,48);
    if(!plain)g.restore();
   }
   if(level!==null)g.restore();
@@ -47656,10 +48248,10 @@ const BMOverhead=(()=>{
   const struckRims=[],sensedActors=[];let playerCutaway=null;
   for(const o of objects){g.globalAlpha=o.alpha;
    if(o.plant){BMFloraViews130.draw(g,o.plant,o.p.x,o.p.y,cell,cp,now);continue;}
-   if(o.wall){const {x,y,z,top,id}=o,[l,t,r,b]=o.bounds||[x,y,x+1,y+1],base=[project(l,t,z),project(r,t,z),project(r,b,z),project(l,b,z)],roof=[project(l,t,top),project(r,t,top),project(r,b,top),project(l,b,top)],mid=project((l+r)/2,(t+b)/2,z);
+   if(o.wall){const {x,y,z,top,id}=o,[l,t,r,b]=o.bounds||[x,y,x+1,y+1],base=o.base||[project(l,t,z),project(r,t,z),project(r,b,z),project(l,b,z)],roof=[project(l,t,top),project(r,t,top),project(r,b,top),project(l,b,top)],mid=project((l+r)/2,(t+b)/2,z);
     const leftX=Math.min(roof[0].x,roof[1].x,roof[2].x,roof[3].x),rightX=Math.max(roof[0].x,roof[1].x,roof[2].x,roof[3].x);
     const topY=Math.min(roof[0].y,roof[1].y,roof[2].y,roof[3].y),bottomY=Math.max(base[0].y,base[1].y,base[2].y,base[3].y);
-    const playerTop=cy-cell*.88,front=project(x+.5,y+.5,ref).y>=cy-cell*.10;
+    const playerTop=cy-cell*.88,front=depthAt(x,y)>=cy-cell*.10;
     const overhead=roofRegion.has(y*d.maze[0].length+x)&&o.slab&&z>=ref+.8&&top-z<=.66;
     const across=leftX<cx+cell*.47&&rightX>cx-cell*.47;
     const overlapsPlayer=across&&bottomY>playerTop&&topY<cy+cell*.13;
@@ -63445,7 +64037,13 @@ const BMReadableChat=(()=>{
   const tactics=startGame==='tactics',owner=window.TacticsEngine||'tactics';
   if(tactics&&owner!==tacticsOwner){tacticsOwner=owner;tacticsChat=false;}else if(!tactics&&startGame!=='chat_history'){tacticsOwner=null;tacticsChat=false;}
   if(tactics&&!tacticsButton){tacticsButton=el('button',document.body,'Chat');tacticsButton.id='bm-tactics-chat';tacticsButton.type='button';tacticsButton.style.cssText='position:fixed;z-index:940;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-width:48px;min-height:40px;border:1px solid #827955;border-radius:5px;background:#101921e8;color:#eee1b3;font:14px system-ui;touch-action:manipulation';stop(tacticsButton);tacticsButton.onclick=()=>{tacticsChat=!tacticsChat;sync();};}
-  if(tacticsButton){tacticsButton.hidden=!tactics||document.hidden;tacticsButton.textContent=tacticsChat?'Hide chat':'Chat';tacticsButton.setAttribute('aria-expanded',String(tacticsChat));}
+  if(tacticsButton){
+   const hide=!tactics||document.hidden;
+   if(hide!==tacticsButton.hidden)tacticsButton.hidden=hide;
+   if(tacticsButton._expanded!==tacticsChat){
+    tacticsButton._expanded=tacticsChat;tacticsButton.textContent=tacticsChat?'Hide chat':'Chat';tacticsButton.setAttribute('aria-expanded',String(tacticsChat));
+   }
+  }
   const visible=(!tactics||tacticsChat)&&!document.hidden&&!BMShell.active()&&['explore','dialogue','battle','tactics'].includes(startGame)&&!Dungeon.isViewingAtlas&&!Dungeon.isViewingWorld;
   if(!visible&&!root)return;create();if(wasVisible!==visible){wasVisible=visible;root.hidden=!visible;if(!visible&&isChatActive){isChatActive=false;chatInput.blur();}}
   if(modal&&!modal.hidden&&startGame!=='chat_history')modal.hidden=true;
@@ -73275,11 +73873,11 @@ BMKernel.attachStore(this, 'renderState', () => ({}), ["renderList","visibleSpri
         //COLLISION
             isWall(...args) { return this.world.isWall(...args); }
             blocksAttackTile(...args) { return this.world.blocksAttackTile(...args); }
-            checkLineOfSight(targetX,targetY) {
+            checkLineOfSight(targetX,targetY,eyeAtOrigin) {
                 if(!Number.isFinite(targetX)||!Number.isFinite(targetY)||!Number.isFinite(this.x)||!Number.isFinite(this.y))return false;
                 const sx=this.x,sy=this.y,dx=targetX-sx,dy=targetY-sy,tx=Math.floor(targetX),ty=Math.floor(targetY);
                 let x=Math.floor(sx),y=Math.floor(sy);if(x===tx&&y===ty)return true;
-                const eye=this.getFloorElevation(sx,sy)+.5,targetEye=this.getFloorElevation(targetX,targetY)+.5;
+                const eye=eyeAtOrigin??(this.getFloorElevation(sx,sy)+.5),targetEye=this.getFloorElevation(targetX,targetY)+.5;
                 const blocked=(cx,cy,t)=>{const tile=this.maze[cy]?.[cx];if(tile===undefined)return true;if(tile<=0||TERRAIN_SURFACES[tile]||tile===88||tile===91)return false;
                     let height=this.tileHeights?.[tile]??1;if(this.randomTreeTiles?.includes(tile))height=2+(Math.abs(Math.sin(cx*12.9898+cy*78.233))*43758.5453%1)*2;
                     else if(this.toweringWalls?.includes(tile)&&this.tileHeights?.[tile]===undefined)height=15;
@@ -103352,6 +103950,29 @@ const BMTacticsView=(()=>{
     function tile(x,y,color,z=0){polygon([project(x,y,z),project(x+1,y,z),project(x+1,y+1,z),project(x,y+1,z)],color);}
     function highlight(x,y,color){if(mode==='3d')tile(x,y,color,.015);else drawShape('rec',x,y,1,0,0,1,1,0,0,0,0,color,1);}
     function worldPoint(x,y){return mode==='3d'?project(x,y):{x,y};}
+    // Keep the last world-facing vector outside the combat and save records.
+    const facing191=new WeakMap();
+    function figure191(t,u,p,loot){
+        const raw=u.sprite??u.type;
+        const stamp=(id,dir,anchor=false)=>drawActorPortrait(u,id,p.x-.40*zoom,p.y-.80*zoom,.08*zoom,loot?u.cardId:0,dir,-1,null,anchor);
+        if(loot)return stamp(raw,0);
+        const model=MODEL_UPGRADES[raw]?.id??BM_EXTRA_CARD_DEFS[raw]?.sprite??raw;
+        const moving=t.state==='ANIMATING_MOVE'&&t.turnQueue[0]===u;
+        const attacking=t.animAttacker===u&&t.state==='ANIMATING_ATTACK';
+        const target=moving?{x:u.targetX,y:u.targetY}:attacking?t.animDefender:t.animDefender===u?t.animAttacker:null;
+        if(target&&target.x>=0&&target.y>=0){
+            const dx=target.x-u.x,dy=target.y-u.y;
+            if(Math.hypot(dx,dy)>.001)facing191.set(u,Math.atan2(dy,dx));
+        }
+        // The two armies start facing each other along the board diagonal.
+        const angle=(facing191.get(u)??(u.alignment==='ally'?-Math.PI/4:3*Math.PI/4))+rotation;
+        const dir=((Math.round((angle-Math.PI/4)/(Math.PI/4))%8)+8)%8;
+        if(!spriteDefinition(model))return stamp(raw,dir);
+        if(model>=333&&model<=EXTRA_LAST_ID&&!requestExtraSprite(model))return stamp(raw,dir);
+        const id=BMEquipment.state(model,moving,attacking,false);
+        const ready=Array.isArray(spriteCache[id]?.[0])?id:Array.isArray(spriteCache[model]?.[0])?model:null;
+        return ready==null?stamp(raw,dir):stamp(ready,dir,true);
+    }
     function draw(t){
         ctx.fillStyle='#080b0b';ctx.fillRect(0,0,wX,wY);
         const cells=[];for(let y=0;y<10;y++)for(let x=0;x<10;x++)cells.push({x,y,p:project(x+.5,y+.5)});cells.sort((a,b)=>a.p.y-b.p.y);
@@ -103366,7 +103987,7 @@ const BMTacticsView=(()=>{
         for(const u of BMContactPose.drawList(t,t.units.filter(u=>!u.isDead)).sort((a,b)=>project(a.x,a.y).y-project(b.x,b.y).y)){
             const p=project(u.x,u.y),loot=u.role==='dropped_card',active=t.turnQueue[0]===u;
             ctx.fillStyle=u._death148?'rgba(0,0,0,'+(.4*BMContactPose.shadowAlpha(u,Date.now()))+')':'rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(tX+p.x*tL/10,tY+p.y*tH/10,tL*.024*zoom,tH*.009*zoom,0,0,Math.PI*2);ctx.fill();
-            drawActorPortrait(u,u.sprite??u.type,p.x-.40*zoom,p.y-.80*zoom,.08*zoom,loot?u.cardId:0,((Math.round(rotation/(Math.PI/4))%8)+8)%8);
+            figure191(t,u,p,loot);
             if(!loot&&!u._death148){const col=u.alignment==='ally'?'#9bc6a2':'#d98e84';drawShape('rec',p.x-.22*zoom,p.y+.02*zoom,1,0,0,.44*zoom,.05*zoom,0,0,0,0,col,1);const ward=u.activeBuffs?.find(b=>['ward','item_ward'].includes(b.type)&&b.hits>0);if(ward)drawText(p.x-.35*zoom,p.y+.05*zoom,.7*zoom,.23*zoom,'◇ '+ward.hits,'#a7d7de',1,'center');}
             if(active)drawText(p.x-.25*zoom,p.y-1.01*zoom,.5*zoom,.3*zoom,'▼','#ead099',1,'center');
         }
@@ -103454,8 +104075,21 @@ const BMTacticsView=(()=>{
         return true;
     }
     function tick(){
+        if(startGame!=='tactics'){
+            if(actions&&!actions.hidden)actions.hidden=true;
+            if(bar&&bar.style.display!=='none'){bar.style.display='none';bar._owner=null;}
+            fingers.clear();return;
+        }
         if(!actions){
             const style=document.createElement('style');style.textContent=`
+            @media(max-width:600px){
+             #bm-tactics-chat{width:50px}
+             #bm-tactics-view{box-sizing:border-box;left:auto!important;right:max(6px,env(safe-area-inset-right));max-width:calc(100vw - 74px)!important;transform:none!important;gap:4px!important;justify-content:center}
+             #bm-tactics-view span{order:2}
+             #bm-tactics-view .gesture-hint{order:3;flex-basis:auto!important}
+             #bm-tactics-view button{padding:5px!important}
+             body:has(#bm-match-gear:not([hidden])) #bm-tactics-view{right:54px;max-width:calc(100vw - 120px)!important}
+            }
             #bm-tactics-actions{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));z-index:901;border:1px solid #756649;border-radius:14px;padding:10px;background:#11150ff2;color:#dfcca5;font:14px/1.4 system-ui;box-shadow:0 6px 24px #0006}
             #bm-tactics-actions[hidden]{display:none}#bm-tactics-actions .phase{min-height:24px;margin-bottom:7px;text-align:center;color:#b8b5a5}#bm-tactics-actions .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
             #bm-tactics-actions button{min-width:0;min-height:46px;border:1px solid #796b4b;border-radius:8px;padding:8px 5px;background:#262c20;color:#ead8ae;font:inherit;touch-action:manipulation}#bm-tactics-actions button:disabled{opacity:.36}#bm-tactics-actions button:focus-visible{outline:2px solid #f1d7a0;outline-offset:2px}
@@ -103470,7 +104104,10 @@ const BMTacticsView=(()=>{
             for(const event of ['pointerdown','pointerup','touchstart','touchend','click'])actions.addEventListener(event,e=>e.stopPropagation());document.body.append(actions);
         }
         const t=window.TacticsEngine,u=t?.turnQueue?.[0],choosing=['SELECT_MOVE','SELECT_ATTACK','SELECT_ITEM','SELECT_SPELL','SELECT_CALL','PREVIEW_CARD'].includes(t?.state);
-        actions.hidden=startGame!=='tactics'||['GAME_OVER','CINEMATIC','EXAMINE_UNIT'].includes(t?.state);
+        const hand=u?.tacticsHand;
+        const hud=[t?.state,u?.name,u?.type,u?.alignment,u?.hasMoved,u?.hasActed,hand?.item,hand?.spell,hand?.call,mode,Math.round(zoom*100)].join('|');
+        if(bar&&bar.style.display==='flex'&&bar._hud===hud&&bar._owner===t)return;
+        actions.hidden=['GAME_OVER','CINEMATIC','EXAMINE_UNIT'].includes(t?.state);
         const ready=t?.state==='PLAYER_TURN'&&u?.alignment==='ally';
         phase.textContent=choosing?({SELECT_MOVE:'Choose a blue tile to move',SELECT_ATTACK:'Choose a red tile to attack',SELECT_ITEM:'Choose an ally to use the item',SELECT_SPELL:'Choose a target for the spell',SELECT_CALL:'Choose a tile to summon',PREVIEW_CARD:'Tap the card to choose a target'}[t.state]):ready?'Your turn · '+(u.name||CARD_MANIFEST_DB[u.type]?.name||'Adventurer'):'Resolving the turn…';
         actions.querySelector('.controls').hidden=choosing;actions.querySelector('.cancel').hidden=!choosing;
@@ -103481,7 +104118,7 @@ const BMTacticsView=(()=>{
             const hint=document.createElement('small');hint.className='gesture-hint';hint.textContent='Swipe to turn · Pinch to zoom';hint.style.cssText='flex-basis:100%;text-align:center;color:#b6b39e';bar.append(hint);
             for(const event of ['pointerdown','pointerup','touchstart','touchend','click'])bar.addEventListener(event,e=>e.stopPropagation());document.body.append(bar);
         }
-        bar.style.display=startGame==='tactics'?'flex':'none';if(startGame!=='tactics'){fingers.clear();return;}
+        bar.style.display='flex';bar._hud=hud;bar._owner=t;
         bar.querySelector('.gesture-hint').hidden=mode!=='3d';bar.firstChild.textContent=mode==='3d'?Math.round(zoom*100)+'%':'TACTICS';bar.title=mode==='3d'?'Swipe to rotate · Pinch or scroll to zoom · Tap a tile to act':'Top-down tactics';
         [...bar.querySelectorAll('button')].forEach(b=>{b.setAttribute('aria-pressed',String(b.textContent.toLowerCase()===mode));b.style.background=b.textContent.toLowerCase()===mode?'#58492e':'#24271f';if(['−','+','Reset'].includes(b.textContent))b.hidden=mode!=='3d';});
     }
@@ -106783,13 +107420,18 @@ function tintedAuraFrame(image,state,now) {
     } finally {g.restore();}
     return auraTintCanvas;
 }
-function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1,rimQueue=null) {
+function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1,rimQueue=null,boardFoot=false) {
     if(actor?._groundLoot&&actor.cachedBillboard){ctx.drawImage(globalThis.BMMapGuidance158?.glowFrame(actor.cachedBillboard,actor,Dungeon)||actor.cachedBillboard,tX+x*tL/10,tY+y*tH/10-((actor._lootLift||0)+(actor._floatingLootCard?.18:0))*z*tH,z*tL,z*tH);return null;}
     if(Number(index)===-27||actor?.role==='dropped_card')return drawPortrait(index,x,y,z,card,direction,frameOverride);
     const now=Date.now(),state=getActorAura(actor,now);
     let p=actor===Dungeon?BMEquipment.playerPlacement(index,x,y,z,direction,frameOverride):portraitPlacement(index,x,y,z,direction,frameOverride,PORTRAIT_PIXELS,actor?._death148?.at);
     if(!p)return drawPortrait(index,x,y,z,card,direction,frameOverride);
     p=BMEquipment.portrait(actor,p);
+    if(boardFoot){
+        const foot=p.crop?.ringFoot||getRingFoot(p.image);
+        p.x=tX+tL*(x/10+z*.5)-p.w*foot.x;
+        p.y=tY+tH*(y/10+z)-p.h*foot.y;
+    }
     if(Number.isFinite(actor?._guildDigital)){BMGuildFinale.drawDigital(p,actor._guildDigital);return p;}
     const box=state?spriteAuraBox(p.index,p.direction,p.frame,p):null;
     if(state)state.anchorModel=SPRITE_META[p.index]?.poses?.[p.frame]?.auraAnchor??null;
@@ -106834,6 +107476,14 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
                 let currentTileX = Math.floor(Dungeon.targetMapX !== undefined ? Dungeon.targetMapX : Dungeon.x);
                 let currentTileY = Math.floor(Dungeon.targetMapY !== undefined ? Dungeon.targetMapY : Dungeon.y);
                 
+                // A diagonal touch step at a planetary seam has no second
+                // neighbour on this map. Cross straight from the current cell.
+                if(moveX&&moveY&&!continuous&&MAP_DB[Dungeon.mapID]?.planetCell){
+                    const x=currentTileX+moveX,y=currentTileY+moveY;
+                    const exitX=x<0||x>=Dungeon.maze[0].length,exitY=y<0||y>=Dungeon.maze.length;
+                    if(exitX&&(!exitY||BMAtlas58.edge(Dungeon,x,currentTileY)))moveY=0;
+                    else if(exitY)moveX=0;
+                }
                 // Diagonal travel must fit between both adjacent cells. No corner cutting.
                 if(moveX&&moveY&&!Dungeon.ghost && (BMPlayerMotion.blocked(currentTileX+moveX+.5,currentTileY+.5)||BMPlayerMotion.blocked(currentTileX+.5,currentTileY+moveY+.5))){
                     if(BMPlayerMotion.airborne)Dungeon.inputCooldown=Math.min(Dungeon.inputCooldown,.025);
@@ -106865,6 +107515,7 @@ function drawActorPortrait(actor,index,x,y,z,card=0,direction=0,frameOverride=-1
                         if((Dungeon.mapID===2&&targetX>=Dungeon.maze[0].length||Dungeon.mapID===5&&targetX<0)&&(targetY<44||targetY>46))return;
                         // If they stepped off but there's no map there, block them.
                         if (!canTransition) {
+                            if(MAP_DB[Dungeon.mapID]?.planetCell)BMPlayablePlanet50.borderHint191(Dungeon,targetX,targetY);
                             if (!BMOverhead.active()&&typeof MusicEngine !== 'undefined') MusicEngine.play3DSFX('cancel');
                             return; 
                         }
@@ -107771,7 +108422,13 @@ const BattleMusic = (() => {
   const STORE='battle-mage-serenade-v1';
   const voiceChoices={legacy:'Original / Light',auto:'Workshop · Automatic',...Object.fromEntries(Object.entries(C.VocalParts.voices).filter(([key])=>key!=='legacy').map(([key,v])=>[key,'Workshop · '+({tongue:'Playful',plant:'Raspy rock'}[key]||v.label)]))};
   let saved={}; try { saved=JSON.parse(BMStorage.getItem(STORE)||'{}')||{}; } catch (_) {}
-  const settings={arrangement:Object.hasOwn(C.BMMusicParts.profiles,saved.arrangement)?saved.arrangement:'simple',music:clamp(saved.music??.52,0,1),sfx:clamp(saved.sfx??.8,0,1),dialogue:clamp(saved.dialogue??.8,0,1),personas:saved.personas||{},serenadeVoice:Object.hasOwn(voiceChoices,saved.serenadeVoice)?saved.serenadeVoice:'legacy',jukeboxTheme:saved.jukeboxTheme||'shuffle',session:((Number.isFinite(Number(saved.session))?Number(saved.session):Math.floor(Math.random()*4294967296))+1)>>>0};
+  // r188 wrote Workshop at startup even when the player never chose it.
+  // Only opt-ins saved with the new defaults should override Original.
+  const songVoice=key=>saved.songbookVoiceRevision===189&&saved[key]==='workshop'?'workshop':'original';
+  const settings={arrangement:Object.hasOwn(C.BMMusicParts.profiles,saved.arrangement)?saved.arrangement:'simple',music:clamp(saved.music??.52,0,1),sfx:clamp(saved.sfx??.8,0,1),dialogue:clamp(saved.dialogue??.8,0,1),personas:saved.personas||{},
+   dialogueTimbre:saved.dialogueTimbre==='original'?'original':'workshop',
+   songbookVoiceRevision:189,bardTimbre:songVoice('bardTimbre'),twilightTimbre:songVoice('twilightTimbre'),
+   voiceRevision:187,serenadeVoice:Object.hasOwn(voiceChoices,saved.serenadeVoice)&&(saved.serenadeVoice!=='legacy'||saved.voiceRevision===187)?saved.serenadeVoice:'auto',jukeboxTheme:saved.jukeboxTheme||'shuffle',session:((Number.isFinite(Number(saved.session))?Number(saved.session):Math.floor(Math.random()*4294967296))+1)>>>0};
   const save=()=>{try{BMStorage.setItem(STORE,JSON.stringify(settings));}catch(_){}};
   // Fresh notes each launch, with an ordered style rotation so adjacent choices differ.
   const sessionSeed=hash(Date.now()+'|'+Math.random()+'|'+settings.session);save();
@@ -108074,7 +108731,7 @@ const BattleMusic = (() => {
     previousBase=base;
     return base;
   }
-  function voiceBudget(p,listening=false,voice='legacy',performanceVocals=false){
+  function voiceBudget(p,listening=false,voice='auto',performanceVocals=false){
     // Preserve whole sung lines. Dropping syllables independently breaks words.
     const lead=p.tracks.find(t=>t.recipe?.voiceKey==='Workshop.sing'&&!t.recipe.vocal?.weave);
     const voices=new Set(p.tracks.filter(t=>t.recipe?.voiceKey==='Workshop.sing').map(t=>t.id));
@@ -108120,9 +108777,9 @@ const BattleMusic = (() => {
       options.arc=scene.kind==='recovery'?'homecoming':learned.arc;
     }
     const traditional=C.TraditionalStyles.specs[options.style];
-    if(traditional){options.tempo=null;options.instrumentPerformance=false;if(scene.kind==='jukebox')options.vocals=options.style==='westAfrican'?'both':'solo';else if(options.vocals==='solo'&&options.style==='westAfrican')options.vocals='both';if(settings.serenadeVoice==='legacy')options.gameVoice='auto';}
+    if(traditional){options.tempo=null;options.instrumentPerformance=false;if(scene.kind==='jukebox')options.vocals=options.style==='westAfrican'?'both':'solo';else if(options.vocals==='solo'&&options.style==='westAfrican')options.vocals='both';if(!voiceDemo&&settings.serenadeVoice==='legacy')options.gameVoice='auto';}
     if(scene.kind==='danger'){options.vocals='none';options.intensity=.28;options.complexity='simple';options.tempo=82;}
-    if(voiceDemo)Object.assign(options,{style:'folk',tempo:86,intensity:.28,gameBattle:false,gameTitle:false,battleType:'auto',region:'forest',vocals:'solo',length:'short',lyrics:'Silver on the water\nLanterns on the shore\nI carry one small song\nUntil the night is gone'});
+    if(voiceDemo)Object.assign(options,{seed:189,performanceVocals:true,style:'folk',tempo:86,intensity:.28,gameBattle:false,gameTitle:false,battleType:'auto',region:'forest',vocals:'solo',length:'short',lyrics:'Silver on the water\nLanterns on the shore\nI carry one small song\nUntil the night is gone'});
     options.bmAudioProfile=voiceDemo?'layered':settings.arrangement;options.complexity=options.bmAudioProfile;if(options.bmAudioProfile==='simple')options.vocals='none';
     const directed=globalThis.BMDirector?BMDirector.options(scene,options):options;
     if(scene.vocalRequest)Object.assign(directed,{style:scene.performanceStyle,vocals:'solo',jukeboxVocals:true,performanceVocals:true,bmAudioProfile:'layered',complexity:'layered',gameLight:false,length:'medium',tempo:scene.performanceStyle==='ambient'?64:null});
@@ -108251,6 +108908,9 @@ const BattleMusic = (() => {
     player.dispose();
     if(!valid())throw Error('Cancelled');
   }
+  function useWorkshop(id){
+    return (id===46&&settings.bardTimbre==='workshop')||(id===55&&settings.twilightTimbre==='workshop');
+  }
   async function transition(scene,{renew=false,generated=false,voiceDemo=false}={}){
     const state=readScene();if(!engine?.ctx||engine.ctx.state!=='running'||!state.enabled||state.hidden)return;
     const token=++generation;incoming?.player?.dispose();incoming={token,scene,player:null};lastStatus='Preparing '+scene.profile;
@@ -108263,7 +108923,7 @@ const BattleMusic = (() => {
       let p,player;
       if(choice.source==='classic'){
         if([46,55].includes(choice.classicId))void BMActivity.reconnect();
-        player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,prepareLyrics:()=>BMActivity.reconnect(),beforeStart:()=>handoff(scene,token)});
+        player=new C.ClassicMusicPlayer(engine.ctx,engine.musicGain,{useWorkshop,seed:hash(sessionSeed+'|'+scene.key+'|'+revision),combat:['combat','boss'].includes(scene.kind),listening:scene.kind==='jukebox',fullVocals:scene.performance==='cherry'||scene.profile==='cherry',sfx:(...args)=>engine.play3DSFX(...args),lyricTransport:()=>typeof socket!=='undefined'?socket:null,prepareLyrics:()=>BMActivity.reconnect(),beforeStart:()=>handoff(scene,token)});
         incoming.player=player;
         try{await player.play(choice.classicId,scene.requestId?180:scene.kind==='jukebox'?jukeboxShuffleSeconds:['combat','boss'].includes(scene.kind)?repertoirePolicy.battleSeconds:scene.kind==='menu'?repertoirePolicy.menuSeconds:repertoirePolicy.mapSeconds);if(!player.playing)throw Error(player.errors[0]||'Classic score interrupted');p=player.project;}
         catch(error){player.dispose();if(token!==generation)return;if(scene.requestId)throw error;choice={...choice,source:'generated',classicId:null};lastStatus='Preparing a replacement for '+scene.profile;}
@@ -108278,7 +108938,7 @@ const BattleMusic = (() => {
       if(!player.playing)throw Error('Music preparation was interrupted.');
       const at=Math.max(engine.ctx.currentTime+.02,player.started),old=current;
       if(retiring){clearTimeout(retiring.timer);retiring.player.dispose();retiring=null;}
-      const fade=scene.performance==='cherry'?.75:scene.urgent?.2:.75;
+      const fade=voiceDemo?.08:scene.performance==='cherry'?.75:scene.urgent?.2:.75;
       player.activate(at,fade);stopPickup();current={scene,player,revision,token,choice};globalThis.BMCherryPerformance?.started(scene,player);commitPiece(scene,choice);incoming=null;changeAt=now();pacing.started(scene,changeAt);failures=0;
       // A committed take is consumed: returning to a map/fight does not replay take zero.
       revisions.set(scene.key,revision+1);while(revisions.size>96)revisions.delete(revisions.keys().next().value);
@@ -108363,6 +109023,26 @@ const BattleMusic = (() => {
   function stop(){if(readScene().mode==='jukebox')hold=true;stopPlayers();}
   function togglePause(){if(hold){hold=false;tick();}else stop();}
   function next(){if(!engine?.ctx)return;hold=false;const scene=resolve(readScene());transition(scene,{renew:true});}
+  function timbreControls(parent,includeSpeech=true){
+    const options=[['dialogueTimbre','NPC dialogue'],['bardTimbre','Taliesin'],['twilightTimbre','Twilight of the Gods']];
+    for(const [key,title] of options){
+      if(!includeSpeech&&key==='dialogueTimbre')continue;
+      const label=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+      caption.textContent=title;select.dataset.timbre=key;
+      for(const [value,text] of [['workshop','Workshop'],['original','Original']]){
+        const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);
+      }
+      select.value=settings[key];
+      select.onchange=()=>{
+        settings[key]=select.value==='workshop'?'workshop':'original';save();
+        for(const other of document.querySelectorAll('[data-timbre="'+key+'"]'))other.value=settings[key];
+      };
+      label.className='setting';label.append(caption,select);parent.append(label);
+    }
+    const hint=document.createElement('p');hint.className='muted';
+    hint.textContent=includeSpeech?'Both songs default to Original. Each choice applies from the next line, including in the overworld.':'Both songs default to Original. Your choice follows each song into the overworld. The next vocal entrance keeps its melody and range.';
+    parent.append(hint);
+  }
   function setLevel(kind,value){
     if(!['music','sfx','dialogue'].includes(kind))return;
     const level=settings[kind]=clamp(value,0,1);save();
@@ -108551,8 +109231,9 @@ const BattleMusic = (() => {
     const playing=!!current?.player?.playing&&!hold;
     updateLyrics(current?.scene.kind==='jukebox'?current.player:null);
     jukebox.querySelector('[data-jclassic-box]').hidden=jukeboxMode==='serenade';jukebox.querySelector('[data-jtheme-box]').hidden=classic;
+    jukebox.querySelector('[data-jcast]').hidden=jukeboxMode==='serenade';
     jukebox.querySelector('[data-jvoice-box]').hidden=classic;
-    const vocalStatus=jukebox.querySelector('[data-jvoice-status]');vocalStatus.textContent=current?.player?.vocalPreparation?.mode==='light-fallback'?'This browser could not prepare Workshop singing in the background; using Original / Light.':'Automatic singing is occasional: about 1 in 4 jukebox pieces and 1 in 8 exploration pieces. Try voice starts a short vocal piece.';
+    const vocalStatus=jukebox.querySelector('[data-jvoice-status]');vocalStatus.textContent=current?.player?.vocalPreparation?.mode==='light-fallback'?'This browser could not prepare Workshop singing in the background; using Original / Light.':'Workshop voices sing offline. Use Original / Light for lower processing cost. Regular Simple arrangements are instrumental.';
     jukebox.querySelector('[data-jtraining]').hidden=classic;jukebox.querySelector('[data-jtaste]').hidden=classic;
     jukebox.querySelector('[data-jclassic-mode]').setAttribute('aria-pressed',String(classic));
     jukebox.querySelector('[data-jserenade-mode]').setAttribute('aria-pressed',String(jukeboxMode==='serenade'));
@@ -108600,14 +109281,15 @@ const BattleMusic = (() => {
   function installJukebox(){
     const style=document.createElement('style');style.textContent=`#bm-serenade-jukebox{position:fixed;inset:0;z-index:1002;overflow:auto;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 18px 28px;background:#000;color:#ece7dc;font:15px/1.5 system-ui,sans-serif;touch-action:pan-y}#bm-serenade-jukebox [hidden],#bm-serenade-jukebox[hidden]{display:none!important}#bm-serenade-jukebox .inner{max-width:860px;margin:auto}#bm-serenade-jukebox header{display:flex;align-items:center;justify-content:space-between;gap:12px}#bm-serenade-jukebox h1{font:27px Georgia,serif;letter-spacing:.03em;margin:0;color:#dbc894}#bm-serenade-jukebox h2{font:23px Georgia,serif;margin:0 0 8px}#bm-serenade-jukebox .stage{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin:16px 0}#bm-serenade-jukebox figure{margin:0;text-align:center}#bm-serenade-jukebox canvas{display:block;width:100%;max-width:360px;aspect-ratio:1;margin:auto;background:#000}#bm-serenade-jukebox figcaption{min-height:3em;color:#cfbd91;font:16px Georgia,serif}#bm-serenade-jukebox .lyrics{border-left:2px solid #857752;padding:4px 14px;margin:14px 0;min-height:3.5em}#bm-serenade-jukebox .lyrics p{margin:5px 0;white-space:pre-line}#bm-serenade-jukebox [data-jlyric-line]{font:19px/1.55 Georgia,serif;color:#eedcaa}#bm-serenade-jukebox .card{border-top:1px solid #363124;padding-top:18px;margin:18px 0}#bm-serenade-jukebox button,#bm-serenade-jukebox select{font:inherit;color:inherit;border:1px solid #4f4939;border-radius:8px;background:#0d0d0d;padding:10px 12px;min-height:44px}#bm-serenade-jukebox button{cursor:pointer}#bm-serenade-jukebox button:disabled{opacity:.45}#bm-serenade-jukebox button[aria-pressed=true]{background:#232016;border-color:#c5b277;color:#f3e5b8}#bm-serenade-jukebox .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#bm-serenade-jukebox .modes button{flex:1}#bm-serenade-jukebox select{width:100%;margin-top:6px}#bm-serenade-jukebox progress{width:100%;accent-color:#c5b277;height:5px}#bm-serenade-jukebox .muted{color:#a5a196;font-size:13px}#bm-serenade-jukebox input[type=range]{width:100%;accent-color:#c5b277}#bm-serenade-jukebox button:focus-visible,#bm-serenade-jukebox select:focus-visible{outline:2px solid #f4da89;outline-offset:3px}@media(max-width:600px){#bm-serenade-jukebox .stage{grid-template-columns:1fr;gap:6px;margin-top:0}#bm-serenade-jukebox canvas{width:240px;max-width:78vw}#bm-serenade-jukebox h1{font-size:23px}#bm-serenade-jukebox .modes{margin:12px 0}}`;document.head.append(style);
     jukebox=document.createElement('section');jukebox.id='bm-serenade-jukebox';jukebox.hidden=true;jukebox.setAttribute('aria-label','Runestones jukebox');
-    jukebox.innerHTML='<div class="inner"><header><h1>Runestones Jukebox</h1><button data-jback>← Back</button></header><nav class="row modes" aria-label="Music source"><button data-jclassic-mode aria-pressed="true">Original songbook</button><button data-jserenade-mode aria-pressed="false">Serenade</button><button data-jmixed-mode aria-pressed="false">Mixed rotation</button></nav><div class="stage"><figure><canvas data-jvisual width="384" height="384" aria-label="Portrait display. Tap the coin to flick it toward the horizon."></canvas><figcaption data-jreading></figcaption><button data-jdisplay aria-label="Choose 2D, 3D, or all portraits">Portraits: All</button></figure><div><label data-jclassic-box>Original songs<select data-jclassic></select></label><label data-jtheme-box hidden>Serenade style<select data-jtheme></select></label><div data-jstyle-actions class="row" hidden><button data-jkeep>Keep this style</button><button data-jshuffle>Shuffle styles</button></div><div data-jvoice-box hidden><label>Serenade voice<select data-jvoice></select></label><button data-jtryvoice style="margin-top:10px">Try voice</button><p class="muted">Used for future Serenade songs. Original / Light is the default; traditional journeys use their own vocal phrasing. Lyrics retain English pronunciation. Taliesin and Twilight keep their original voices.</p><p data-jvoice-status class="muted" role="status"></p></div><div class="card"><h2 data-jtitle></h2><p data-jdetail class="muted"></p><div data-jlyrics class="lyrics" hidden><p data-jlyric-line></p><p data-jlyric-next class="muted"></p></div><p data-jstatus role="status"></p><progress></progress><div data-jtime class="muted"></div><div class="row"><button data-jprev>Previous</button><button data-jplay>Play</button><button data-jnext>Next song</button></div><div data-jtraining hidden><div class="row"><button data-jlike aria-pressed="false">♡ Like</button><button data-jdislike aria-pressed="false">Dislike & skip</button></div><p data-jmessage role="status" class="muted"></p></div></div><label>Music volume<input data-jvolume type="range" min="0" max="1" step=".01"></label></div></div><p class="muted">Choose 2D, 3D, or All portraits. Tap the coin to send it toward the horizon.</p><details class="card" data-jsfx-box><summary>Sound effects</summary><label>Effect<select data-jsfx></select></label><div class="row"><button data-jsfx-play>Play effect</button></div><label>Sound effects volume<input data-jsfx-volume type="range" min="0" max="1" step=".01"></label><p data-jsfx-status class="muted" role="status">Preview an effect alongside the music, or pause music to hear it alone.</p></details><details data-jtaste class="card" hidden><summary>Your musical taste</summary><p data-jvotes></p><p data-jtraits class="muted"></p><p class="muted">Ratings gently shape instrumentation, activity and phrasing. Stores the latest 128 votes.</p><div class="row"><button data-jexport>Export taste</button><button data-jimport>Import taste</button><button data-jreset>Reset taste</button></div><input data-jfile type="file" accept=".json,application/json" hidden></details></div>';
+    jukebox.innerHTML='<div class="inner"><header><h1>Runestones Jukebox</h1><button data-jback>← Back</button></header><nav class="row modes" aria-label="Music source"><button data-jclassic-mode aria-pressed="true">Original songbook</button><button data-jserenade-mode aria-pressed="false">Serenade</button><button data-jmixed-mode aria-pressed="false">Mixed rotation</button></nav><div class="stage"><figure><canvas data-jvisual width="384" height="384" aria-label="Portrait display. Tap the coin to flick it toward the horizon."></canvas><figcaption data-jreading></figcaption><button data-jdisplay aria-label="Choose 2D, 3D, or all portraits">Portraits: All</button></figure><div><label data-jclassic-box>Original songs<select data-jclassic></select></label><label data-jtheme-box hidden>Serenade style<select data-jtheme></select></label><div data-jstyle-actions class="row" hidden><button data-jkeep>Keep this style</button><button data-jshuffle>Shuffle styles</button></div><div data-jvoice-box hidden><label>Serenade voice<select data-jvoice></select></label><button data-jtryvoice style="margin-top:10px">Try voice</button><p class="muted">Workshop · Automatic picks a singer for each song. Try voice plays the same verse in the selected range. The original songbook has separate voice controls.</p><p data-jvoice-status class="muted" role="status"></p></div><div class="card"><h2 data-jtitle></h2><p data-jdetail class="muted"></p><div data-jlyrics class="lyrics" hidden><p data-jlyric-line></p><p data-jlyric-next class="muted"></p></div><p data-jstatus role="status"></p><progress></progress><div data-jtime class="muted"></div><div class="row"><button data-jprev>Previous</button><button data-jplay>Play</button><button data-jnext>Next song</button></div><div data-jtraining hidden><div class="row"><button data-jlike aria-pressed="false">♡ Like</button><button data-jdislike aria-pressed="false">Dislike & skip</button></div><p data-jmessage role="status" class="muted"></p></div></div><label>Music volume<input data-jvolume type="range" min="0" max="1" step=".01"></label></div></div><p class="muted">Choose 2D, 3D, or All portraits. Tap the coin to send it toward the horizon.</p><details class="card" data-jcast><summary>Songbook voices</summary></details><details class="card" data-jsfx-box><summary>Sound effects</summary><label>Effect<select data-jsfx></select></label><div class="row"><button data-jsfx-play>Play effect</button></div><label>Sound effects volume<input data-jsfx-volume type="range" min="0" max="1" step=".01"></label><p data-jsfx-status class="muted" role="status">Preview an effect alongside the music, or pause music to hear it alone.</p></details><details data-jtaste class="card" hidden><summary>Your musical taste</summary><p data-jvotes></p><p data-jtraits class="muted"></p><p class="muted">Ratings gently shape instrumentation, activity and phrasing. Stores the latest 128 votes.</p><div class="row"><button data-jexport>Export taste</button><button data-jimport>Import taste</button><button data-jreset>Reset taste</button></div><input data-jfile type="file" accept=".json,application/json" hidden></details></div>';
     for(const [value,label]of [['shuffle','Shuffle · original songs'],...C.SourceLibrary.engine.songCatalog.map(e=>[e.id,String(e.id).padStart(2,'0')+' · '+e.name])]){const o=document.createElement('option');o.value=value;o.textContent=label;jukebox.querySelector('[data-jclassic]').append(o);}
     const styleLabels={citadel:'Citadel',jrpg:'Adventure suite',everquest:'Wandering realms',mozart:'Classical chamber',bach:'Baroque counterpoint',chamber:'Castle chamber',battle:'Battle',boss:'Boss battle'};
     for(const [key,profile]of Object.entries(C.SongMaker.profiles)){jukeboxThemes['style:'+key]='Style · '+(styleLabels[key]||profile.label||profile.name||key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase()));}
     for(const [value,label]of Object.entries(jukeboxThemes)){const o=document.createElement('option');o.value=value;o.textContent=label;jukebox.querySelector('[data-jtheme]').append(o);}
+    timbreControls(jukebox.querySelector('[data-jcast]'),false);
     const voiceSelect=jukebox.querySelector('[data-jvoice]');
     for(const [value,label]of Object.entries(voiceChoices)){const o=document.createElement('option');o.value=value;o.textContent=label;voiceSelect.append(o);}
-    voiceSelect.value=settings.serenadeVoice;voiceSelect.onchange=()=>{settings.serenadeVoice=Object.hasOwn(voiceChoices,voiceSelect.value)?voiceSelect.value:'legacy';cache.clear();save();};
+    voiceSelect.value=settings.serenadeVoice;voiceSelect.onchange=()=>{settings.serenadeVoice=Object.hasOwn(voiceChoices,voiceSelect.value)?voiceSelect.value:'auto';cache.clear();save();};
     jukebox.querySelector('[data-jtryvoice]').onclick=async()=>{
       if(!engine?.ctx||engine.ctx.state!=='running'){hold=true;await MusicEngine.init();}
       if(!galleryListening&&readScene().mode!=='jukebox')return;
@@ -108700,7 +109382,7 @@ const BattleMusic = (() => {
     window.addEventListener('pagehide',releasePage);
     window.addEventListener('pageshow',event=>{if(event.persisted)handleVisibility();});
   }
-  return {enterGallery,leaveGallery,openGalleryMusic,openJukebox(back){jukeboxReturn=back||null;startGame='jukebox';preGame=3;hold=false;explicit=manual=null;window.settingsAudio=true;BMTouch.cancel();BMShell.sync();BMEngine.start();void MusicEngine.init();updateJukebox();},profiles,settings,attach,tick,play,stop,togglePause,cue,followScene,next,setLevel,setPersona,setArrangement,installUI,drawReading,openSettings(){if(panel){updatePanel();panel.showModal();}},
+  return {enterGallery,leaveGallery,openGalleryMusic,openJukebox(back){jukeboxReturn=back||null;startGame='jukebox';preGame=3;hold=false;explicit=manual=null;window.settingsAudio=true;BMTouch.cancel();BMShell.sync();BMEngine.start();void MusicEngine.init();updateJukebox();},profiles,settings,attach,tick,play,stop,togglePause,cue,followScene,next,setLevel,timbreControls,setPersona,setArrangement,installUI,drawReading,openSettings(){if(panel){updatePanel();panel.showModal();}},
     invalidateDirection(){tasteRevision++;cache.clear();},normalizeProfile,persona,optionsFor,resolve,voiceBudget,vocalLines,hash,region,threats,proximity,ambientKind,rateCurrent,
     spriteDisplay:Object.freeze({name:displaySpriteName,families:displayFamilies,model:makeDisplayModel}),
     get status(){return lastStatus;},get scene(){return desired;},get current(){return current;},
@@ -111466,6 +112148,48 @@ const BMTilePalette=(()=>{
  function at(d,x,y){const id=globalThis.BMLayers?.active(d)?BMLayers.minimalTile(d,x,y):d.maze?.[y]?.[x];return color(d,id,x,y);}
  return {color,at};
 })();globalThis.BMTilePalette=BMTilePalette;
+// Store only the active field's terrain. The moving player, services and
+// perceived creatures are painted separately at their exact screen positions.
+window.BMMinimap191=(()=>{
+ let last;
+ return function(d,c,left,top,size){
+  const n=d.maze.length,w=d.maze[0].length;
+  if(w!==n||n>512||n<1)return false;
+  const decor=BMGuildDecor.surface191(d.mapID);
+  let s=last;
+  if(!s||s.maze!==d.maze||s.id!==d.mapID||s.n!==n||s.visit!==d.musicVisitSerial||
+     s.decor!==decor||s.base!==d.floorColor||s.walls!==d.wallColors||s.floors!==d.floorColors){
+   const canvas=document.createElement('canvas');
+   canvas.width=canvas.height=n;
+   s=last={maze:d.maze,n,id:d.mapID,visit:d.musicVisitSerial,decor,base:d.floorColor,walls:d.wallColors,
+     floors:d.floorColors,canvas,g:canvas.getContext('2d'),cells:new Array(n*n),inks:new Map()};
+  }
+  // Check visible IDs each frame, including changed doors, cut walls, fog
+  // resets within the same maze and a new floor over the same coordinates.
+  const g=s.g,layers=d.layerCells;
+  for(const [id,ink] of s.inks)if(BMTilePalette.color(d,id)!==ink){
+   s.cells.fill(undefined);s.inks.clear();g.clearRect(0,0,n,n);break;
+  }
+  for(let y=0,i=0;y<n;y++){
+   const seen=d.explored[y],row=d.maze[y];
+   for(let x=0;x<n;x++,i++){
+    const old=s.cells[i];
+    if(seen?.[x]!==1){
+     if(old!==undefined){g.clearRect(x,y,1,1);s.cells[i]=undefined;}
+     continue;
+    }
+    const id=layers?.[i]?.length?BMLayers.minimalTile(d,x,y):row[x];
+    if(old===id)continue;
+    s.cells[i]=id;
+    if(!s.inks.has(id))s.inks.set(id,BMTilePalette.color(d,id));
+    const ink=id<=0&&decor?.get(x+','+y)||s.inks.get(id);
+    if(old!==undefined)g.clearRect(x,y,1,1);
+    g.fillStyle=ink;g.fillRect(x,y,1,1);
+   }
+  }
+  c.save();c.imageSmoothingEnabled=false;c.drawImage(s.canvas,left,top,size,size);c.restore();return true;
+ };
+})();
 const BMMinimalTiles=(()=>{
  const cache=new Map(),size=48;
  function image(scene,id){
@@ -114666,6 +115390,8 @@ const BMShell=(()=>{
         window.dispatchEvent(new Event('bm-graphics-change'));
         BMPrism156.controls(display59);
         BMGround157.controls(display59);
+        el('h3',soundPanel,'Voices');
+        BattleMusic.timbreControls(soundPanel);
         BMDirector.controls(soundPanel);
         button(soundPanel,'Advanced music settings',()=>BattleMusic.openSettings());
         const volume=el('label',soundPanel,null,'setting');el('span',volume,'Master volume');const v=el('input',volume);v.type='range';v.min=0;v.max=1;v.step=.01;v.value=MusicEngine.outputVolume;v.oninput=()=>MusicEngine.setVolume(v.value);
@@ -116108,6 +116834,11 @@ const BM_RELEASE=(()=>{
 })();globalThis.BM_RELEASE=BM_RELEASE;
 const BM_GAME_STATE = 'Runestones is a playable demo. Begin in Haven to explore, learn a class and follow the guild’s stories. Play card battles in Adventure, face the CPU or a second player on one device, or command a party in Tactics. Explore from pole to pole by land, sea and ice. Visit ancient settlements on foot and watch wildlife along the trails and wetlands. Read Tarot under the Wand, or visit the Gallery to browse cards, listen to music and read lore.';
 const BM_DEVLOG = [
+ ['v202 r191 · Open Horizons','Tap a generated planet in .hack//atlas to choose a landing and teleport. Find a way across blocked borders. Turn the Tactics board to see the field models from every side. Walking and turning in ISO take less drawing work.'],
+ ['v202 r190 · Words and Breath','Workshop voices share improved English pronunciation and smoother vowel transitions. Listen to how a guard asks a question or calls out a warning. In harmony the lead carries the consonants. Taliesin and Twilight of the Gods still default to Original. Choose Workshop for either under Settings → Sound → Voices.'],
+ ['v202 r189 · The Original Songbook','Taliesin and Twilight of the Gods start with their original voices again, including in the overworld. Choose Workshop for either song under Settings → Sound → Voices or Jukebox → Songbook voices. Each song remembers its own choice. NPC dialogue and Serenade keep their settings.'],
+ ['v202 r188 · Familiar Voices','NPC dialogue now follows the speaker’s inflection through connected words. Taliesin and Twilight of the Gods use the Workshop singer with their original notes, ranges and harmonies. Choose Settings → Sound to switch any of the three back to Original.'],
+ ['v202 r187 · Breath and Song','Open Jukebox → Serenade and choose Try voice. Listen for the shape of a sustained vowel, the pitch between two notes and the softer end of each line. Workshop · Automatic is the new default for generated singing. You can still select Original / Light. Taliesin and Twilight of the Gods keep their original performances.'],
  ['v202 r185 · A Face in the Crowd','Pass 59E.2 · Look for the Hunter tracking paw prints, the King studying his map and the Neophyte coaxing a flame from a book. Egret portraits have new faces, expressions and poses.'],
  ['v202 r184 · Feather and Flame','Card art · Native Egret illustrations, a new dance step and an obsidian mantle for the Fire Spirit. The optional gallery archive loads one painting at a time.'],
  ['v202 r183 · A Sky in Your Hands','Pass 59D.7 · Generate a galaxy in Mapmaker. Tap an orbit to edit its world. Take your galaxy and edited worlds with you in one backup.'],
@@ -125990,7 +126721,7 @@ const BMPlayablePlanet50=(()=>{
  // Planet surfaces share the edition renderer and field simulation. Their
  // map numbers encode the orbit and region, so loading a save needs no catalog.
  const sector182=new WeakMap(),zone182=new WeakMap(),worlds182=new Map();
- let hooked182=false,shown182=null;
+ let hooked182=false,shown182=null,debug191=false;
  const world182=id=>worlds182.get(BMOrbits182.decode(+id));
  const surface182=id=>world182(id)||state;
  function survey182(body){
@@ -126188,8 +126919,121 @@ const BMPlayablePlanet50=(()=>{
  }
  function gateNPC(id,p,to,arrival,name){return {index:id,x:p.x,y:p.y,sprite:99,name,role:'portal',state:'stationary',alignment:'friendly',level:0,color:'#78d7e5',deck:[arrival.x,arrival.y,to,arrival.dir??1],customDialogue:[],options:[],yesActions:[],noActions:[],endActions:[],deathActions:[]};}
  function edgeInfo(m,id,x,y){const g=m.plan.geography,r=cell(g,id);if(!r||!Number.isFinite(x)||!Number.isFinite(y))return null;const side=x<0?3:x>=N?1:y<0?0:y>=N?2:-1;if(side<0)return null;const other=neighbor(g,r,side),t=Math.floor(side%2?y:x);if(!other||t<0||t>=N)return null;const next=number(g,other.column,other.row),src=side===0?[t,0]:side===1?[99,t]:side===2?[t,99]:[0,t],dst=side===0?[t,99]:side===1?[0,t]:side===2?[t,0]:[99,t],landing=side===0?[t,98]:side===1?[1,t]:side===2?[t,1]:[98,t];return {next,src,dst,landing,dir:side};}
- function edge(d,x,y){const state=surface182(d.mapID);if(!state||!state.maps.has(surface169.get(+d.mapID)??Number(d.mapID)))return null;const info=edgeInfo(state.manifest,d.mapID,x,y);if(!info)return false;const a=state.maps.get(surface169.get(+d.mapID)??Number(d.mapID)).maze,b=state.maps.get(info.next).maze,open=(maze,p)=>[0,92,94].includes(maze[p[1]]?.[p[0]]);return open(a,info.src)&&open(b,info.dst)&&open(b,info.landing);}
- function cross(d,x,y){const state=surface182(d.mapID);if(d.isDead||d.isDying||d.isLoading||d.currentEnemy&&!d.currentEnemy.isDead||!edge(d,x,y))return false;const e=edgeInfo(state.manifest,d.mapID,x,y);return BMSouthernRoads.enter(d,joined169.get(e.next)??e.next,{x:e.landing[0]+.5,y:e.landing[1]+.5,dir:e.dir,groundZ:0});}
+ // The country across a border can change before the second square.
+ // Use the first step when the usual inset would hit a cliff or skip a shore.
+ function route191(d,x,y){
+  const s=surface182(d.mapID),from=surface169.get(+d.mapID)??+d.mapID;
+  if(!s?.maps.has(from))return null;
+  const e=edgeInfo(s.manifest,d.mapID,x,y);if(!e)return false;
+  const a=d.maze||s.maps.get(from).maze,map=s.maps.get(e.next),b=map.maze;
+  const open=(maze,[u,v])=>{const n=maze[v]?.[u];return n===0||n===92||n===94;};
+  if(!open(a,e.src)||!open(b,e.dst))return false;
+  const vacant=([u,v])=>!map.npcs?.some(n=>!n.nonBlocking&&!n.isDead&&n.visible!==false&&Math.floor(n.x)===u&&Math.floor(n.y)===v);
+  if(!open(b,e.landing)||!vacant(e.landing)||b[e.dst[1]][e.dst[0]]===0&&b[e.landing[1]][e.landing[0]]!==0){
+   if(!vacant(e.dst))return false;
+   e.landing=e.dst;
+  }
+  return e;
+ }
+ function edge(d,x,y){const path=route191(d,x,y);return path===null?null:!!path;}
+ let nextHint191=0;
+ function borderHint191(d,x,y){
+  const s=surface182(d.mapID);if(!s?.maps.has(surface169.get(+d.mapID)??+d.mapID)||performance.now()<nextHint191)return;
+  nextHint191=performance.now()+2200;
+  const vertical=x<0||x>=N,t=vertical?y:x;
+  const note=text=>BMInteract.report(text,false);
+  if(!edgeInfo(s.manifest,d.mapID,x,y))return note(y<0?'North pole · follow the coast east or west.':'South pole · follow the coast east or west.');
+  for(let gap=1;gap<N;gap++)for(const i of [t-gap,t+gap]){
+   if(i<0||i>=N)continue;
+   const e=route191(d,vertical?x:i,vertical?i:y);
+   if(!e||d.maze[e.src[1]][e.src[0]]!==0)continue;
+   return note('There is a crossing '+(vertical?(i<t?'north':'south'):(i<t?'west':'east'))+' at ('+e.src.join(', ')+').');
+  }
+  note('No clear land crossing here. Try another coast.');
+ }
+ function cross(d,x,y){
+  const e=route191(d,x,y);
+  if(!e||d.isDead||d.isDying||d.isLoading||d.currentEnemy&&!d.currentEnemy.isDead)return false;
+  const id=joined169.get(e.next)??e.next;
+  if(!BMSouthernRoads.enter(d,id,{x:e.landing[0]+.5,y:e.landing[1]+.5,dir:e.dir,groundZ:0}))return false;
+  d._knockbackRecoil=d.pendingJumpTrigger=null;d._travelAngle=undefined;d._isoMoving=false;
+  return true;
+ }
+ // A point belongs to one mounted planet. It must never resolve against
+ // the previous globe, the unrotated campaign numbering, or a town alias.
+ function landing191(s,column,row,x,y,live=false){
+  const g=s.manifest.plan.geography,sid=number(g,column,row),map=s.maps.get(sid);
+  const id=joined169.get(sid)??sid;
+  if(!map||MAP_DB[id]!==map)return null;
+  const maze=live?Dungeon.maze:map.maze,units=live?Dungeon.npcs:map.npcs;
+  const occupied=new Set();
+  for(const n of units||[])if(!n.isDead&&n.visible!==false&&!n.nonBlocking)occupied.add((n.y|0)*N+(n.x|0));
+  const free=(u,v)=>u>0&&v>0&&u<N-1&&v<N-1&&maze[v]?.[u]===0&&!occupied.has(v*N+u)&&
+   !(map.creator?.elevation?.[v]?.[u]>0)&&
+   (live?!BMLayers.blocked(Dungeon,u+.5,v+.5,0):!map.slabs?.length||BMLayers.placement(map,u+.5,v+.5,0));
+  let best=null,distance=Infinity;
+  for(let r=0;r<N&&r*r<=distance;r++){
+   for(let v=Math.max(1,y-r);v<=Math.min(N-2,y+r);v++){
+    const step=Math.abs(v-y)===r?1:2*r;
+    for(let u=x-r;u<=x+r;u+=step){
+     const score=(x-u)**2+(y-v)**2;
+     if(score>=distance||!free(u,v)||!(free(u+1,v)||free(u-1,v)||free(u,v+1)||free(u,v-1)))continue;
+     distance=score;best={id,x:u+.5,y:v+.5,groundZ:0,dir:0};
+    }
+   }
+  }
+  return best;
+ }
+ function select191(s,u,v){
+  const g=s.manifest.plan.geography;
+  const x=Math.max(0,Math.min(g.columns*N-1,Math.floor(u*g.columns*N)));
+  const y=Math.max(0,Math.min(g.rows*N-1,Math.floor(v*g.rows*N)));
+  const c=Math.floor(x/N),r=Math.floor(y/N);
+  selected={column:c,row:r,x:x%N,y:y%N};
+  if(BMHackSky58.active)selected.to=landing191(s,c,r,x%N,y%N);
+  draw();
+ }
+ function jump191(s,close){
+  const d=Dungeon,show=t=>overlay.querySelector('[data-region]').textContent=t;
+  if(!BMHackSky58.active||s!==shown182||s!==surface182(d.mapID)||!visible||!selected?.to||overlay.inert)return;
+  if(d.isDead||d.isDying||d.isLoading||d.inCombat||d.isThreatNearby||d.currentEnemy&&!d.currentEnemy.isDead||
+     d.status==='dueling'||d.activeEscortQuest||d.activeEscorts?.length||d.isCinematic||d.isProcessingActions||
+     d.isCasting||BMPlayerMotion.airborne||d.isSlidingToTile||globalThis.BMCrossing141?.transferring168||
+     BMOnline.publicState()?.self?.combatUntil>Date.now())return show('Finish combat or escort duty and stand on safe ground before teleporting.');
+  const {column,row,x,y,to}=selected,p=landing191(s,column,row,x,y);
+  if(!p||p.id!==to.id||p.x!==to.x||p.y!==to.y){selected.to=p;draw();return;}
+  const back={x:d.x,y:d.y,dir:d.dir,groundZ:d.groundZ||0},from=d.mapID;
+  const moved=from!==p.id;
+  if(moved&&!BMSouthernRoads.enter(d,p.id,{x:p.x,y:p.y,dir:p.dir,groundZ:0}))return show('Travel is unavailable here.');
+  // Population and live collision can change when a lazy map opens.
+  const actual=landing191(s,column,row,p.x|0,p.y|0,true);
+  if(!actual){
+   if(moved)BMSouthernRoads.enter(d,from,back);
+   return show('No clear landing remains. Choose another region.');
+  }
+  close();BMFishing.cancel();
+  d.settleInvite58({spawnX:actual.x,spawnY:actual.y});
+  d._travelAngle=undefined;d.projectiles=[];d.currentSpeaker=d.currentEnemy=null;
+  startGame=preGame='explore';d.saveGame();globalThis.BMCrossing141?.position168(true);
+  BMInteract.report((MAP_DB[d.mapID]?.name||'Arrival')+' · '+(actual.x|0)+', '+(actual.y|0));
+ }
+ function point191(s,c,w,h){
+  const jump=BMHackSky58.active,go=overlay.querySelector('[data-jump191]'),p=s.manifest.plan,g=p.geography;
+  go.hidden=!jump;go.disabled=!selected?.to;
+  const r=selected&&s.maps.get(number(g,selected.column,selected.row)),here=MAP_DB[Dungeon.mapID]?.name||p.name;
+  const label=overlay.querySelector('[data-region]');
+  if(!jump){label.textContent=(r?r.name+' · ':'')+'You are in '+here+(s.body?'. Cyan marks your position. Browse only.':'. Gold marks settlements. Cyan marks you. Browse only.');return;}
+  if(selected?.x==null){label.textContent=here+' · Tap the map or globe to choose a landing.';return;}
+  const t=selected.to,x=t?t.x:selected.x+.5,y=t?t.y:selected.y+.5;
+  const u=(selected.column+x/N)/g.columns,v=(selected.row+y/N)/g.rows;
+  const q=mode==='globe'?BMPlanet49.projectUV(u,v,BMPlanet49.rotation(lon,lat)):null,radius=Math.min(w,h)*.46*zoom;
+  if(q||mode==='map'){
+   const px=q?w/2+q.x*radius:u*w,py=q?h/2-q.y*radius:v*h;
+   c.save();c.beginPath();c.arc(px,py,9,0,Math.PI*2);
+   c.lineWidth=6;c.strokeStyle='#142124';c.stroke();c.lineWidth=3;c.strokeStyle=t?'#ffcf56':'#ff896f';c.stroke();c.restore();
+  }
+  label.textContent=(r?.name||p.name)+' · '+(t?((x|0)!==selected.x||(y|0)!==selected.y?'Nearest dry ground · ':'')+(x|0)+', '+(y|0):'No safe land here. Pick another region.');
+ }
  function position(id,d){const state=surface182(id);if(!state)return null;const g=state.manifest.plan.geography,r=cell(g,id);if(r)return {column:r.column,row:r.row,u:(r.column+Math.max(0,Math.min(99.99,d.x))/N)/g.columns,v:(r.row+Math.max(0,Math.min(99.99,d.y))/N)/g.rows};let local=state.local.get(Number(id));if(local?.pocket132)local=state.local.get(BMContent.mapNumber(state.manifest.pack.id,local.pocket132.home));if(!local)return null;const s=[...state.manifest.plan.settlements,...state.manifest.plan.sacredSites].find(s=>s.id===local.worldSite.site);if(!s)return null;const r0=state.byRegion.get(s.regionId);if(!r0)return null;return {column:r0.column,row:r0.row,u:(r0.column+(s.x+.5)/N)/g.columns,v:(r0.row+(s.y+.5)/N)/g.rows};}
  function allowed(id){return !!state&&(state.maps.has(Number(id))||state.local.has(Number(id))||Number(id)===888);}
  function visiting(id){return !!state&&Number(id)!==888&&allowed(id);}
@@ -126224,17 +127068,17 @@ const BMPlayablePlanet50=(()=>{
  function hashIndex(s){return BMContent.hash(s)%100000000;}
  function draw(){const state=surface182(Dungeon.mapID);if(!overlay||!state)return;const p=state.manifest.plan,g=p.geography,o=BMPlanet49.overview(p.seed,g),cv=overlay.querySelector('canvas'),c=cv.getContext('2d'),w=cv.width,h=cv.height,cur=position(Dungeon.mapID,Dungeon),tex=BMPlanet49.texture(o);const marker=(x,y,color,r=4)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();c.strokeStyle='#172025';c.stroke();};if(mode==='globe'){const pixels=c.createImageData(w,h),rot=BMPlanet49.rotation(lon,lat),radius=Math.min(w,h)*.46*zoom;BMPlanet49.renderGlobePixels(pixels.data,w,h,radius,rot,tex,o.w,o.h);c.putImageData(pixels,0,0);for(const gate of state.manifest.gates){const r=state.byRegion.get(gate.region),q=BMPlanet49.projectUV((r.column+(gate.gate.x+.5)/N)/g.columns,(r.row+(gate.gate.y+.5)/N)/g.rows,rot);if(q)marker(w/2+q.x*radius,h/2-q.y*radius,'#ffe3a0',3);}if(cur){const q=BMPlanet49.projectUV(cur.u,cur.v,rot);if(q)marker(w/2+q.x*radius,h/2-q.y*radius,'#7ef4ec',5);}}
   else{const dx=w/o.w,dy=h/o.h;for(let y=0;y<o.h;y++)for(let x=0;x<o.w;x++){c.fillStyle=BMPlanet49.color(o.pixels[y*o.w+x],g);c.fillRect(x*dx,y*dy,dx+.5,dy+.5);}c.strokeStyle='#dce6de55';c.lineWidth=.7;for(let x=0;x<=g.columns;x++){c.beginPath();c.moveTo(w*x/g.columns,0);c.lineTo(w*x/g.columns,h);c.stroke();}for(let y=0;y<=g.rows;y++){c.beginPath();c.moveTo(0,h*y/g.rows);c.lineTo(w,h*y/g.rows);c.stroke();}for(const gate of state.manifest.gates){const r=state.byRegion.get(gate.region);const site=MAP_DB[BMContent.mapNumber(state.manifest.pack.id,gate.town)]?.streets169;marker((r.column+(site?site.w/2:gate.gate.x+.5)/N)*w/g.columns,(r.row+(site?site.h/2:gate.gate.y+.5)/N)*h/g.rows,'#ffe3a0',3);}if(cur)marker(cur.u*w,cur.v*h,'#7ef4ec',5);if(!state.body)globalThis.BMMoonwell137?.chart(c,w,h,cur);if(selected){c.strokeStyle='#ffe3a0';c.lineWidth=2;c.strokeRect(selected.column*w/g.columns,selected.row*h/g.rows,w/g.columns,h/g.rows);}}
-  const r=selected&&state.maps.get(number(g,selected.column,selected.row));overlay.querySelector('[data-region]').textContent=(r?r.name+' · ':'')+'You are in '+(MAP_DB[Dungeon.mapID]?.name||p.name)+(state.body?'. Cyan marks your position. Browse only.':'. Gold: settlements · cyan: you. Browse only.');
+  point191(state,c,w,h);
  }
  function syncAtlas(){const state=surface182(Dungeon.mapID);
   if(shown182!==state){overlay?.remove();overlay=null;visible=false;shown182=state;selected=null;zoom=1;lon=lat=0;mode='map';}
   if(!state)return false;
   if(!window.BM_PLANET_EDITION&&!state.body&&!visiting(Dungeon.mapID)){if(overlay)overlay.hidden=true;visible=false;return false;}
-  const active=!!Dungeon.isViewingWorld;if(!active){if(overlay)overlay.hidden=true;visible=false;return true;}if(!overlay){overlay=document.createElement('section');overlay.id='bm-planet-atlas50';overlay.style.cssText='position:fixed;inset:0;z-index:16001;background:#071018;color:#f0e5ce;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;box-sizing:border-box;font:15px system-ui;overflow:auto;';overlay.innerHTML='<style>#bm-planet-atlas50[hidden]{display:none!important}#bm-planet-atlas50 button{background:#283c47;border:1px solid #82989a;color:#fff;padding:8px 12px;border-radius:6px;font:inherit}#bm-planet-atlas50 canvas{max-width:100%;max-height:65vh;object-fit:contain;touch-action:none}</style><strong data-world></strong><div><button data-map>Regional map</button> <button data-globe>Globe</button> <button data-minus>−</button> <button data-plus>+</button> <button data-close>Close</button></div><canvas width="640" height="320"></canvas><small data-region></small>';document.body.append(overlay);overlay.querySelector('[data-world]').textContent=state.manifest.plan.name+(state.body?' · '+(state.star.name||'Site '+state.star.index)+' · Orbit '+(state.body.index+1):' · local planet');const cv=overlay.querySelector('canvas');overlay.querySelector('[data-map]').onclick=()=>{mode='map';draw();};overlay.querySelector('[data-globe]').onclick=()=>{mode='globe';draw();};overlay.querySelector('[data-minus]').onclick=()=>{zoom=Math.max(.25,zoom/1.3);draw();};overlay.querySelector('[data-plus]').onclick=()=>{zoom=Math.min(2.5,zoom*1.3);draw();};const close=()=>{globalThis.BMHackSky58?.stop();Dungeon.isViewingWorld=Dungeon.isViewingAtlas=Dungeon.isTeleporting=false;overlay.hidden=true;visible=false;BMTouch.cancel();BMMenuInput.reset();};overlay.querySelector('[data-close]').onclick=close;let down=null;cv.onpointerdown=e=>{down={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY};cv.setPointerCapture?.(e.pointerId);};cv.onpointermove=e=>{if(!down||down.id!==e.pointerId||mode!=='globe')return;lon-=(e.clientX-down.x)*.012/zoom;lat=Math.max(-1.5,Math.min(1.5,lat+(e.clientY-down.y)*.012/zoom));down.x=e.clientX;down.y=e.clientY;draw();};cv.onpointerup=e=>{if(!down||down.id!==e.pointerId)return;const tap=Math.hypot(e.clientX-down.ox,e.clientY-down.oy)<7;down=null;if(!tap)return;const a=cv.getBoundingClientRect(),x=(e.clientX-a.left)/a.width*cv.width,y=(e.clientY-a.top)/a.height*cv.height,g=state.manifest.plan.geography;let u=x/cv.width,v=y/cv.height;if(mode==='globe'){const radius=Math.min(cv.width,cv.height)*.46*zoom,q=BMPlanet49.spherePoint((x-cv.width/2)/radius,(cv.height/2-y)/radius,BMPlanet49.rotation(lon,lat));if(!q)return;u=q.u;v=q.v;}selected={column:Math.max(0,Math.min(g.columns-1,Math.floor(u*g.columns))),row:Math.max(0,Math.min(g.rows-1,Math.floor(v*g.rows)))};draw();};cv.onpointercancel=()=>down=null;for(const e of ['pointerdown','pointerup','pointermove','mousedown','mouseup','touchstart','touchmove','touchend','click','wheel','keydown','keyup'])overlay.addEventListener(e,v=>{v.stopPropagation();if(e==='keydown'&&v.key==='Escape')close();});}
-  overlay.hidden=false;if(!visible){visible=true;const cur=position(Dungeon.mapID,Dungeon);if(!state.body)globalThis.BMMoonwell137?.directory(overlay,cur);selected=cur?{column:cur.column,row:cur.row}:null;BMTouch.cancel();BMMenuInput.reset();draw();}return true;
+  const active=!!Dungeon.isViewingWorld;if(!active){if(overlay)overlay.hidden=true;visible=false;return true;}if(!overlay){overlay=document.createElement('section');overlay.id='bm-planet-atlas50';overlay.style.cssText='position:fixed;inset:0;z-index:16001;background:#071018;color:#f0e5ce;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;box-sizing:border-box;font:15px system-ui;overflow:auto;';overlay.innerHTML='<style>#bm-planet-atlas50[hidden]{display:none!important}#bm-planet-atlas50 button{background:#283c47;border:1px solid #82989a;color:#fff;padding:8px 12px;border-radius:6px;font:inherit}#bm-planet-atlas50{justify-content:safe center!important;text-align:center;overscroll-behavior:contain}#bm-planet-atlas50>*{flex:none}#bm-planet-atlas50 canvas{width:min(100%,640px,100vh);height:auto;aspect-ratio:2;touch-action:none}#bm-planet-atlas50 [data-jump191]{background:#f0cf83;color:#1b2220;font-weight:700;min-height:44px;min-width:158px}#bm-planet-atlas50 [data-jump191]:disabled{background:#33454d;color:#d0d4d0}#bm-planet-atlas50 [data-jump191][hidden]{display:none}@media(max-height:485px){#bm-planet-atlas50{gap:4px!important;padding:4px!important;font-size:13px!important}#bm-planet-atlas50 canvas{width:min(100%,640px,calc(200vh - 372px))}}</style><strong data-world></strong><div><button data-map>Regional map</button> <button data-globe>Globe</button> <button data-minus>−</button> <button data-plus>+</button> <button data-close>Close</button></div><canvas width="640" height="320"></canvas><small data-region role="status"></small><button type="button" data-jump191 hidden disabled>Teleport</button>';document.body.append(overlay);overlay.querySelector('[data-world]').textContent=state.manifest.plan.name+(state.body?' · '+(state.star.name||'Site '+state.star.index)+' · Orbit '+(state.body.index+1):' · local planet');const cv=overlay.querySelector('canvas');overlay.querySelector('[data-map]').onclick=()=>{mode='map';draw();};overlay.querySelector('[data-globe]').onclick=()=>{mode='globe';draw();};overlay.querySelector('[data-minus]').onclick=()=>{zoom=Math.max(.25,zoom/1.3);draw();};overlay.querySelector('[data-plus]').onclick=()=>{zoom=Math.min(2.5,zoom*1.3);draw();};const close=()=>{globalThis.BMHackSky58?.stop();Dungeon.isViewingWorld=Dungeon.isViewingAtlas=Dungeon.isTeleporting=false;overlay.hidden=true;visible=false;BMTouch.cancel();BMMenuInput.reset();};overlay.querySelector('[data-close]').onclick=close;overlay.querySelector('[data-jump191]').onclick=()=>jump191(state,close);let down=null;cv.onpointerdown=e=>{down={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY};cv.setPointerCapture?.(e.pointerId);};cv.onpointermove=e=>{if(!down||down.id!==e.pointerId||mode!=='globe')return;lon-=(e.clientX-down.x)*.012/zoom;lat=Math.max(-1.5,Math.min(1.5,lat+(e.clientY-down.y)*.012/zoom));down.x=e.clientX;down.y=e.clientY;draw();};cv.onpointerup=e=>{if(!down||down.id!==e.pointerId)return;const tap=Math.hypot(e.clientX-down.ox,e.clientY-down.oy)<7;down=null;if(!tap)return;const a=cv.getBoundingClientRect(),x=(e.clientX-a.left)/a.width*cv.width,y=(e.clientY-a.top)/a.height*cv.height,g=state.manifest.plan.geography;let u=x/cv.width,v=y/cv.height;if(mode==='globe'){const radius=Math.min(cv.width,cv.height)*.46*zoom,q=BMPlanet49.spherePoint((x-cv.width/2)/radius,(cv.height/2-y)/radius,BMPlanet49.rotation(lon,lat));if(!q)return;u=q.u;v=q.v;}select191(state,u,v);};cv.onpointercancel=()=>down=null;for(const e of ['pointerdown','pointerup','pointermove','mousedown','mouseup','touchstart','touchmove','touchend','click','wheel','keydown','keyup'])overlay.addEventListener(e,v=>{v.stopPropagation();if(e==='keydown'&&v.key==='Escape')close();});}
+  overlay.hidden=false;if(!visible||debug191!==BMHackSky58.active){visible=true;debug191=BMHackSky58.active;const cur=position(Dungeon.mapID,Dungeon);if(!state.body)globalThis.BMMoonwell137?.directory(overlay,cur);selected=cur?{column:cur.column,row:cur.row}:null;BMTouch.cancel();BMMenuInput.reset();draw();}return true;
  }
  function startingLocations(){if(!state)return [];const m=state.manifest,ids=[m.start,...m.plan.startingSettlements.filter(id=>id!==m.start)];return ids.flatMap(id=>{const gate=m.gates.find(g=>g.site===id),site=m.plan.settlements.find(s=>s.id===id);if(!gate||!site)return [];const mapID=BMContent.mapNumber(m.pack.id,gate.town);if(!state.local.has(mapID))return [];return [{id,name:site.name,description:globalThis.BMMoonwell137?.welcome(mapID)||(id===m.start?'Default starting hub for this planet.':'Begin at this generated starting hub.'),spawn:{mapID,...gate.townSpawn,groundZ:0}}];});}
- return {restore182,landing182,orbit182:id=>world182(id)?.body,tradeEdge175:(id,x,y)=>{const s=surface182(id);return s?edgeInfo(s.manifest,id,x,y):null;},field170:r=>{if(zone182.has(r))return zone182.get(r);const plan=state?.manifest?.plan,g=plan?.geography,roads=[];if(g)for(let i=0;i<4;i++){const a=neighbor(g,r,i),t=a&&state.maps.get(number(g,a.column,a.row))?.streets169;if(t)roads.push({side:['north','east','south','west'][i],rows:i%2?t.rows:[t.bend]});}return {key:state?.manifest?.namespace,env:g?.terrain?.environment,culture:r?.cultureId,lore:plan?.cultures?.find(c=>c.id===r?.cultureId),roads};},migrate169,groundTypes157:id=>types157.get(surface169.has(+id)?MAP_DB[id].maze:surface182(id)?.cache.get(+id)),compile,verify,exportHTML,makeMaps,terrain,number,cell,neighbor,edgeInfo,townGate,install,allowed,visiting,syncAtlas,startingLocations,get start(){return window.BM_PLANET_EDITION?state?.start||null:null;},get name(){return state?.manifest.plan.name||'';},get active(){return !!state&&!!window.BM_PLANET_EDITION;},get mapCount(){return state?.maps.size||0;},get loadedCount(){return state?.cache.size||0;}};
+ return {borderHint191,restore182,landing182,orbit182:id=>world182(id)?.body,tradeEdge175:(id,x,y)=>{const s=surface182(id);return s?edgeInfo(s.manifest,id,x,y):null;},field170:r=>{if(zone182.has(r))return zone182.get(r);const plan=state?.manifest?.plan,g=plan?.geography,roads=[];if(g)for(let i=0;i<4;i++){const a=neighbor(g,r,i),t=a&&state.maps.get(number(g,a.column,a.row))?.streets169;if(t)roads.push({side:['north','east','south','west'][i],rows:i%2?t.rows:[t.bend]});}return {key:state?.manifest?.namespace,env:g?.terrain?.environment,culture:r?.cultureId,lore:plan?.cultures?.find(c=>c.id===r?.cultureId),roads};},migrate169,groundTypes157:id=>types157.get(surface169.has(+id)?MAP_DB[id].maze:surface182(id)?.cache.get(+id)),compile,verify,exportHTML,makeMaps,terrain,number,cell,neighbor,edgeInfo,townGate,install,allowed,visiting,syncAtlas,startingLocations,get start(){return window.BM_PLANET_EDITION?state?.start||null:null;},get name(){return state?.manifest.plan.name||'';},get active(){return !!state&&!!window.BM_PLANET_EDITION;},get mapCount(){return state?.maps.size||0;},get loadedCount(){return state?.cache.size||0;}};
 })();globalThis.BMPlayablePlanet50=BMPlayablePlanet50;
 
 /* r51: shared projection and depth-ordered picking for Creator views only. */
@@ -131031,7 +131875,7 @@ const BMGuildDecor=(()=>{
   }c.restore();
  }
  function clipCoast(id){const m=MAP_DB[id],rows=surfaces.get(id);if(!rows)return;const out=[],wet=(x,y)=>[92,93,94,95].includes(m.maze[y]?.[x]);for(const q of rows){const x0=Math.max(0,Math.floor(q.x)),x1=Math.min(100,Math.ceil(q.x+q.w)),y0=Math.max(0,Math.floor(q.y)),y1=Math.min(100,Math.ceil(q.y+q.h));let hit=false;for(let y=y0;y<y1&&!hit;y++)for(let x=x0;x<x1;x++)if(wet(x,y)){hit=true;break;}if(!hit||q.points){out.push(q);continue;}for(let y=y0;y<y1;y++)for(let x=x0;x<x1;){if(wet(x,y)){x++;continue;}let end=x+1;while(end<x1&&!wet(end,y))end++;const left=Math.max(q.x,x),top=Math.max(q.y,y);out.push({...q,x:left,y:top,w:Math.min(q.x+q.w,end)-left,h:Math.min(q.y+q.h,y+1)-top});x=end;}}addSurface(id,out);}
- return {floor,tile,indoor,rawAddSurface:addSurface,rawAppendSurface:(id,quads)=>addSurface(id,[...(surfaces.get(id)||[]),...quads]),addSurface,clipCoast,transformSurface:(id,fn)=>{const rows=surfaces.get(id);if(rows)addSurface(id,fn(rows));},remapSurface:(id,fn)=>{const rows=surfaces.get(id);if(rows)addSurface(id,rows.map(q=>({...q,color:fn(q.color,q)})));},appendSurface:(id,quads)=>addSurface(id,[...(surfaces.get(id)||[]),...quads]),color:(id,x,y)=>surfaceTiles.get(id)?.get(x+','+y)};
+ return {floor,tile,indoor,surface191:id=>surfaceTiles.get(id),rawAddSurface:addSurface,rawAppendSurface:(id,quads)=>addSurface(id,[...(surfaces.get(id)||[]),...quads]),addSurface,clipCoast,transformSurface:(id,fn)=>{const rows=surfaces.get(id);if(rows)addSurface(id,fn(rows));},remapSurface:(id,fn)=>{const rows=surfaces.get(id);if(rows)addSurface(id,rows.map(q=>({...q,color:fn(q.color,q)})));},appendSurface:(id,quads)=>addSurface(id,[...(surfaces.get(id)||[]),...quads]),color:(id,x,y)=>surfaceTiles.get(id)?.get(x+','+y)};
 })();
 window.BMGuildDecor=BMGuildDecor;window.BMStairs=BMStairs;
 
@@ -132977,7 +133821,7 @@ const BMDialogueSynth=(()=>{
     function phones(word){
         if(/^ple+a+se+$/i.test(word))return 'pliz';
         const custom=Object.hasOwn(pronunciations,word)&&pronunciations[word];
-        return custom || BattleSerenadeCore.SingingDiction.pronunciation(word).join('');
+        return custom || BattleSerenadeCore.SingingDiction.originalPronunciation(word).join('');
     }
     function pitchAt(points,t){
         for(let i=1;i<points.length;i++){
@@ -132986,7 +133830,29 @@ const BMDialogueSynth=(()=>{
         }
         return points.at(-1).semitones;
     }
-    function plan(profile,text){
+    const spokenOverrides={
+        ready:'redi',already:'olredi',guild:'g1ld',guilds:'g1ldz',key:'ki',keys:'kiz',
+        quest:'kwest',quests:'kwests',coming:'k@m1N',lesson:'les@n',lessons:'les@nz',
+        traveler:'trav@l@r',traveller:'trav@l@r',please:'pliz',village:'v1l1j',
+        welcome:'welk@m',tonight:'t@nIt',mountain:'mOnt@n',heir:'er',people:'pip@l'
+    };
+    // Conversational reductions belong to unstressed words only. Place names
+    // and character readings keep their authored pronunciation.
+    const unstressed={a:'@',an:'@n',to:'t@',for:'f@r',and:'@nd',of:'@v',from:'fr@m',can:'k@n',as:'@z',was:'w@z',have:'h@v',your:'y@r'};
+    function spokenReading(words,i,light){
+        const word=words[i],reader=BattleSerenadeCore.SingingDiction;
+        const role=reader.lexicalContext(words,i);
+        const reduced=light&&Object.hasOwn(unstressed,word)?unstressed[word]:null;
+        const custom=Object.hasOwn(spokenOverrides,word)?spokenOverrides[word]:
+          Object.hasOwn(pronunciations,word)||/^ple+a+se+$/.test(word)?phones(word):null;
+        const parts=role?.phones||reader.pronunciation(word);
+        let phonetic=reduced||custom||parts.join('');
+        if(light&&word==='the'&&/^[aeiou@UIOE1]/.test(reader.pronunciation(words[i+1]||'')[0]))phonetic='Di';
+        const syllables=Math.max(1,(phonetic.match(/OI|[aeiou@U1IEO]/g)||[]).length);
+        const accentIndex=Math.min(syllables-1,role?.stressIndex??reader.stressIndex(word));
+        return {phonetic,syllables,accentIndex};
+    }
+    function plan(profile,text,refined=false){
         const normalized=String(text).replace(/\*[^*]*\*/g,' ').normalize('NFD')
             .replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’]/g,"'")
             .replace(/\d/g,d=>' '+digits[+d]+' ');
@@ -133006,34 +133872,57 @@ const BMDialogueSynth=(()=>{
         for(const [clauseIndex,clause] of clauses.entries()){
             let at=0;
             const lastContent=clause.words.reduce((last,w,i)=>lightWords.has(w)?last:i,-1);
+            const expression=refined?(clause.end==='!'?.87:clause.end==='?'?.24:
+                clause.end==='…'||clause.end==='...' ?-.76:clause.end===','?-.13:0):0;
             let stressCount=0;
             const entries=clause.words.map((word,i)=>{
                 const final=i===clause.words.length-1;
                 const light=lightWords.has(word)&&!final;
                 const emphasis=i===lastContent?.55:0;
-                let phonetic=phones(word);
-                const syllables=Math.max(1,(phonetic.match(voicedVowel)||[]).length);
+                const reading=refined?spokenReading(clause.words,i,light):null;
+                let phonetic=reading?.phonetic||phones(word);
+                const syllables=reading?.syllables??Math.max(1,(phonetic.match(voicedVowel)||[]).length);
                 let duration=(light?.115+.035*(syllables-1):.115+.115*syllables+.007*word.length)/profile.pace;
+                if(refined){
+                    // Let a short word with several consonants finish before its neighbour.
+                    const cluster=(phonetic.match(/[szSZfvTDhtdkgpbcjmnrNl]/g)||[]).length;
+                    duration+=(light?.023:.009)+Math.min(.055,.011*Math.max(0,cluster-1));
+                    duration*=1-.066*expression+(emphasis?.034:light?-.058:0);
+                    if(!light&&i&&lightWords.has(clause.words[i-1]))duration*=1.022;
+                }
                 const beat=light?0:(profile.lilt||0)*(stressCount++%2?-.55:1);
                 duration*=1+emphasis*.18+beat*.085;
                 if(final)duration*=clause.end==='…'||clause.end==='...'?1.22:(profile.finalHold??1.12);
                 if(emphasis)phonetic=phonetic.replace(/[aeiou@U1IEO]/,'$&!');
-                const entry={word,phonetic,at,duration,beat,gapAfter:final?0:.006,energy:light?.84:1+emphasis*.14,final,emphasis};
+                const entry={word,phonetic,at,duration,beat,gapAfter:final?0:refined&&!profile.smooth?.012:.006,energy:light?.84:1+emphasis*.14,final,emphasis};
+                if(refined){
+                    entry.accentIndex=reading.accentIndex;
+                    entry.peak=Math.min(.68,.25+.37*(reading.accentIndex+.5)/syllables);
+                    entry.energy*=1+expression*(emphasis?.10:.033);
+                }
                 at+=duration+entry.gapAfter;
                 return entry;
             });
             const pickup=clauseIndex%2?-.15:.35;
             const points=[{at:0,semitones:pickup*profile.range}];
             for(const w of entries){
-                const base=(pickup-.8*w.at/at)*profile.range;
-                const accent=((w.emphasis?.6+1.4*w.emphasis:.08)+w.beat)*profile.range;
+                const base=(pickup-.8*w.at/at+expression*(.86-.39*w.at/at))*profile.range;
+                const accent=refined
+                    ?((w.emphasis?1.90+.80*expression:w.energy<.95?-.28:.66)+w.beat+.32*Math.sin(w.at*6.35+clauseIndex))*profile.range
+                    :((w.emphasis?.6+1.4*w.emphasis:.08)+w.beat)*profile.range;
                 points.push({at:w.at+w.duration*.16,semitones:base-.18*profile.range},
-                            {at:w.at+w.duration*.47,semitones:base+accent},
+                            {at:w.at+w.duration*(w.peak??.47),semitones:base+accent},
                             {at:w.at+w.duration*.85,semitones:base-.25*profile.range});
             }
             const yesNoQuestion=clause.end==='?'&&!/^(what|who|where|when|why|how)$/.test(entries[0].word);
             const ending=yesNoQuestion?2.2:clause.end===','?.6:(profile.landing??-1.85);
-            points.push({at,semitones:ending*profile.range});
+            if(refined){
+                // Shape the last stressed vowel before the final consonant closes.
+                const w=entries.at(-1),turn=yesNoQuestion?3.25:clause.end==='!'?ending-.83:
+                    clause.end==='…'||clause.end==='...'?-.63:ending;
+                points[points.length-1]={at:w.at+w.duration*.81,semitones:turn*profile.range*.78};
+                points.push({at,semitones:turn*profile.range});
+            }else points.push({at,semitones:ending*profile.range});
             // Chunk long clauses by consonant count to bound simultaneous Web Audio sources.
             for(let i=0;i<entries.length;){
                 let end=i, consonants=0;
@@ -133046,7 +133935,9 @@ const BMDialogueSynth=(()=>{
                 const pitch=[{at:0,semitones:pitchAt(points,start)},
                     ...points.filter(p=>p.at>start&&p.at<finish).map(p=>({at:p.at-start,semitones:p.semitones})),
                     {at:finish-start,semitones:pitchAt(points,finish)}];
-                phrases.push({offset:cursor+start,duration:finish-start,words:part,pitch,continuation:end<entries.length});
+                const phrase={offset:cursor+start,duration:finish-start,words:part,pitch,continuation:end<entries.length};
+                if(refined)Object.assign(phrase,{expression,clauseTime:start,clauseLength:at});
+                phrases.push(phrase);
                 i=end;
             }
             cursor+=at+({',':.13, ';':.20, ':':.20, '?':.32, '!':.23, '…':.38,'...':.38}[clause.end]??.28)*(profile.pause??1);
@@ -133057,12 +133948,31 @@ const BMDialogueSynth=(()=>{
         const profile=resolve(speaker),ctx=MusicEngine.ctx,bus=MusicEngine.dialogueGain;
         if(!profile)return null;
         if(!ctx||ctx.state!=='running'||!bus||document.hidden||window.settingsAudio===false)return null;
-        const phrases=plan(profile,text);
+        const phrases=plan(profile,text,BattleMusic.settings.dialogueTimbre!=='original');
         if(!phrases.length)return null;
         const gate=ctx.createGain();
         gate.gain.value=1;gate.connect(bus);
         const engine=Object.create(BattleSerenadeCore.SourceLibrary.engine);
         engine.ctx=ctx;engine.activeVoiceNodes=[];
+        // Use one buffer per existing speech phrase. Keep the same dialogue
+        // bus, cancellation list and callback that sequence NPC conversations.
+        const refined=BattleMusic.settings.dialogueTimbre!=='original';
+        function speak(phrase,when,options) {
+            const voice=BattleSerenadeCore.PhraseVoice;
+            const job=voice.speech(speaker,profile,phrase);
+            const audio=voice.render(ctx,job),node=ctx.createBufferSource(),level=ctx.createGain();
+            level.gain.value=.83*Math.pow(175/profile.hz,.16);
+            node.buffer=audio;node.connect(level);level.connect(gate);
+            node.onended=()=>{
+                node.disconnect();level.disconnect();
+                engine.activeVoiceNodes=engine.activeVoiceNodes.filter(n=>n!==node);
+                options.onEnd();
+            };
+            const start=Math.max(ctx.currentTime+.007,when);
+            epoch+=start-when;
+            node.start(start);
+            engine.activeVoiceNodes.push(node);
+        }
         let epoch=ctx.currentTime,index=0,timer=0,playing=true,bundles=0;
         function stop(){
             if(!playing)return;
@@ -133088,8 +133998,14 @@ const BMDialogueSynth=(()=>{
                 };
                 index++;bundles++;
                 try{
-                    BMAudioBudget.scope('dialogue',()=>engine.sing(words.map(w=>w.word).join(' '),when,[0],
-                        profile.hz,phrase.duration,1,profile.breath,0,.55,gate,options));
+                    BMAudioBudget.scope('dialogue',()=>{
+                        if(refined){
+                            try{return speak(phrase,when,options);}
+                            catch(e){console.warn('[Dialogue] Using original voice',e.message);}
+                        }
+                        return engine.sing(words.map(w=>w.word).join(' '),when,[0],
+                            profile.hz,phrase.duration,1,profile.breath,0,.55,gate,options);
+                    });
                 }catch(e){stop();console.warn('[Dialogue voice]',e.message);return;}
             }
             if(index===phrases.length&&!bundles){playing=false;gate.disconnect();onComplete?.();return;}
@@ -144757,7 +145673,7 @@ const BMFloraViews130=(()=>{
    if(d.memory?.home140&&BMLayers.cell(d,p.x,p.y)?.[0]?.home140)continue;
    if(!p.visible||Math.abs(dx)>r||Math.abs(dy)>r||d.maze[Math.floor(p.y)]?.[Math.floor(p.x)]!==0)continue;
    if(BMLayers.active(d)&&Math.abs((p.groundZ||0)-(d.groundZ||0))>1.8)continue;
-   if(herbs.some(h=>Math.hypot(h.x-p.x,h.y-p.y)<.65))continue;
+   if(herbs.some(h=>(h.x-p.x)**2+(h.y-p.y)**2<.65**2))continue;
    const vis=visible(p.x,p.y);if(!vis.seen)continue;
    rows.push({p,dist,alpha:vis.alpha});
   }
