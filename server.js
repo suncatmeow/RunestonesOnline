@@ -1068,7 +1068,7 @@ const BMCombatTransport=(()=>{
   function profile(v){if(!v||!Array.isArray(v.stat)||v.stat.length!==4)return null;const stat=[];for(const r of v.stat){if(!Array.isArray(r)||r.length<3||!r.slice(0,3).every(Number.isFinite)||!Number.isInteger(r[0])||r[0]<1||r[0]>10000||!Number.isInteger(r[1])||r[1]<2||r[1]>1000||Math.abs(r[2])>1000000)return null;stat.push(r.slice(0,3));}
     return {stat,level:Number.isFinite(v.level)?Math.max(0,Math.min(100000,v.level)):0,damage:Number.isFinite(v.damage)?Math.max(0,Math.min(1000000,v.damage)):0};}
   function update(id,data){const p=players[id],v=profile(data);if(!p||!v||data.mapID!==undefined&&data.mapID!==p.mapID)return false;const summons=[];for(const s of Array.isArray(data.summons)?data.summons.slice(0,32):[]){const stat=profile(s?.combatProfile);if(stat&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isSafeInteger(s.id)&&!summons.some(a=>a.id===s.id))summons.push({id:s.id,x:s.x,y:s.y,z:Number.isFinite(s.combatZ)?s.combatZ:0,...stat});}
-    profiles.set(id,{...v,hallowSword:data.hallowSword===true,mapID:p.mapID,z:Number.isFinite(data.z)?data.z:0,at:Date.now(),summons});return true;}
+    profiles.set(id,{...v,hallowSword:data.hallowSword===true,mapID:p.mapID,z:p.combatZ??(Number.isFinite(data.z)?data.z:0),at:Date.now(),summons});return true;}
   function near(a,b,max){return a&&b&&a.mapID===b.mapID&&[a.x,a.y,b.x,b.y].every(Number.isFinite)&&Math.hypot(a.x-b.x,a.y-b.y)<=max;}
   function hostile(kind,id){return kind==='OVERWORLD_HIT'||kind==='OVERWORLD_HIT_SUMMON'||kind==='OVERWORLD_SPELL'&&['debuff','cone'].includes(rules[id]?.type);}
   function aggro(a,b){for(const [id,other]of [[a,b],[b,a]])io.to(id).emit('pvp_aggro_update',{enemyId:other});}
@@ -1078,6 +1078,7 @@ const BMCombatTransport=(()=>{
     for(const q of Object.values(players))if(q.pendingChallenge?.id===id)delete q.pendingChallenge;
   }
   function lineClear(source,target){
+    const result=BMOnline.ray285(source,target);if(result!==null)return result;
     const grid=suncatGrid(source.mapID);if(!grid)return true; // Unobserved client maps remain explicitly unverified.
     const count=Math.ceil(Math.hypot(target.x-source.x,target.y-source.y)*8);
     for(let i=1;i<count;i++){
@@ -1087,7 +1088,7 @@ const BMCombatTransport=(()=>{
     }return true;
   }
   function prune(now){for(const [key,c]of registered)if(now-c.at>15000)registered.delete(key);for(const [key,r]of receipts)if(now-r.at>120000)receipts.delete(key);for(const [key,c]of casts)if(now>c.until&&now-c.at>15000)casts.delete(key);}
-  function beginCast(socket,data){
+  function beginCast(socket,data,ride=null){
     const p=players[socket.id],own=profiles.get(socket.id),now=Date.now();
     if(!p||p.isDead||!own||own.mapID!==p.mapID||now-own.at>15000||!data||typeof data.castId!=='string'||data.castId.length>160)return false;
     const id=Number(data.spellId),spell=rules[id];if(!spell)return false;
@@ -1104,6 +1105,8 @@ const BMCombatTransport=(()=>{
     const old=casts.get(key);if(old&&now<old.until&&resource!=='card')return false;
     if(resource==='card'&&old&&now-old.at<110)return false;
     const cast={id:data.castId,at:now,until:now+cooldown,targets:new Map(),spellId:id,mapID:p.mapID,summonerIndex:data.summonerIndex??null,resource};
+    if(ride&&(ride.skill!==id||!BMOnline.beginFlight293(p,now,ride)))return false;
+    if(id===7&&(data.summonerIndex!=null||!BMOnline.launch290(p,now,resource)))return false;
     // Capture the validated dice before the finishing attack removes the dance.
     if(data.danceFinish===true&&data.summonerIndex==null&&resource==='skill'&&
        (id===1183||id===9999)&&p.onlineVitals?.active&&p.onlineVitals.spells.includes(1181)){
@@ -1143,16 +1146,16 @@ const BMCombatTransport=(()=>{
     }
     if(!['OVERWORLD_HIT','OVERWORLD_HIT_SUMMON','OVERWORLD_SPELL'].includes(kind)||a.isDead||b.isDead)return false;
     const own=profiles.get(socket.id);if(!own||own.mapID!==a.mapID||now-own.at>15000)return false;
-    let source={...a,...own};if(payload.summonerIndex!=null){const n=own.summons.find(n=>n.id===payload.summonerIndex);if(!n)return false;source={...source,...n};}
+    let source={...a,...own};if(payload.summonerIndex!=null){const n=own.summons.find(n=>n.id===payload.summonerIndex);if(!n)return false;source={...source,...n,combatZ:n.z};}
     const id=payload.spellId==null?null:Number(payload.spellId);if([1180,1181,1182].includes(id))return false;const spell=id===null?null:rules[id];if(id!==null&&!spell)return false;
     const added=catalogField(id);
     if(added){
       if((added==='projectile')===(kind==='OVERWORLD_SPELL'))return false;
       payload.knockX=0;payload.knockY=0;
     }
-    let victim=b;if(kind==='OVERWORLD_HIT_SUMMON'){const n=profiles.get(data.targetId)?.summons.find(n=>n.id===payload.summonId);if(!n)return false;victim={...b,...n};}
+    let victim=b;if(kind==='OVERWORLD_HIT_SUMMON'){const n=profiles.get(data.targetId)?.summons.find(n=>n.id===payload.summonId);if(!n)return false;victim={...b,...n,combatZ:n.z};}
     const range=added?spell.range:id===null?2.25:Math.min(40,Math.max(2.25,Number(spell.range)||20));if(!near(source,victim,range))return false;
-    const other=profiles.get(data.targetId);if((id===null||id===9999)&&other&&Math.abs(source.z-(victim.z??other.z))>1)return false;
+    const other=profiles.get(data.targetId);if((id===null||id===9999)&&!BMVertical285.touch(source.combatZ??source.z,victim.combatZ??victim.z??other?.z??0))return false;
     if(hostile(kind,id)&&(!lineClear(source,victim)||BMServerRefuge.inside(source)||BMServerRefuge.inside(victim)||a.respawnProtectedUntil>now||b.respawnProtectedUntil>now))return false;
     if(kind==='OVERWORLD_SPELL'){
       if(!spell||!['heal','buff','ward','item_buff','item_ward','debuff','cone'].includes(spell.type))return false;
@@ -1189,7 +1192,7 @@ const BMCombatTransport=(()=>{
     const receipt={id:'pvp:'+now+':'+(++sequence),at:now,attackerId:socket.id,targetId:data.targetId,mapID:a.mapID,spellId:id};
     if(eventKey)receipts.set(eventKey,receipt);
     a.lastCombatAt=b.lastCombatAt=now;if(hostile(kind,id)){b.lastIncomingCombat=receipt;aggro(socket.id,data.targetId);}
-    payload.spellId=id;payload.attackerStats={stat:matches&&registration.danceProfile||source.stat,level:source.level,damage:source.damage};payload.x=source.x;payload.y=source.y;payload.z=source.z;
+    payload.spellId=id;payload.attackerStats={stat:matches&&registration.danceProfile||source.stat,level:source.level,damage:source.damage};payload.x=source.x;payload.y=source.y;payload.z=source.combatZ??source.z;
     payload.receiptId=receipt.id;
     io.to(data.targetId).emit('battle_action',{senderId:socket.id,actionType:kind,payload,mapID:a.mapID});
     socket.emit('combat_action_accepted',receipt);return true;
@@ -1234,14 +1237,44 @@ const SuncatIdentity=(()=>{
     locks.add(id);accounts[id]={hash:digest,createdAt:new Date().toISOString()};
     try{await save();return {ok:true};}catch(error){delete accounts[id];return {ok:false,code:'SAVE_FAILED',error:'The server could not save your identity. Please retry.'};}finally{locks.delete(id);}
   }
-  function admin(socket,token){const expected=process.env.SUNCAT_ADMIN_TOKEN;return typeof expected==='string'&&expected.length>=24&&typeof token==='string'&&token.length<=512&&equal(hash(token),hash(expected));}
+  // A signed-in creator can resume a brief network outage. The one-use proof
+  // stays in the running tab and is checked only after character authentication.
+  const grants277=new Map();
+  function issue277(socket,allowed){
+    const id=socket.data.identityId;
+    if(!id)return;
+    const prior=grants277.get(id);
+    if(prior?.holder===socket.id)grants277.delete(id);
+    if(!allowed){socket.emit('creator_resume277',null);return}
+    const token=crypto.randomBytes(32).toString('hex'),row={holder:socket.id,proof:hash(token),until:Infinity};
+    grants277.set(id,row);
+    if(!socket.data.resumeListener277){
+      socket.data.resumeListener277=true;
+      socket.once('disconnect',()=>{
+        const current=grants277.get(id);
+        if(current?.holder!==socket.id)return;
+        current.until=Date.now()+300000;
+        setTimeout(()=>{if(grants277.get(id)===current)grants277.delete(id)},300000).unref();
+      });
+    }
+    socket.emit('creator_resume277',{id,token});
+  }
+  function resume277(socket,token){
+    const id=socket.data.identityId,row=grants277.get(id);
+    if(!id||!row||row.holder===socket.id)return;
+    grants277.delete(id);
+    if(row.until<=Date.now()||typeof token!=='string'||!/^[0-9a-f]{64}$/.test(token)||!equal(row.proof,hash(token)))return;
+    socket.data.isAdmin=true;
+    issue277(socket,true);
+  }
+  function admin(socket,token){const expected=process.env.SUNCAT_ADMIN_TOKEN;const allowed=typeof expected==='string'&&expected.length>=24&&typeof token==='string'&&token.length<=512&&equal(hash(token),hash(expected));issue277(socket,allowed);return allowed;}
   function guard(socket,packet,next){const event=packet[0];if(['join_game','admin_auth','online_hello','combat_protocol'].includes(event))return next();if(event==='chat_message'&&/^\s*\.hack\/\/login\s/i.test(String(packet[1]||'')))return next();
     const denied=!socket.data.identityId||event.startsWith('admin_')&&!socket.data.isAdmin;
     if(!denied)return next();const ack=packet[packet.length-1],error=socket.data.identityId?'Administrator permission required.':'Join with your character credentials first.';
     if(typeof ack==='function')ack({ok:false,error});if(Date.now()-(socket.data.lastDeniedAt||0)>3000){socket.data.lastDeniedAt=Date.now();socket.emit('chat_message',{sender:'[SYSTEM]',text:error});}
   }
   function verifyExisting(id,secret){return typeof id==='string'&&Object.hasOwn(accounts,id)&&!locks.has(id)&&typeof secret==='string'&&/^[a-f0-9]{64}$/.test(secret)&&equal(accounts[id]?.hash,hash(secret));}
-  return {authenticate,admin,guard,verifyExisting};
+  return {authenticate,admin,guard,verifyExisting,resume277};
 })();
 
     //AI CONFIG ---
@@ -11568,6 +11601,264 @@ const BMShots198=Object.freeze({
  5812:{name:'Bell spark',type:'projectile',castStat:0,defStat:3,range:5,cooldown:570,color:[1,.61,.23],glow:'#ffae49',sprite2D:5822,sfx:'fire2',knockback:0},
  5813:{name:'Aurora pulse',type:'projectile',castStat:2,defStat:1,range:6.5,cooldown:690,color:[.26,.96,1],glow:'#67e7ff',sprite2D:5823,sfx:'arcane3',knockback:0}
 });
+
+// IV-A11a. Distances are in tile heights. Support and feet are different
+// quantities on water, during a jump and in the space below a bridge.
+const BMVertical285=(()=>{
+ 'use strict';
+ const heights={4820:5.8,4823:5.55,4733:2.8,4720:5.9,4723:5.9,4726:5.45,4700:7.4,4703:5.8,4706:5.1,4736:12,16515:5.15,16500:5.8,16503:5.65,16506:5.7,16509:5.75,16512:5.55,104:6,108:1.5,111:4,114:1.5,117:3,120:8,123:6,126:2,129:4.6,131:1,134:4.5,137:7,140:1.5,143:3,146:3.5,149:2,152:8,155:6,158:6.5,161:3.5,164:6.5,167:14,170:5.5,173:3,176:3,179:3,182:3,185:3,188:4.5,191:3,194:3,197:6.2,200:8,203:9,206:12,210:1.8,213:.8,216:1.5,219:.7,222:2,225:1,228:1,231:2.5,234:.8,237:1.2,240:1.6,246:6,249:5.5,252:6.5,255:5.8,258:5.9,261:6+1/12,264:5+10/12,267:4,270:5,273:7,276:6.5,279:3,282:7,285:8,288:6.5,291:7,294:11,297:6,300:5,303:4.5,306:9,309:6.2,312:5.8,318:5.5,330:6+1/12,333:5.8,336:6+1/12,339:6+1/12,342:5.9,345:6.4,348:6+1/12,351:5.8,354:6.5,357:5.8,360:5.8,363:15,366:12,369:10,372:8,375:18,378:5.5,381:5.8,384:6.5};
+ Object.freeze(heights);
+ const EPS=.015,STEP=.51,REACH=.8;
+ const contains=(s,x,y)=>!s.bounds||x>=s.bounds[0]&&x<=s.bounds[2]&&y>=s.bounds[1]&&y<=s.bounds[3];
+ const wet=t=>t===92||t===93||t===94||t===95;
+ const authored=v=>Number.isFinite(v)&&v>0;
+ // Retain the old deep-water estimates. Only a known, open bank on
+ // the same chart creates shallows. Missing neighboring tiles are unknown.
+ function depth(g,x,y,t,measured){
+  if(!wet(t))return 0;
+  if(authored(measured))return measured;
+  if(t===94||t===95)return 6;
+  return g?.[y]?.[x-1]===0||g?.[y]?.[x+1]===0||g?.[y-1]?.[x]===0||g?.[y+1]?.[x]===0 ? .25 : 2;
+ }
+ function support(parts,x,y,base,z,step=STEP){
+  const limit=z+step+EPS;
+  let floor=base<=limit?Math.max(0,base):0;
+  if(parts)for(const s of parts)if(s.top>floor&&s.top<=limit&&contains(s,x,y))floor=s.top;
+  return floor;
+ }
+ function roof(parts,x,y,z){
+  let cap=Infinity;
+  if(parts)for(const s of parts)if(s.bottom>=z-EPS&&s.bottom<cap&&contains(s,x,y))cap=s.bottom;
+  return cap;
+ }
+ function overlaps(parts,x,y,low,high){
+  if(parts)for(const s of parts)if(high>s.bottom+EPS&&low<s.top-EPS&&contains(s,x,y))return true;
+  return false;
+ }
+ function touch(a,b){return Math.abs(a-b)<=REACH+1e-7}
+ function fits(z,h,lo,hi){return Number.isFinite(z)&&Number.isFinite(h)&&h>0&&z>=lo&&z+h<=hi}
+ function draft(height){return Math.min(.5,height*.55)}
+ function waterFeet(z,h,depth){return z-Math.min(depth,draft(h))}
+ function measure(out,ground,feet,height,cap,depth,estimated){
+  out.ground=ground;out.feet=feet;out.head=feet+height;out.height=height;
+  out.ceiling=cap;out.headroom=cap-out.head;out.above=Math.max(0,feet-ground);
+  out.depth=depth;out.surface=depth?0:null;out.bed=depth?-depth:null;
+  out.estimated=depth>0&&estimated;
+  out.mode=feet<-.001&&depth?(depth<draft(height)?'Wading':'Swimming'):
+   feet>ground+EPS?'Airborne':depth&&ground>.02?'Deck':depth?'Afloat':'Grounded';
+  return out;
+ }
+ // Clip a 3D segment against the actual horizontal extent of one slab.
+ // A purely vertical ray still traverses its full height in this cell.
+ function crosses(ax,ay,az,dx,dy,dz,l,t,r,b,bottom,top,enter,leave){
+  let near=Math.max(1e-7,enter),far=Math.min(1-1e-7,leave);
+  if(near>far||bottom+EPS>top-EPS)return false;
+  if(Math.abs(dx)<1e-10){if(ax<l||ax>r)return false}
+  else{const p=(l-ax)/dx,q=(r-ax)/dx;near=Math.max(near,Math.min(p,q));far=Math.min(far,Math.max(p,q));if(near>far)return false}
+  if(Math.abs(dy)<1e-10){if(ay<t||ay>b)return false}
+  else{const p=(t-ay)/dy,q=(b-ay)/dy;near=Math.max(near,Math.min(p,q));far=Math.min(far,Math.max(p,q));if(near>far)return false}
+  if(Math.abs(dz)<1e-10)return az>=bottom+EPS&&az<=top-EPS;
+  const p=(bottom+EPS-az)/dz,q=(top-EPS-az)/dz;
+  return Math.max(near,Math.min(p,q))<=Math.min(far,Math.max(p,q));
+ }
+ function cut(parts,x,y,ax,ay,az,dx,dy,dz,enter,leave){
+  if(parts)for(const s of parts){
+   const b=s.bounds;
+   if(crosses(ax,ay,az,dx,dy,dz,b?b[0]:x,b?b[1]:y,b?b[2]:x+1,b?b[3]:y+1,s.bottom,s.top,enter,leave))return true;
+  }
+  return false;
+ }
+ // Bellfounder's Bridge in Hatti. Keep the four river tiles beneath each
+ // span. The channel remains open and the landings rise by 0.4 per tile.
+ function bridge(m){
+  if(!m||!m.maze||m.slabs?.some(s=>s.bridge285))return;
+  const rows=[];
+  for(let y=51;y<=52;y++)for(let x=6;x<=15;x++){
+   const step=Math.min(x-5,16-x,4),span=step===4;
+   if(m.maze[y]?.[x]!== (span?92:0))return;
+   rows.push({x,y,bottom:span?1.2:0,top:step*4/10,tile:1,bridge285:true});
+  }
+  (m.slabs??=[]).push(...rows);
+ }
+ return Object.freeze({heights,bridge,EPS,STEP,REACH,wet,authored,depth,waterFeet,draft,measure,contains,support,roof,overlaps,crosses,cut,touch,fits});
+})();
+// IV-A11c. The peer selects an altitude band. The clock supplies actual lift.
+const BMWings290=(()=>{
+ 'use strict';
+ const duration=12000,up=800,down=1000,bands=Object.freeze([2.25,4.5,6.5,10]),ceiling=bands[0];
+ // Only the mode key travels over the wire. Both sides choose the same limits.
+ const shapes=Object.freeze([
+  {key:'wyvern',name:'Wyvern',action:'Ride wyvern',model:4653,skill:206,time:20000,cooldown:60000},
+  {key:'dragon',name:'Dragon',action:'Ride dragon',model:4737,skill:63,time:24000,cooldown:120000},
+  {key:'eagle',name:'Eagle',action:'Eagle form',model:229,job:'druid',time:16000,cooldown:45000},
+  {key:'bat',name:'Bat',action:'Bat form',model:268,job:'vampire',time:16000,cooldown:45000}
+ ].map(Object.freeze));
+ const shape=key=>shapes.find(s=>s.key===key);
+ function unlocked(s,job,level,learned){
+  return !!s&&(s.skill?!!learned?.[s.skill]:String(job||'').toLowerCase()===s.job&&level>=5);
+ }
+ const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+ function clear(tile,z,slabs){
+  return (tile===0||BMVertical285.wet(tile))&&Math.abs(z)<.01&&!slabs?.length;
+ }
+ // Use the same whole-tile envelope for both shoulders and the host.
+ // Unknown solids, hazard tiles and story barriers stay closed at all heights.
+ function required(tile,base,slabs,x,y){
+  const wood=tile===2||tile===3||tile===14||tile===22;
+  if(!wood&&tile!==0&&!BMVertical285.wet(tile)&&!(tile===10&&slabs?.length))return Infinity;
+  let top=base;
+  if(wood){
+   const r=Math.abs(Math.sin(Math.floor(x)*12.9898+Math.floor(y)*78.233))*43758.5453%1;
+   top=Math.max(top,3.35+r*2);
+  }
+  if(slabs)for(const s of slabs)top=Math.max(top,s.top);
+  return top>0?top+.18:0;
+ }
+ const target=t=>bands[t.band??0];
+ function lift(t,now){
+  if(t.land!=null)return t.from*ease((t.end-now)/down);
+  const h=t.adjust==null||now<t.adjust?ceiling*ease((now-t.start)/up):
+    t.initial+(target(t)-t.initial)*ease((now-t.adjust)/t.span);
+  return h*ease((t.end-now)/down);
+ }
+ function tune(t,band,now){
+  if(!Number.isInteger(band)||bands[band]==null||band===(t.band??0)||t.land!=null||t.end-now<=down)return false;
+  const at=Math.max(t.start+up,now),z=lift(t,at);
+  t.adjust=at;t.initial=z;t.band=band;t.span=280+Math.abs(bands[band]-z)*140;
+  return true;
+ }
+ function descend(t,now){
+  if(!t||t.land!=null||t.end-now<=down)return false;
+  t.from=lift(t,now);t.land=now;t.end=now+down;return true;
+ }
+ return Object.freeze({shape,shapes,unlocked,clear,required,lift,descend,duration,up,down,ceiling,bands,target,tune});
+})();
+
+// IV-A11c. Existing hostile species pursue a flying player in the open.
+// Lift is temporary. Leave their navigation, spawn and loot floor alone.
+const BMSky294=(()=>{
+ const limits=Object.freeze({63:10,74:6.5,206:10,213:4.5,228:6.5,267:4.5});
+ function limit(n){
+  return limits[Math.floor(n.type)]&&n.alignment==='foe'&&(!n.role||n.role==='battle')&&
+   !n.isBoss&&!n.isCinematic&&!n.customDialogue?.length&&!n.hunt226&&!n._towerProtected?
+    limits[Math.floor(n.type)]:0;
+ }
+ function climb(cap,z,wanted,dt){
+  if(!cap||!Number.isFinite(wanted+dt+z)||dt<0)return 0;
+  const goal=Math.max(0,Math.min(wanted,cap));
+  const rate=goal>z?(cap===4.5?3.75:3):4.5;
+  return z+Math.sign(goal-z)*Math.min(Math.abs(goal-z),rate*Math.min(dt,.25));
+ }
+ return Object.freeze({limit,climb});
+})();
+// A single safe band along the bed. Every accessible point has a clear
+// vertical route back to the ordinary swimming pose, even under a bridge.
+const BMDepth286=(()=>{
+ const air=24,rest=3,V=BMVertical285;
+ function bed(tile,depth,height,parts,x,y){
+  if((tile!==92&&tile!==94)||!Number.isFinite(depth+height)||depth<Math.max(1,height+.25))return null;
+  if(V.support(parts,x,y,0,0)>.02||V.overlaps(parts,x,y,-depth+.01,height-V.draft(height)))return null;
+  return -depth;
+ }
+ return Object.freeze({bed,air,rest});
+})();
+// One physical edge, measured in the same atlas on the host and client.
+// A lane retains the fractional coordinate along the shore. No nearest-tile search.
+const BMCurrent288=(()=>{
+ const names=['north','east','south','west'];
+ const side=(g,x,y)=>{
+  const h=g.length,w=g[0].length;
+  if((x<0||x>=w)===(y<0||y>=h))return -1;
+  return x<0?3:x>=w?1:y<0?0:2;
+ };
+ function lane(id,g,i,t,cross,lookup){
+  if(i<0||id===86||!cross||!Number.isFinite(t))return;
+  if(i===2&&(id===9||id===10)||(id===2&&i===1||id===5&&i===3)&&(t<44||t>=47))return;
+  const n=cross(id,names[i],t);
+  if(!n||n.next===id||n.pole||n.side!==names[(i+2)%4])return;
+  const maze=lookup(n.next);
+  if(!maze||!Number.isFinite(n.t)||n.t<0||n.t>=(i%2?maze.length:maze[0].length))return;
+  // A return trip must land back in the original cell, even on split edges.
+  const back=cross(n.next,n.side,n.t);
+  if(!back||back.next!==id||back.side!==names[i]||Math.floor(back.t)!==Math.floor(t))return;
+  return {id:n.next,maze,i,x:i%2?(i===1?.5:maze[0].length-.5):n.t,
+    y:i%2?n.t:(i===2?.5:maze.length-.5),t};
+ }
+ function at(g,x,y){return x>=0&&y>=0&&x<g[0].length&&y<g.length}
+ function aligned(p,x,y){return !!p&&Math.floor(p.x)===Math.floor(x)&&Math.floor(p.y)===Math.floor(y)}
+ function bed(g,m,x,y,body,parts){
+  const u=Math.floor(x),v=Math.floor(y),tile=g[v]?.[u];
+  return BMDepth286.bed(tile,BMVertical285.depth(g,u,v,tile,m?.waterDepths?.[v]?.[u]),body,parts,x,y);
+ }
+ return Object.freeze({side,lane,at,aligned,bed});
+})();
+// The diver and the host use the same distances, attack clock and contact test.
+// Coordinates are in map tiles. The camera never changes the strike direction.
+const BMReef287=(()=>{
+ 'use strict';
+ const gate=Object.freeze({id:0,x:31.5,y:26.5,hp:6,name:'The Toll-Eater'});
+ const reach=2.15,tell=1500,period=3200,counter=550,reload=1070;
+ const distance=(p,q=gate)=>Math.hypot(p.x-q.x,p.y-q.y);
+ function arena(g){
+  if(g?.[26]?.[31]!==94)return false;
+  for(let y=24;y<=28;y++)for(let x=29;x<=33;x++)if(g[y]?.[x]!==94)return false;
+  return true;
+ }
+ function fresh(now){
+  return {hp:gate.hp,turn:0,wind:null,until:now,dx:1,dy:0,parried:false,touched:now,fallen:null};
+ }
+ function hand(){return {next:0,bit:0,contributed:false}}
+ function power(stat){
+  return Array.isArray(stat)&&stat[0]*stat[1]+stat[2]>=8?2:1;
+ }
+ function advance(f,a,p,now,strike,strength){
+  const dist=distance(p);
+  f.touched=now;
+  if(f.hp&&now>=f.until&&dist<=reach){
+   const away=dist>.01;
+   f.wind=now;f.until=now+period;f.turn++;f.parried=false;
+   f.dx=away?(p.x-gate.x)/dist:1;f.dy=away?(p.y-gate.y)/dist:0;
+  }
+  const age=f.wind===null?-1:now-f.wind,dx=p.x-gate.x,dy=p.y-gate.y;
+  const along=dx*f.dx+dy*f.dy,side=Math.abs(dx*f.dy-dy*f.dx);
+  let hit=0,block=false,bite=false;
+  // A stationary lunge hits the marked lane exactly once per diver.
+  if(f.hp&&age>=tell&&age<period&&a.bit!==f.turn){
+   a.bit=f.turn;
+   bite=!f.parried&&along>=-.28&&along<=2.45&&side<.52;
+  }
+  if(strike&&f.hp&&dist<=reach&&now>=a.next&&!bite){
+   block=!f.parried&&age>=counter&&age<tell;
+   if(block)f.parried=true;
+   hit=Math.min(f.hp,power(strength)+(block?2:0));
+   f.hp-=hit;a.next=now+reload;a.contributed=true;
+   if(!f.hp)f.fallen=now;
+  }
+  return {hp:f.hp,age,dx:f.dx,dy:f.dy,parried:f.parried,turn:f.turn,hit,bite,block,
+   cool:Math.max(0,a.next-now),credit:!f.hp&&a.contributed,
+   respawn:f.hp?0:Math.max(0,f.fallen+12000-now)};
+ }
+ // Per-chart variations use a sparse sample of deep cells near a shelf.
+ // Salinity is unknown on generated terrain. Use only cells charted as open water.
+ function shoal(g,id,x,y){
+  if(g?.[y]?.[x]!==94)return false;
+  if(id===0&&Math.abs(x-31)<=7&&Math.abs(y-26)<=7)return false;
+  const h=Math.imul((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(id,83492791)),0x45d9f3b);
+  if(((h^(h>>>16))&63)!==13)return false;
+  let shelf=false;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1]]){
+   if(g[y+dy]?.[x+dx]!==94)return false;
+   for(let j=2;j<=4;j++){
+    const t=g[y+j*dy]?.[x+j*dx];
+    if(t===0||t===92||t===93||t===95){shelf=true;break}
+    if(t!==94)break;
+   }
+  }
+  return shelf;
+ }
+ return Object.freeze({gate,reach,tell,period,counter,reload,advance,fresh,hand,distance,arena,shoal});
+})();
+BMVertical285.bridge(BM_WORLD.maps[48]);
 // Online party rosters, summons, and generated realms use the same card dice and habitats as the client.
 for(const id of [4610,4613,4616,4619,4622,4625,4628,4631,4634,4637,4640,4643,4646,4649,4655,4658,4661,4664,4667,4670,4700,4703,4706,4720,4723,4726,4730,4733]){
  const d=BM_EXTRA_CARD_DEFS[id];
@@ -12359,6 +12650,15 @@ function createCommonWorld134(catalog,host){
           ]
         : [1, 4, 0],
     );
+    // Like the existing spell list, inventory originates in the adventure save.
+    // Separate card and learned sources so a spent card cannot renew a flight.
+    const card=data.wingCard290;
+    if(data.wingsLearned290===true||card||sources290.has(p)){
+      const source=sources290.get(p)||{spent:new Set()};
+      source.learned=data.wingsLearned290===true;
+      source.card=typeof card==='string'&&card.length<=160?card:null;
+      sources290.set(p,source);
+    }
     p.tavernListening=data.tavernListening===true;
     r.groundLoot=data.groundLoot===1;
     if(data.world134===1)common134.redeliver(r,socket);
@@ -12368,6 +12668,7 @@ function createCommonWorld134(catalog,host){
       maxWards: clamp(data.maxWards, 3, 1e6),
       level: numeric(data.level, 0, 10000),
       className: safe(data.className, 40),
+      rides293:[63,206].filter(id=>Array.isArray(data.rides293)&&data.rides293.slice(0,2).includes(id)),
       hallowSword: data.hallowSword === true,
       spells: Array.isArray(data.spells)
         ? data.spells.filter(Number.isInteger).slice(0, 512)
@@ -12441,12 +12742,12 @@ function createCommonWorld134(catalog,host){
     );
   }
   const nativeCollision = new WeakMap();
-  function buildingCell(g, x, y) {
+  function buildingCell(g, x, y, full=false) {
     if (!g) return { slabs: [], passage: false };
     let cells = nativeCollision.get(g);
     if (!cells) {
       cells = new Map();
-      const map = Object.values(BM_WORLD.maps).find(m => m.maze === g);
+      const map = activeCustomMap?.maze===g ? activeCustomMap : Object.values(BM_WORLD.maps).find(m => m.maze === g);
       for (const slab of map?.slabs || []) {
         const key = slab.x + ',' + slab.y;
         if (!cells.has(key)) cells.set(key, { slabs: [], passage: false });
@@ -12461,46 +12762,226 @@ function createCommonWorld134(catalog,host){
     }
     const cell = cells.get(Math.floor(x) + ',' + Math.floor(y));
     if (!cell) return { slabs: [], passage: false };
-    return { passage: cell.passage, slabs: cell.slabs.filter(s => !s.bounds || (x >= s.bounds[0] && y >= s.bounds[1] && x < s.bounds[2] && y < s.bounds[3])) };
+    return full ? cell : { passage: cell.passage, slabs: cell.slabs.filter(s=>BMVertical285.contains(s,x,y)) };
   }
-  function walk(g, x, y) {
-    if(g===activeCustomMap?.maze&&BMServerRefuge.contains(activeCustomMap?.safeRoom,x,y))return false;
-    // Ground-level party enemies cannot walk through authored buildings or the Hermit's threshold.
-    const cell = buildingCell(g, x, y);
-    const feet = Math.max(0, ...cell.slabs.filter(s => s.top <= .51).map(s => s.top));
-    if (cell.passage || cell.slabs.some(s => s.bottom < feet + .85 && s.top > feet + .015)) return false;
-    const tile = g?.[Math.floor(y)]?.[Math.floor(x)];
-    if (tile === undefined) return false;
-    const s = BM_WORLD.surfaces?.[tile];
-    if (s) return !s.blocked;
-    if (tile <= 0) return Math.abs(tile) % 2 === 0;
-    const platform =
-      BM_WORLD.heights?.[tile] !== undefined ||
-      (BM_WORLD.elevations?.[tile] || 0) > 0;
-    return (
-      (!platform && tile % 2 === 0) ||
-      (BM_WORLD.heights?.[tile] ?? 1) + (BM_WORLD.elevations?.[tile] || 0) <=
-        0.51
-    );
+  const elevation285=a=>Number(a.combatZ??a.groundZ??a.z)||0;
+  const reachable285=(a,b,id)=>id!=null&&Number(id)!==9999||BMVertical285.touch(elevation285(a),elevation285(b));
+  function native285(tile){
+    if(!(tile>0)||BM_WORLD.terrain.includes(tile))return 0;
+    const base=BM_WORLD.elevations?.[tile]||0,h=BM_WORLD.heights?.[tile];
+    return base||h!=null||tile%2===1 ? base+(h??1) : 0;
   }
-  function sight(g, a, b) {
-    if (!g) return false;
-    const n = Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) * 8);
-    for (let i = 1; i < n; i++) {
-      const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n;
-      const az = Number(a.combatZ ?? a.groundZ ?? a.z) || 0, bz = Number(b.combatZ ?? b.groundZ ?? b.z) || 0;
-      const z = az + (bz - az) * i / n + .6;
-      if (buildingCell(g, x, y).slabs.some(s => z > s.bottom && z < s.top)) return false;
-      const tile =
-        g?.[Math.floor(a.y + ((b.y - a.y) * i) / n)]?.[
-          Math.floor(a.x + ((b.x - a.x) * i) / n)
-        ];
-      if (tile === undefined) return false;
-      if (BM_WORLD.terrain.includes(tile) || tile <= 0) continue;
-      if (!walk(g, a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n))
-        return false;
+  // A reported floor selects an existing surface. Never take jump height or
+  // an arbitrary profile z as permission to hit targets on a different storey.
+  const breath286=new WeakMap();
+  // A chart change preserves a movement effect only across a physical,
+  // reversible atlas edge. Both shoulders must clear a diagonal crossing.
+  function crossing288(trip,p,h,flight=false){
+    const R=BMCurrent288,g=grid(trip.map),next=grid(p.mapID);
+    if(!g||!next||!R.at(g,trip.x,trip.y)||!R.at(next,p.x,p.y))return false;
+    function open(id,maze,x,y){
+      const parts=buildingCell(maze,x,y,true).slabs;
+      if(!flight)return R.bed(maze,BM_WORLD.maps[id],x,y,h,parts)!==null;
+      return BM_WORLD.maps[id]?.mapKind==='overworld'&&
+        BMWings290.clear(maze[Math.floor(y)]?.[Math.floor(x)],0,parts);
     }
-    return true;
+    if(!open(trip.map,g,trip.x,trip.y))return false;
+    const ix=Math.floor(trip.x),iy=Math.floor(trip.y);
+    for(let i=0;i<4;i++){
+      if([iy,g[0].length-1-ix,g.length-1-iy,ix][i]!==0)continue;
+      const t=i%2?trip.y:trip.x;
+      const src=R.lane(trip.map,g,i,t,BM_WORLD.cross220,grid);
+      if(!src||src.id!==p.mapID||!open(src.id,next,src.x,src.y))continue;
+      if(R.aligned(src,p.x,p.y))return true;
+      // Diagonal steps must also fit the other two water columns.
+      const back=R.lane(p.mapID,next,(i+2)%4,i%2?p.y:p.x,BM_WORLD.cross220,grid);
+      if(!back||back.id!==trip.map||Math.abs(Math.floor(back.t)-Math.floor(i%2?src.y:src.x))>1)continue;
+      const tangent=i%2?back.y:back.x;
+      if(Math.abs(Math.floor(tangent)-Math.floor(t))!==1||!open(trip.map,g,back.x,back.y))continue;
+      const far=R.lane(trip.map,g,i,tangent,BM_WORLD.cross220,grid);
+      if(far?.id===p.mapID&&R.aligned(far,p.x,p.y))return true;
+    }
+    return false;
+  }
+  // A registered field cast opens one timed flight. A movement packet can
+  // shorten that window but never start it, renew it or supply a height.
+  const flights290=new WeakMap(),sources290=new WeakMap();
+  function stop290(p){
+    const f=flights290.get(p);if(!f)return;
+    clearTimeout(f.timer);flights290.delete(p);delete p.aspect293;
+    if(f.over&&f.map===p.mapID&&f.home){
+      p.x=f.home.x;p.y=f.home.y;p.groundZ=0;p.combatZ=f.home.z;
+    }else if(f.base!=null)p.combatZ=f.base;
+  }
+  function expire290(p,f){
+    clearTimeout(f.timer);
+    f.timer=setTimeout(()=>{if(flights290.get(p)===f)stop290(p)},Math.max(1,f.end-Date.now()));
+    f.timer.unref?.();
+  }
+  function launch290(p,now,resource){
+    const source=sources290.get(p);
+    if(!source||!p.onlineVitals?.active||!p.onlineVitals.spells.includes(7))return false;
+    if(resource==='card'?(!source.card||source.spent.has(source.card)||source.spent.size>=512):!source.learned)return false;
+    return beginFlight293(p,now,null,resource==='card'?source:null);
+  }
+  const formRest293=new WeakMap();
+  function takeWing293(socket,q){
+    requireReady(socket);
+    const p=players[socket.id],v=p?.onlineVitals,s=BMWings290.shape(q.key),now=Date.now();
+    if(!s||!v?.active||p.mapID!==q.mapID||!Number.isFinite(q.x)||!Number.isFinite(q.y)||
+       Math.hypot(p.x-q.x,p.y-q.y)>.12)throw Error('Stop on clear ground before takeoff.');
+    if(s.skill){
+      if(p.onlineSummons?.some(n=>Math.floor(n.type)===s.skill))throw Error('Dismiss the summoned ally before riding.');
+      if(!v.spells.includes(s.skill)||!v.rides293.includes(s.skill))throw Error('Learn the matching summon first.');
+      if(!BMCombatTransport.beginCast(socket,{spellId:s.skill,castId:q.castId,resource:'skill'},s))
+       throw Error('Mount unavailable. Check the cooldown and landing space.');
+    }else{
+      if(!BMWings290.unlocked(s,v.className,v.level,null))throw Error('This form needs the matching class at level 5.');
+      if(formRest293.get(p)>now)throw Error('Your shape is still recovering.');
+      if(!beginFlight293(p,now,s))throw Error('Find open ground or water.');
+      formRest293.set(p,now+s.cooldown);
+    }
+    return {key:s.key};
+  }
+  function beginFlight293(p,now,shape,cardSource=null){
+    if(flights290.get(p)?.end>now||p.hiveBoat276||p.isDead||breath286.get(p)?.end>now||
+       BM_WORLD.maps[p.mapID]?.mapKind!=='overworld')return false;
+    const g=grid(p.mapID),t=g?.[Math.floor(p.y)]?.[Math.floor(p.x)];
+    if(t===undefined||!BMWings290.clear(t,p.groundZ??0,buildingCell(g,p.x,p.y,true).slabs))return false;
+    const f={map:p.mapID,x:p.x,y:p.y,start:now,end:now+(shape?.time||BMWings290.duration),shape,
+      home:{x:p.x,y:p.y,z:p.combatZ||0},band:0,high:0};
+    if(cardSource)cardSource.spent.add(cardSource.card);
+    if(shape)p.aspect293=shape.key;
+    flights290.set(p,f);expire290(p,f);return true;
+  }
+  function level285(p,data){
+    const g=grid(p.mapID),x=p.x,y=p.y,i=Math.floor(x),j=Math.floor(y),tile=g?.[j]?.[i];
+    if(tile===undefined){
+      stop290(p);
+      if(breath286.get(p)?.end)breath286.set(p,{ready:Date.now()+BMDepth286.rest*1000});
+      delete p.combatZ;delete p.groundZ;return;
+    }
+    const slabs=buildingCell(g,x,y,true).slabs,base=native285(tile);
+    const report=data.groundZ??data.combatZ;
+    const hint=Number.isFinite(report)&&report>=0&&report<=32?report:0;
+    let z=BMVertical285.support(slabs,x,y,base,hint,0);
+    if(Math.abs(z-hint)>BMVertical285.EPS)z=BMVertical285.support(slabs,x,y,base,0);
+    const h=(BMVertical285.heights[data.type??p.type]??6)/9;
+    if(BMVertical285.overlaps(slabs,x,y,z+.02,z+h))z=0;
+    const map=g===activeCustomMap?.maze?activeCustomMap:BM_WORLD.maps[p.mapID];
+    const depth=BMVertical285.depth(g,i,j,tile,map?.waterDepths?.[j]?.[i]);
+    p.groundZ=z;
+    p.combatZ=depth&&z<=.02&&!p.hiveBoat276?BMVertical285.waterFeet(z,h,depth):z;
+    const f=flights290.get(p);
+    if(f){
+      const at=Date.now(),R=BMWings290;
+      // A stationary position may have been in transit before the acknowledgement.
+      if(f.shape&&!f.started&&!data.wings290&&at-f.start<3600&&p.mapID===f.map&&
+         Math.hypot(x-f.x,y-f.y)<.12&&!p.isDead&&!p.hiveBoat276&&!data.dive286)return;
+      f.started=true;f.base=p.combatZ;
+      const over=R.required(tile,base,slabs,x,y);
+      const admitted=p.mapID===f.map||(!f.over&&at<f.end-R.down&&over===0&&crossing288(f,p,h,true));
+      if((data.wings290===1||data.wings290===2)&&!data.dive286&&!p.hiveBoat276&&!p.isDead&&
+         admitted&&at<f.end&&Number.isFinite(over)){
+        const level=data.band292;
+        if(Number.isInteger(level)&&R.bands[level]>=Math.max(f.high,over))R.tune(f,level,at);
+        const actual=R.lift(f,at);
+        if(over<=Math.min(actual,R.target(f))){
+          f.map=p.mapID;f.x=x;f.y=y;f.over=over>0;
+          if(f.over)f.high=Math.max(f.high,over);
+          else{
+            f.home={x,y,z:p.combatZ};f.high=0;
+            if(data.wings290===2&&R.descend(f,at))expire290(p,f);
+          }
+          p.groundZ=0;p.combatZ=actual;return;
+        }
+      }
+      stop290(p);
+    }
+    // Only the request bit crosses the wire. Derive the actual bed, body
+    // clearance and maximum submerged interval on the host.
+    const trip=breath286.get(p);
+    if(!trip&&data.dive286!==true)return;
+    const now=Date.now(),bed=data.dive286===true&&z<=.02&&!p.hiveBoat276?
+      BMDepth286.bed(tile,depth,h,slabs,x,y):null;
+    if(trip?.ready>now)return;
+    if(trip?.end&&(bed===null||now>=trip.end||trip.map!==p.mapID&&!crossing288(trip,p,h))){
+      breath286.set(p,{ready:now+BMDepth286.rest*1000});return;
+    }
+    if(bed!==null){
+      if(!trip?.end)breath286.set(p,{map:p.mapID,x,y,end:now+BMDepth286.air*1000});
+      else{trip.map=p.mapID;trip.x=x;trip.y=y}
+      p.combatZ=bed;
+    }else if(trip)breath286.delete(p);
+  }
+  // The Moors guardian belongs to the live chart. A participant's reach,
+  // strike cadence and contribution belong to the authenticated character.
+  let reef287=null;
+  function reefAction287(socket,q){
+    const r=requireReady(socket),p=players[socket.id],t=Date.now(),R=BMReef287;
+    const trip=p&&breath286.get(p);
+    if(!p||p.isDead||p.isDying||p.mapID!==R.gate.id||p.combatZ!==-6||p.groundZ!==0||
+       !trip?.end||trip.end<=t||trip.map!==p.mapID||R.distance(p)>4.6||
+       !R.arena(grid(p.mapID)))return {allowed:false};
+    if(!reef287||t-reef287.f.touched>24000||reef287.f.fallen!==null&&t-reef287.f.fallen>=12000){
+      reef287={f:R.fresh(t),hands:new Map()};
+    }
+    const {f,hands}=reef287;
+    let a=hands.get(r.id);
+    if(!a){
+      for(const [id,row] of hands)if(t-row.at>26000)hands.delete(id);
+      if(hands.size>=96)return {allowed:false};
+      hands.set(r.id,a=R.hand());
+    }
+    a.at=t;
+    const view=R.advance(f,a,p,t,q.attack===true,p.onlineVitals?.stat?.[0]);
+    return {allowed:true,view};
+  }
+  function step285(g,x,y,z){
+    const tile=g?.[Math.floor(y)]?.[Math.floor(x)];
+    return BMVertical285.support(buildingCell(g,x,y,true).slabs,x,y,native285(tile),z);
+  }
+  function walk(g, x, y, z=0) {
+    if(g===activeCustomMap?.maze&&BMServerRefuge.contains(activeCustomMap?.safeRoom,x,y))return false;
+    const tile = g?.[Math.floor(y)]?.[Math.floor(x)];
+    if(tile===undefined||BM_WORLD.surfaces?.[tile]?.blocked||tile<0&&Math.abs(tile)%2===1)return false;
+    const cell=buildingCell(g,x,y,true),base=native285(tile);
+    const feet=BMVertical285.support(cell.slabs,x,y,base,z);
+    if(cell.passage||BMVertical285.overlaps(cell.slabs,x,y,feet+.02,feet+.85))return false;
+    return base<=feet+BMVertical285.EPS||(BM_WORLD.elevations?.[tile]||0)>=feet+.85;
+  }
+  // Visit each intersected cell, including the start/end column of a
+  // vertical shot. Use the full slab array so thin bounded pieces survive.
+  function sight(g,a,b){
+    if(!g||![a.x,a.y,b.x,b.y].every(Number.isFinite))return false;
+    const ax=a.x,ay=a.y,az=elevation285(a)+.6;
+    const dx=b.x-ax,dy=b.y-ay,dz=elevation285(b)+.6-az;
+    if(!Number.isFinite(dx+dy+dz+az))return false;
+    let x=Math.floor(ax),y=Math.floor(ay),t=0;
+    const sx=Math.sign(dx),sy=Math.sign(dy),ix=dx?Math.abs(1/dx):Infinity,iy=dy?Math.abs(1/dy):Infinity;
+    let ex=dx?(dx>0?x+1-ax:ax-x)*ix:Infinity,ey=dy?(dy>0?y+1-ay:ay-y)*iy:Infinity;
+    function clear(i,j,u,v){
+      const tile=g[j]?.[i];
+      if(tile===undefined||tile<0&&Math.abs(tile)%2===1)return false;
+      if(BMVertical285.cut(buildingCell(g,i,j,true).slabs,i,j,ax,ay,az,dx,dy,dz,u,v))return false;
+      const top=native285(tile);
+      return !top||!BMVertical285.crosses(ax,ay,az,dx,dy,dz,i,j,i+1,j+1,BM_WORLD.elevations?.[tile]||0,top,u,v);
+    }
+    for(let i=0;i<512;i++){
+      const end=Math.min(1,ex,ey);
+      if(!clear(x,y,t,end))return false;
+      if(end>=1)return true;
+      if(Math.abs(ex-ey)<1e-9){
+        if(!clear(x+sx,y,end,end)||!clear(x,y+sy,end,end))return false;
+        x+=sx;y+=sy;ex+=ix;ey+=iy;
+      }else if(ex<ey){x+=sx;ex+=ix}else{y+=sy;ey+=iy}
+      t=end;
+    }
+    return false;
+  }
+  function ray285(a,b){
+    const g=grid(a.mapID);
+    return g?sight(g,a,b):null;
   }
   function attack(socket, data) {
     if ([1180,1181,1182].includes(Number(data?.payload?.spellId))) return false; // Ordinary monsters only.
@@ -12536,7 +13017,7 @@ function createCommonWorld134(catalog,host){
       !s ||
       Math.hypot(actor.x - target.x, actor.y - target.y) >
         Math.min(30, s.range || 12) + 0.7 ||
-      !sight(grid(p.mapID), actor, target)
+      !reachable285(actor,target,spellId)||!sight(grid(p.mapID), actor, target)
     )
       return false;
     const addedField=BMCombatTransport.catalogField(spellId);
@@ -12690,6 +13171,7 @@ function createCommonWorld134(catalog,host){
         mapID: p.mapID,
         type: p.type,
         dir: p.dir,
+        groundZ:p.groundZ,combatZ:p.combatZ,
         onlineVitals: p.onlineVitals,
         summons: [],
         expiresAt: r.combatUntil,
@@ -13008,9 +13490,10 @@ function createCommonWorld134(catalog,host){
       const n = actors[i], old = frame.rows[i];
       const x = Math.round(n.x * 1000) / 1000, y = Math.round(n.y * 1000) / 1000;
       const wards = Math.round(n.wards * 1000) / 1000;
-      if (old && old.index === n.index && old.x === x && old.y === y && old.wards === wards &&
+      const combatZ=n.rise294?Math.round(n.combatZ*1000)/1000:undefined;
+      if (old && old.combatZ===combatZ && old.index === n.index && old.x === x && old.y === y && old.groundZ === (n.groundZ||0) && old.wards === wards &&
           old.dead === n.dead && old.shattered === n.shattered && old.spawn === n.spawn && old.attackAt === n.attackAt) continue;
-      frame.rows[i] = {index:n.index, x, y, wards, dead:n.dead, shattered:n.shattered, spawn:n.spawn, attackAt:n.attackAt};
+      frame.rows[i] = {index:n.index, x, y, combatZ, groundZ:n.groundZ||0, wards, dead:n.dead, shattered:n.shattered, spawn:n.spawn, attackAt:n.attackAt};
       (changes ??= []).push(i);
     }
     if (changes) {
@@ -13021,7 +13504,7 @@ function createCommonWorld134(catalog,host){
   }
 
   function sameRoomRow(a, b) {
-    return a === b || (a && a.x === b.x && a.y === b.y && a.wards === b.wards &&
+    return a === b || (a && a.x === b.x && a.y === b.y && a.combatZ===b.combatZ && a.groundZ === b.groundZ && a.wards === b.wards &&
       a.dead === b.dead && a.shattered === b.shattered && a.spawn === b.spawn && a.attackAt === b.attackAt);
   }
 
@@ -13184,7 +13667,7 @@ function createCommonWorld134(catalog,host){
       !s ||
       Math.hypot(n.x - actor.x, n.y - actor.y) >
         (Number(data.spellId)===1180?10.5:Math.min(30, s.range || 12)+1) ||
-      !sight(grid(p.mapID), actor, n)
+      !reachable285(actor,n,data.spellId)||!sight(grid(p.mapID), actor, n)
     )
       return;
     const t = now();
@@ -13295,11 +13778,12 @@ function createCommonWorld134(catalog,host){
         (n.level + 1) * (n.xp || 10) * (n.isBoss ? 3 : 1),
       ),
       xp = Math.max(1, Math.floor(total / Math.max(1, members.length)));
+    const origin283=originRoom283(room,n);if(!origin283)return;
     const loot = n.hunt226&&members.includes(killer)?killer:members[Math.floor(Math.random() * members.length)];
     for (const r of members) {
       r.pendingRewards ??= [];
       const reward = {
-        id: "expedition:" + (n.home220!=null?trails220.get(room.partyId)?.home.key:room.key) + ":" + n.index + ":" + n.spawn,
+        id: "expedition:" + origin283.key + ":" + n.index + ":" + n.spawn,
         xp,
         silver: r===loot?(Math.floor(n.type)===1240?12+Math.floor(Math.random()*19):Math.floor(n.type)===1241?8+Math.floor(Math.random()*18):0):0,
         ...(n.hunt226&&r===loot?{items:[BMChase226.pelt]}:{}),
@@ -13333,60 +13817,135 @@ function createCommonWorld134(catalog,host){
     if(room.profile)persistKills134().then(()=>{for(const r of members)deliver(r);});
   }
   // Short bounded paths are cached per monster. Only nearby monsters are simulated.
-  // IV-A6a. One server-owned trail per party. Only resident wilderness slots
+  // IV-A6a. Up to three server-owned trails per party. Only resident wilderness slots
   // can move. No client-supplied enemy, reward, position or health is imported.
   const trails220=new Map();
+  // Match the walking client's one-tile projections using server geometry.
+  // Only an outer row can depart. Never create a room merely to inspect a corner.
+  const sides284=['north','east','south','west'];
+  function dry284(a){
+    const g=grid(a.mapID);
+    return g?.[Math.floor(a.y)]?.[Math.floor(a.x)]===0&&walk(g,a.x,a.y)&&!BMServerRefuge.tavern?.(a);
+  }
+  function edge284(a,i){
+    const g=grid(a.mapID);
+    if(!g||!BM_WORLD.cross220)return;
+    const x=Math.floor(a.x),y=Math.floor(a.y),w=g[0].length,h=g.length;
+    if(x<0||x>=w||y<0||y>=h||[y,w-1-x,h-1-y,x][i]!==0)return;
+    const k=i%2?a.y:a.x;
+    if((a.mapID===2&&i===1||a.mapID===5&&i===3)&&(k<44||k>=47))return;
+    const r=BM_WORLD.cross220(a.mapID,sides284[i],k);
+    if(!r||r.next===a.mapID||a.mapID===9||r.next===9||a.mapID===10||r.next===10||
+       chapterForMap(r.next)||common134.profiles.has(r.next))return;
+    const b=grid(r.next);if(!b)return;
+    const t=Math.floor(r.t)+.5;
+    const dest={mapID:r.next,x:r.side==='west'?.5:r.side==='east'?b[0].length-.5:t,
+      y:r.side==='north'?.5:r.side==='south'?b.length-.5:t,pole:!!r.pole};
+    return dry284(dest)?dest:null;
+  }
+  const same284=(a,b)=>a&&b&&a.mapID===b.mapID&&Math.floor(a.x)===Math.floor(b.x)&&Math.floor(a.y)===Math.floor(b.y);
   function face220(p,q){
-    const route=BM_WORLD.cross220,g=grid(p.mapID);
-    if(!route||!g||g[p.y|0]?.[p.x|0]!==0||p.x<0||p.y<0||p.x>=g[0].length||p.y>=g.length)return;
-    const w=g[0].length,h=g.length;
-    for(const [side,delta,k] of [['north',p.y,p.x],['east',w-p.x,p.y],['south',h-p.y,p.x],['west',p.x,p.y]]){
-      if(delta>1.01)continue;
-      const a=route(p.mapID,side,k);
-      if(!a||a.next!==q.mapID)continue;
-      if(p.mapID===9||q.mapID===9||p.mapID===10||q.mapID===10||
-       (p.mapID===2&&side==='east'||p.mapID===5&&side==='west')&&(k<44||k>=47))continue;
-      const b=grid(q.mapID);if(!b)continue;
-      const x=a.side==='west'?.5:a.side==='east'?b[0].length-.5:Math.floor(a.t)+.5;
-      const y=a.side==='north'?.5:a.side==='south'?b.length-.5:Math.floor(a.t)+.5;
-      if(q.x<0||q.y<0||q.x>=b[0].length||q.y>=b.length||Math.floor(q.x)!==Math.floor(x)||Math.floor(q.y)!==Math.floor(y))continue;
-      if(b[y|0]?.[x|0]!==0||!walk(b,x,y)||!walk(g,p.x,p.y)||BMServerRefuge.tavern?.({mapID:q.mapID,x,y}))continue;
-      return {x,y};
+    if(!dry284(p)||!dry284(q))return;
+    let east,north;
+    for(let i=0;i<4;i++){
+      const direct=edge284(p,i);
+      if(!direct)continue;
+      const vertical=!!(i%2);
+      if(same284(direct,q))return {...direct,vertical,side:i};
+      if(vertical)east={a:direct,i};else north={a:direct,i};
+      if(direct.mapID!==q.mapID)continue;
+      // The unshifted arrival and the adjacent source cell are the two
+      // shoulders of a diagonal. Both must be usable, including gates.
+      const axis=vertical?'y':'x';
+      for(const sign of [-1,1]){
+        const side={mapID:p.mapID,x:p.x,y:p.y,[axis]:Math.floor(p[axis])+sign+.5};
+        if(!dry284(side))continue;
+        const b=edge284(side,i);
+        if(same284(b,q)&&b.pole===direct.pole&&Math.abs(b[axis]-direct[axis])<=1)
+          return {...b,vertical,side:i,shoulders:[side,direct]};
+      }
     }
+    if(!east||!north)return;
+    const hv=edge284(east.a,north.i),vh=edge284(north.a,east.i);
+    if(same284(hv,q)&&same284(vh,hv)&&(east.a.pole||hv.pole)===(north.a.pole||vh.pole))
+      return {...hv,corner:true,shoulders:[east.a,north.a]};
+  }
+  function clearShoulders284(party,path,actor,leaving){
+    return !path.shoulders?.some(a=>{
+      const room=rooms.get(party.id+':'+a.mapID);
+      if(room?.npcs.some(n=>n!==actor&&!n.dead&&Math.floor(n.x)===Math.floor(a.x)&&Math.floor(n.y)===Math.floor(a.y)))return true;
+      return party.members.some(id=>{const p=player(byId(id));return p&&p!==leaving&&!p.isDead&&same284(p,a)});
+    });
   }
   function chase220(r,p,q){
     if(!r.partyId||!online(r)||p.isDead||!p.onlineVitals?.active||chapterForMap(p.mapID)||chapterForMap(q.mapID)||
        common134.profiles.has(p.mapID)||common134.profiles.has(q.mapID)||BMServerRefuge.inside(p))return;
-    const from=rooms.get(roomKey(r,p.mapID)),old=trails220.get(r.partyId);
-    if(!from||from.profile||old&&(old.pending||old.away!==from||old.home.mapID!==q.mapID))return;
+    const from=rooms.get(roomKey(r,p.mapID)),pack=trails220.get(r.partyId)||new Set();
+    const group=store.parties[r.partyId];
+    if(!from||from.profile||!group)return;
     const end=face220(p,q);
     if(!end)return;
-    const g=grid(p.mapID),m=BM_WORLD.maps[p.mapID];
-    let chosen,best=4.5;
-    for(const n of from.npcs){
-      if(n.dead||n.isBoss||n.boundUntil>now()||n.alignment!=='foe'||n.focus220!==r.id||
-         now()-n.seen220>1200||n.target&&n.target!==r.id||n.finiteEncounter||n.role!=='battle'||
-         (old?n!==old.visitor:!BMDanger194.staticWild(m,p.mapID,n)))continue;
-      const dist=Math.hypot(n.x-p.x,n.y-p.y);
-      if(dist>best||!sight(g,n,p))continue;
+    const g=grid(p.mapID),m=BM_WORLD.maps[p.mapID],choices=[];
+    const clear=(n,to,dist)=>{
+      if(dist>4.5||!sight(g,n,to))return false;
       const count=Math.max(1,Math.ceil(dist*5));
-      let clear=true;
       for(let i=0;i<=count;i++){
-        const x=n.x+(p.x-n.x)*i/count,y=n.y+(p.y-n.y)*i/count;
-        if(g[y|0]?.[x|0]!==0||!walk(g,x,y)){clear=false;break}
+        const x=n.x+(to.x-n.x)*i/count,y=n.y+(to.y-n.y)*i/count;
+        if(g[y|0]?.[x|0]!==0||!walk(g,x,y))return false;
       }
-      if(!clear)continue;
-      best=dist;chosen=n;
+      return true;
+    };
+    const time=now();
+    for(const n of from.npcs){
+      if(n.dead||n.isBoss||n.boundUntil>time||n.alignment!=='foe'||n.focus220!==r.id||
+         time-n.seen220>1200||n.target&&n.target!==r.id||n.finiteEncounter||n.role!=='battle')continue;
+      let old;
+      for(const t of pack)if(t.native===n||t.visitor===n){old=t;break}
+      if(old?(old.pending||old.away!==from||old.visitor!==n):
+         (n.home220!=null||pack.size>=3||(!BMDanger194.staticWild(m,p.mapID,n)||!m?.npcs?.some(def=>def.index===n.index&&BMDanger194.staticWild(m,p.mapID,def)))))continue;
+      const dist=Math.hypot(n.x-p.x,n.y-p.y);
+      if(clear(n,p,dist)&&clearShoulders284(group,end,n,p))choices.push({n,dist,old});
     }
-    if(!chosen)return;
-    const trail=old||{home:from,native:chosen};
-    trail.pending={id:r.id,source:chosen,from,next:q.mapID,end,until:now()+4000,ready:now()+Math.max(120,best*333)};
-    trails220.set(r.partyId,trail);
+    choices.sort((a,b)=>a.dist-b.dist||a.n.index-b.n.index);
+    let slot=0;
+    for(const {n,dist,old} of choices){
+      if(!old&&pack.size>=3)continue;
+      const trail=old||{home:from,native:n};
+      let landing=end,start={mapID:p.mapID,x:p.x,y:p.y};
+      // Verify the parallel crossing from the two server grids, including
+      // gates and refuges. If no flank is open they wait at the same gap.
+      if(slot&&!end.corner){
+        const axis=end.vertical?'y':'x',first=n[axis]<p[axis]?-1:1;
+        for(const delta of [first,-first]){
+          const a={mapID:p.mapID,x:p.x,y:p.y},b={mapID:q.mapID,x:end.x,y:end.y};
+          a[axis]=Math.floor(p[axis])+.5+delta;b[axis]+=delta;
+          const lane=face220(a,b);
+          if(!lane||lane.side!==end.side||!clearShoulders284(group,lane,n,p)||!clear(n,a,Math.hypot(n.x-a.x,n.y-a.y)))continue;
+          let reserved=false;
+          for(const t of pack)if(t.pending?.next===q.mapID&&t.pending.end.x===lane.x&&t.pending.end.y===lane.y)reserved=true;
+          if(!reserved){landing=lane;start=a;break}
+        }
+      }
+      trail.pending={id:r.id,source:n,from,start,next:q.mapID,end:landing,until:time+4000,ready:time+Math.max(120,dist*333)+slot*150};
+      pack.add(trail);slot++;
+    }
+    if(pack.size)trails220.set(r.partyId,pack);
+  }
+  function release283(g,t){
+    const pack=trails220.get(g);
+    if(pack?.delete(t)&&!pack.size)trails220.delete(g);
+  }
+  function originRoom283(room,n){
+    if(n.home220==null)return room;
+    for(const t of trails220.get(room.partyId)||[])if(t.away===room&&t.visitor===n)return t.home;
+  }
+  function changed284(room){
+    room.revision++;room.wireFrame=null;room.epoch220=(room.epoch220||0)+1;
   }
   function remove220(t){
     const a=t.away,i=a.npcs.indexOf(t.visitor);
     if(i>=0)a.npcs.splice(i,1);
-    a.revision++;a.wireFrame=null;a.epoch220=(a.epoch220||0)+1;
+    changed284(a);
   }
   function return220(g,t,point,dead){
     const v=t.visitor,n=t.native;
@@ -13397,35 +13956,42 @@ function createCommonWorld134(catalog,host){
       Object.assign(n,{wards,maxWards,shattered,attackAt,target,workshopDot,boundUntil,hitAt,dead:false,
         deathAt:0,pathUntil:0,x:point?.x??n.originX,y:point?.y??n.originY});
     }
-    t.home.revision++;trails220.delete(g);
+    changed284(t.home);release283(g,t);
   }
   function pulse220(tick){
-    for(const [g,t] of trails220){
+    for(const [g,pack] of trails220)for(const t of pack){
       const party=store.parties[g],v=t.visitor;
       if(v?.dead){return220(g,t,null,true);continue}
       if(!party||v&&tick-t.away.at>30000){
-        if(v)return220(g,t);else trails220.delete(g);
+        if(v)return220(g,t);else release283(g,t);
         continue;
       }
-      if(v)t.home.at=tick;
+      t.home.at=tick;
       const a=t.pending;
       if(!a)continue;
       const p=player(byId(a.id)),n=a.source,dst=rooms.get(g+':'+a.next);
       if(n.dead||n.boundUntil>tick||tick>a.until||!p||p.isDead||p.mapID!==a.next||
-        !party.members.includes(a.id)||!a.from.npcs.includes(n)||dst?.profile){
-        delete t.pending;if(!v)trails220.delete(g);continue;
+        !party.members.includes(a.id)||rooms.get(g+':'+a.from.mapID)!==a.from||!a.from.npcs.includes(n)||dst?.profile){
+        delete t.pending;if(!v)release283(g,t);continue;
       }
       if(!dst||tick<a.ready||!p.onlineVitals?.active)continue;
+      // A door may close or a shoulder may be occupied during the delay.
+      // Keep the current body until the entire next step has been admitted.
+      const path=face220(a.start,a.end);
+      if(!path||!clearShoulders284(party,path,n))continue;
       const {x,y}=a.end,close=b=>Math.hypot(b.x-x,b.y-y)<.76;
       if(party.members.some(id=>{const b=player(byId(id));return b&&b.mapID===a.next&&!b.isDead&&close(b)})||
          dst.npcs.some(b=>b!==t.native&&(b.index===n.index||!b.dead&&close(b)))||
-         !walk(grid(a.next),x,y)||dst.npcs.length>=160)continue;
-      if(v){return220(g,t,a.end);continue}
-      // Keep a disabled home slot. Only the visitor can take hits or grant XP.
-      const guest={...n,x,y,originX:x,originY:y,groundZ:0,home220:t.home.mapID,target:a.id,pathUntil:0};
-      n.dead=true;n.deathAt=Infinity;n.target=null;
+         (dst!==t.home&&dst.npcs.length>=160))continue;
+      if(dst===t.home){return220(g,t,a.end);continue}
+      // Carry the very same visitor to the next region. The native slot,
+      // reward room and respawn clock always belong to the first region.
+      const guest=v||{...n,home220:t.home.mapID};
+      if(v)remove220(t);
+      else{n.dead=true;n.deathAt=Infinity;n.target=null;changed284(t.home)}
+      Object.assign(guest,{x,y,originX:x,originY:y,groundZ:0,target:a.id,pathUntil:0});
       dst.npcs.push(guest);t.away=dst;t.visitor=guest;delete t.pending;
-      t.home.revision++;dst.revision++;dst.at=tick;
+      dst.at=tick;changed284(dst);
     }
   }
 // IV-A6e. One flame owns one short list of tile addresses. Geometry and actor
@@ -13707,11 +14273,25 @@ const BMChase226=(()=>{
     if(!c||c.room!==room||c.n!==n||!BMChase226.finish(c.s,n.spawn,'player'))return false;
     dirty=true;return true;
   }
+  // Only a live server flight can draw a hostile actor off its floor.
+  // Obstacles and roofs remain closed. No extra pursuit outside the room.
+  function pursue294(room,n,p,dist,t){
+    const cap=BMSky294.limit(n);
+    if(!cap)return;
+    const f=flights290.get(p),old=n.rise294||0;
+    if(!old&&!f)return;
+    const map=BM_WORLD.maps[room.mapID],g=grid(room.mapID);
+    const clear=map?.mapKind==='overworld'&&g&&BMWings290.clear(g[Math.floor(n.y)]?.[Math.floor(n.x)],n.groundZ||0,buildingCell(g,n.x,n.y,true).slabs);
+    const follow=clear&&dist<=10&&f?.started&&f.map===room.mapID&&f.end>t&&sight(g,n,p);
+    const rise=clear?BMSky294.climb(cap,old,follow?elevation285(p):0,n.boundUntil>t?0:.2):0;
+    n.rise294=rise;
+    n.combatZ=rise||n.groundZ||0;
+  }
   function stepToward(room, n, target, dt) {
     const g = grid(room.mapID);
     if (!g) return;
     const marine=[37,46,83].includes(Math.floor(n.type)),pirate=Math.floor(n.type)===1241;
-    const canStep=(x,y)=>{const tile=g?.[Math.floor(y)]?.[Math.floor(x)],wet=[92,93,94,95].includes(tile);return marine?wet:pirate?!wet&&walk(g,x,y):walk(g,x,y);};
+    const canStep=(x,y)=>{const tile=g?.[Math.floor(y)]?.[Math.floor(x)],wet=[92,93,94,95].includes(tile);return marine?wet:(!pirate||!wet)&&walk(g,x,y,n.groundZ||0);};
     const dx = target.x - n.x,
       dy = target.y - n.y,
       d = Math.hypot(dx, dy) || 1;
@@ -13764,6 +14344,8 @@ const BMChase226=(()=>{
       canStep(nx + 0.2, ny + 0.2) &&
       canStep(nx - 0.2, ny - 0.2)
     ) {
+      n.groundZ=marine?0:step285(g,nx,ny,n.groundZ||0);
+      if(Number.isFinite(n.combatZ))n.combatZ=n.rise294||n.groundZ;
       n.x = nx;
       n.y = ny;
     }
@@ -13828,9 +14410,11 @@ const BMChase226=(()=>{
             Object.assign(n, {
               x: n.originX,
               y: n.originY,
+              groundZ: step285(grid(room.mapID),n.originX,n.originY,n.originZ||0),
               wards: n.maxWards * 3,
               dead: false,
               shattered: 0,
+              ...(n.rise294!=null?{rise294:0,combatZ:step285(grid(room.mapID),n.originX,n.originY,n.originZ||0)}:{}),
               spawn: n.spawn + 1,
               workshopDot: null,
               target: null,
@@ -13850,7 +14434,7 @@ const BMChase226=(()=>{
           focus = members.find((r) => r.id === n.target) || nearest,
           p = player(focus),
           dist = Math.hypot(p.x - n.x, p.y - n.y);
-        if (dist > 18) continue;
+        if (dist > 18){if(n.rise294)pursue294(room,n,p,dist,t);continue}
         if(!room.profile&&dist<=5&&sight(grid(room.mapID),n,p)){n.focus220=focus.id;n.seen220=t}
         const con = n.stat[1][0] * n.stat[1][1] + n.stat[1][2];
         if (!n.hunt226 && n.shattered < t)
@@ -13860,6 +14444,7 @@ const BMChase226=(()=>{
           );
         if(n.workshopDot?.until>t){n.wards=Math.max(0,n.wards-n.workshopDot.strength*.15*.2);if(n.wards<=0&&n.shattered<t)n.shattered=t+Math.max(2000,9000-(con-4)*200);}else delete n.workshopDot;
         if (!n.hunt226 && dist > 1.25 && !(n.boundUntil > t)) stepToward(room, n, p, 0.2);
+        pursue294(room,n,p,dist,t);
         const ranged = (n.spells || []).find((id) =>
             ["projectile", "cone", "debuff"].includes(
               BM_WORLD.spells[id]?.type,
@@ -13873,7 +14458,7 @@ const BMChase226=(()=>{
           dist < range &&
           n.attackAt < t &&
           !(n.boundUntil > t) &&
-          sight(grid(room.mapID), n, p)
+          reachable285(n,p,spellId)&&sight(grid(room.mapID), n, p)
         ) {
           n.attackAt =
             t +
@@ -13891,6 +14476,7 @@ const BMChase226=(()=>{
               level: n.level,
               x: n.x,
               y: n.y,
+              ...(n.rise294?{combatZ:n.combatZ}:{}),
               damage: 0,
             },
             spellId: spellId ?? null,
@@ -14109,6 +14695,8 @@ const BMOrbits182=(()=>{
         }
       });
 
+    on("take_wing293", q=>takeWing293(socket,q));
+    on("reef287", data=>reefAction287(socket,data));
     on("online_command", (data) => command(socket, data));
     on("online_vitals", (data) => vitals(socket, data));
     on("planet_route168", q=>route168(socket,q));
@@ -14142,6 +14730,7 @@ const BMOrbits182=(()=>{
     hello,
     attack,
     move,
+    launch290,beginFlight293,level285,ray285,
     died,
     save,
     rec,
@@ -14231,6 +14820,8 @@ function getPublicPlayers() {
                 status: p.status,
                 isDead: !!p.isDead,
                 ...BMOnline.publicState(id),
+                ...(Number.isFinite(p.combatZ)?{groundZ:p.groundZ,combatZ:p.combatZ,aspect293:p.aspect293}:{}),
+                ...(p.hiveBoat276?{hiveBoat276:true}:{}),
                 summons: p.summons || [],
                 ...(id===SUNCAT_ID?{...SUNCAT_MOTION103.packet(),isDead:!!p.respawnAt,level:p.level,suncatClass:p.suncatClass,alignment:p.alignment,state:p.state,currentWardTime:p.currentWardTime,maxWards:p.maxWards,timePerWard:3}:{})
             }
@@ -14654,6 +15245,13 @@ No hands, deck order, hidden choices, earlier history, private real-world inform
 /* BEGIN PORTABLE MODULE createBattleMageServer: paste the complete function. */
 function createBattleMageServer(host) {
 'use strict';
+// Only relay the cargo boat silhouette on the actual Lantern Strait waterway.
+// This cosmetic hint grants no actor, item, movement privilege or trade receipt.
+function hiveBoat276({mapID:m,x,y,dir}){
+    if(x<0||x>=100||y<0||y>=100)return false;
+    if(dir===2&&x===35.5)return (m===1202098701&&y>=84.5)||m===1202098717||(m===1202098733&&y<8.5);
+    return dir===3&&y===8.5&&((m===1202098733&&x<=35.5)||m===1202098732||(m===1202098731&&x>34.5));
+}
 function connect(socket, context) {
     const register=context.on.bind(context);context={...context,on:(name,fn)=>register(name,(...args)=>SUNCAT_AI.scope({socketId:socket.id,priority:['chat_message','suncat_force_epic_novel','sage_reading','request_npc_conversation','request_battle_oracle','suncat_compose_vocal','suncat_compose_last_light'].includes(name)?'essential':'background'},()=>fn(...args)))};
 const npcConversation=createNPCConversationService(host,socket,BMNPCCatalog);
@@ -14667,7 +15265,7 @@ context.on('request_battle_oracle',battleOracle.handle);
 context.own(battleOracle.close);
 const routes = {
 "identity": {
-"online_hello": (_data,ack)=>{host.BMOnline.hello(socket);socket.emit("online_capabilities",{legacyCombat:true,parties:true,combatReceipts:2,respawnAck:true,groundLoot:1,groundLootParts:1});if(typeof ack==='function')ack({ok:true});},
+"online_hello": (_data,ack)=>{host.BMOnline.hello(socket);socket.emit("online_capabilities",{wings293:1,wings292:1,wings290:1,current288:1,reef287:1,legacyCombat:true,parties:true,combatReceipts:2,respawnAck:true,groundLoot:1,groundLootParts:1});if(typeof ack==='function')ack({ok:true});},
 "admin_auth": (data,ack)=>{socket.data.isAdmin=host.SuncatIdentity.admin(socket,data?.token);if(typeof ack==='function')ack({ok:socket.data.isAdmin});},
 "setIdentity": (data) => {
             if (host.players[socket.id]) {
@@ -14692,6 +15290,8 @@ const routes = {
             let auth;try{auth=await host.SuncatIdentity.authenticate(socket,data,Object.hasOwn(host.suncatPersistentMemory,data.persistentId));}finally{socket.data.joining=false;}
             if(!auth.ok){reply(auth);return;}if(!socket.connected||!host.players[socket.id])return;
             socket.data.identityId=data.persistentId;
+            host.SuncatIdentity.resume277(socket,data.resume277);
+            delete data.resume277;
 
             let name = (typeof data === 'object') ? data.name : data;
             const nameKey = name.toLowerCase(); 
@@ -15041,6 +15641,8 @@ const routes = {
                 player.x = data.x;
                 player.y = data.y;
                 player.mapID = data.mapID;
+                player.hiveBoat276=data.hiveBoat276===true&&hiveBoat276(data);
+                host.BMOnline.level285(player,data);
                 if(data.mapID===999&&typeof data.instanceId==='string'&&data.instanceId===host.activeCustomMap?.instanceId)player.realmInstance147=data.instanceId;
                 if(data.mapID!==999)delete player.realmInstance147;
                 if(data.combatProfile)host.BMCombatTransport.update(socket.id,{...data.combatProfile,mapID:player.mapID,z:data.combatZ,summons:data.summons});
@@ -15090,6 +15692,8 @@ const routes = {
                     y: data.y,
                     mapID: data.mapID, // <-- ADD THIS so clients know what map they are on
                     dir: data.dir,
+                    ...(Number.isFinite(player.combatZ)?{groundZ:player.groundZ,combatZ:player.combatZ,aspect293:player.aspect293}:{}),
+                    ...(player.hiveBoat276?{hiveBoat276:true}:{}),
                     summons: player.summons||[],
                     name: player.name,
                     type: player.type,
@@ -15471,7 +16075,7 @@ Output only the story and, for Suncat, the requested self-evaluation. No greetin
             }
         },
 "chat_message": async (msgText, deliveryMeta) => {
-            if(typeof msgText==='string'&&/^\s*\.hack\/\/login(?:\s|$)/i.test(msgText)){const token=msgText.trim().slice(13).trim();socket.data.isAdmin=host.SuncatIdentity.admin(socket,token);socket.emit('chat_message',{sender:'[SYSTEM]',text:socket.data.isAdmin?'Administrator access enabled for this connection.':'Administrator sign-in failed.'});return;}
+            if(typeof msgText==='string'&&/^\s*\.hack\/\/login(?:\s|$)/i.test(msgText)){const token=msgText.trim().slice(13).trim();socket.data.isAdmin=host.SuncatIdentity.admin(socket,token);socket.emit('chat_message',{sender:'[SYSTEM]',text:socket.data.isAdmin?'Administrator access enabled. Reconnect in this tab within five minutes of a drop.':'Administrator sign-in failed.'});return;}
 
             if (!msgText) return; 
             let safeText = String(msgText);
@@ -16167,7 +16771,7 @@ Output only the story and, for Suncat, the requested self-evaluation. No greetin
 }
 };
 
-    socket.emit("online_capabilities",{legacyCombat:true,parties:true,combatReceipts:2,respawnAck:true,groundLoot:1,groundLootParts:1});
+    socket.emit("online_capabilities",{wings293:1,wings292:1,wings290:1,current288:1,reef287:1,legacyCombat:true,parties:true,combatReceipts:2,respawnAck:true,groundLoot:1,groundLootParts:1});
     context.on("online_hello", routes.identity["online_hello"]);
     host.BMOnline.bind(socket,context);
     socket.data ||= {};socket.use((packet,next)=>host.SuncatIdentity.guard(socket,packet,next));
