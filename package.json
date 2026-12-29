@@ -1,19 +1,20 @@
 {
   "name": "battlemage-server",
-  "version": "1.10.232",
+  "version": "1.10.433",
   "private": true,
-  "description": "BattleMage v202 \u00b7 The Ashen Road (r330 client)",
+  "description": "BattleMage v202 · r427",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js"
+    "check": "node --check server.js && node --check tactics.cjs",
+    "tactics": "node tactics.cjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "dependencies": {
-    "@google/generative-ai": "0.24.1",
-    "dotenv": "18.0.5",
-    "socket.io": "4.7.2",
-    "jsdom": "26.1.0"
+    "@google/genai": "3.12.0",
+    "dotenv": "18.0.10",
+    "socket.io": "4.8.4",
+    "jsdom": "31.3.0"
   }
 }
