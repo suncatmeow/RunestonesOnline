@@ -1374,6 +1374,7 @@ function bmGemini404i(apiKey){
  let api;
  function provider(){
   return api??=new GoogleGenAI({apiKey:apiKey?.trim(),vertexai:false,httpOptions:{
+   apiVersion:"v1beta",
    timeout:Number(process.env.SUNCAT_AI_TIMEOUT_MS)>0?Number(process.env.SUNCAT_AI_TIMEOUT_MS):90000,
    retryOptions:{attempts:1}
   }});
