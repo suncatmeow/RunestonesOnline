@@ -2,7 +2,7 @@
   <html>
     <head>
       <meta charset="utf-8"/>
-      <meta name="suncat-build" content="2026-12-30-bm-v202-r449c"/>
+      <meta name="suncat-build" content="2026-12-30-bm-v202-r449d"/>
       <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-visual">      <title>Battle-Mage · v202 r449 · Clear Passage</title>
 <style>
 #bm-q352 .info352 p{white-space:pre-line}
@@ -46029,6 +46029,8 @@ return { TacticsController, input };
 /* END PORTABLE MODULE createTactics */
 
 const BMTacticsHost = {
+get resolveBuffDice() { return resolveBuffDice; },
+get CARD_MANIFEST_DB() { return CARD_MANIFEST_DB; },
 get BMHotbar(){return BMHotbar;},
 get BMMastery() { return typeof BMMastery === 'undefined' ? undefined : BMMastery; },
 get BMTacticsSession() { return typeof BMTacticsSession === 'undefined' ? undefined : BMTacticsSession; },
@@ -194086,6 +194088,7 @@ const BM_RELEASE=(()=>{
 })();globalThis.BM_RELEASE=BM_RELEASE;
 const BM_GAME_STATE = 'Runestones is a playable demo. Begin in Haven to explore, learn a class and follow the guild’s stories. Play card battles in Adventure, face the CPU or a second player on one device, or command a party in Tactics. Explore from pole to pole by land, sea and ice. Visit ancient settlements on foot and watch wildlife along the trails and wetlands. Read Tarot under the Wand, or visit the Gallery to browse cards, listen to music and read lore.';
 const BM_DEVLOG = [
+ ['v202 r449d · Tactics host repair','Restore shared dice resolution and card metadata access for tactical AI.'],
  ['v202 r449c · Tactics stat rollover','Every four stat bonuses promote the die without carrying extra flat modifiers. All Tactics units and training previews use the shared rule.'],
  ['v202 r449b · Settlement scenery cleanup','Fishing skiffs and crop models stay unique when the NPC list refreshes.'],
  ['v202 r449a · Water carrier fix','The Moors water carrier no longer leaves copies along the road to port.'],
