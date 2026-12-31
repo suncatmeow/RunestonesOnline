@@ -1,3 +1,485 @@
+# BattleMage v202 r449 · Clear Passage
+
+This package includes the complete offline client and the matching online service. Keep a separate backup of your server data and player exports before upgrading. Install locked dependencies with npm ci, then run npm start. Preserve your environment variables and database paths. The existing v1beta provider configuration is retained.
+
+The Tactics campaign and local collection belong to the browser profile. Export the combined backup before changing file names, origins or devices. The current client keeps the prior campaign format. Local practice, the shared table and normal card matches retain separate deck and reward rules.
+
+## Earlier release notes
+
+# BattleMage v202 r446 · The Last Mile
+
+## Campaign and mobile
+
+In the quarry, secure the brace and let Priest act. The miners can escape as soon as the path is clear regardless of Priest’s skill. The turn controls accept a quick tap after panning. On smaller screens the stat picker leaves more room for Later.
+
+The 3D renderer skips ground geometry outside the camera and builds terrain in a typed buffer. The software renderer caches a stationary battlefield and the travel globe uses less work per pixel.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server patch
+
+Includes RunestonesOnline commit 342135450850ea2973bdf7fa4f89b1958cdde1c8. The Google Gen AI adapter explicitly requests v1beta. The server source matches that commit except for the r446 client revision marker.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r446 and 1.10.452. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r446-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r445 · Field Command
+
+## Campaign · r444 and r445
+
+During recruitment, guests bring the same skill and equipped kit they will have when they join. The dialogue log respects the current scene. Several battlefield approaches and camera shots have changed.
+
+Party die promotions keep enough bonus to preserve the previous average. Call Horse and Call Ox still use movement. Mounted attacks respect mission boundaries. The Demon Gate can send six reinforcements in total. In larger deployments the Handler shields the east lock against the first ranged hit. When all the defenders at the towers are down and Solgata is alone, hold one tower for a round before taking the second.
+
+At the three gates, tap Auto-fill to distribute all available travelers by experience and equipment. You can still edit the groups before setting out. A locked deployment stays locked.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server patch
+
+Includes RunestonesOnline commit 342135450850ea2973bdf7fa4f89b1958cdde1c8. The Google Gen AI adapter explicitly requests v1beta. The server source matches that commit except for the r445 client revision marker.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r445 and 1.10.451. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r445-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r443 · The Cattle Road
+
+## Campaign
+
+Help the villagers in Orcynia. The Arms Teacher arrives during the defense and Red Ox follows. Warrior learns Call Ox after victory. Knight has Call Horse from the start. Use Call before moving. Calling a mount or dismounting uses movement and leaves an action. Next round the mare gives +3 movement and the ox gives +2. Cavalry charge and Trample require a clear straight lane of 2–6 tiles. They spend movement and the attack.
+
+Mounted fighters occupy one square and one party place each. Existing saves keep their story. Retired Ox equipment returns to the Bag. The Ox’s individual XP retires with him. Keep your original backup to go back to the previous version.
+
+The pass now accepts all six KOs in a full-party escort. Armorica counts the orchard guards. The Sealed Cave checks all four reserve positions before placing a single spearman. New 3D landmarks follow the mission state, including the inscription, brakes and both safe crest tiles.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server patch
+
+Includes RunestonesOnline commit 342135450850ea2973bdf7fa4f89b1958cdde1c8. The Google Gen AI adapter explicitly requests v1beta. The server source matches that commit except for the r443 client revision marker.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r443 and 1.10.450. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r443-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r442 · The Guild Register
+
+## Campaign
+
+Verification edition for the completed When to Come Looking campaign. Keep your r441 checkpoint and use Continue to return to your current scene. You can watch the credits again and replay the ending through Memories after registration.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server patch
+
+Includes RunestonesOnline commit 342135450850ea2973bdf7fa4f89b1958cdde1c8. The Google Gen AI adapter explicitly requests v1beta. The server source matches that commit except for the r442 client revision marker.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r442 and 1.10.449. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r442-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r441 · When to Come Looking
+
+## Campaign
+
+Continue your r440 save by the reflecting pool. The epilogue follows the party through the inquiry and the voyage home. Watch eleven animated scenes alongside the credits, then return to the Travelers’ Guild years later. Skip to registration goes directly to the last scene.
+
+Your story saves after each line and credit shot. On completion you can revisit the scenes in Memories and replay the credits. Neither changes your party or repeats the rewards.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server patch
+
+Includes RunestonesOnline commit 342135450850ea2973bdf7fa4f89b1958cdde1c8. The Google Gen AI adapter explicitly requests v1beta. The server source matches that commit except for the r441 client revision marker.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r441 and 1.10.448. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r441-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r440 · The Other Side of the Door
+
+## Campaign
+
+At the inner door, choose Enter the sanctuary. You can adjust Solgata’s training and equipment before the final duel.
+
+Watch the reflecting pool. Each of seven memories teaches a move or a way to survive. You can open the Duel guide during the fight. Basic attacks can win even if you skipped every optional mission.
+
+Only Solgata earns 20 XP for this KO. Victory commits supplies and training. Withdraw or retry after defeat with supplies restored. This build ends by the pool. Keep your combined backup for the closing scene and credits.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server patch
+
+Includes RunestonesOnline commit 342135450850ea2973bdf7fa4f89b1958cdde1c8. The Google Gen AI adapter explicitly requests v1beta. The server source matches that commit except for the r440 client revision marker.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r440 and 1.10.447. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r440-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r439 · Raise the Seven
+
+## Campaign
+
+At the Antarctic reunion, choose Enter the hall. Take Solgata and up to four travelers. King and Queen join as playable guests. All three must survive. You can rearrange equipment at the landing.
+
+Inspect each of the seven copies to learn its counter. Fight normally or use the remembered counters. The Master sacrifices an intact ring to escape a lethal blow. Once all seven are broken, get him away from his ward and finish the fight. He survives for the inquiry.
+
+During this operation, a credited party finisher earns 20 XP per KO. Victory commits supplies and training, and Kit returns anything he has stolen. Withdraw or lose to choose the party again without spending items. The story continues through the signal at the inner door.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r439 and 1.10.446. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r439-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r438 · Three Gates
+
+## Campaign
+
+From the party’s quarters in Delphi, choose Morning council. The fleet heads for Antarctica. On the split screen, tap any traveler and choose a destination. Each gate takes its commander and one to four travelers. Solgata must join one front. Link Warrior and the Red Ox to keep them together for two places. The first launch fixes all three rosters and equipment.
+
+Open the gates in any order. Protect the local commander and Solgata on her own front. West, break both drums before the third shot or silence the crew to stop the clock. East, turn mirrors sideways with Queen or break them from cover. Defeat all three casters and take the winch. Center, preview and confirm the Yellow Commander’s swap. Take the brass landing and defeat the gatekeeper.
+
+Victory saves the column’s used items, training and 20 XP per enemy KO for each finisher. If you lose or withdraw, the other gates keep their progress. Reloading during a battle returns to the gate selection screen. The story reaches the reunion in the lower hall.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r438 and 1.10.445. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r438-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r437 · The Glass Wall
+
+## Campaign
+
+Once all three floors of the Eye are clear, check your remaining Delphi assignments at the inner door. Continue into the sanctuary and prepare Solgata to face the White Fairy. Calls must stay inside the glass. After two cuts, move clear of the marked lane and attack from the teal tiles.
+
+The adventure continues after either outcome. Solgata earns 20 XP for defeating the Fairy. Any spent item is consumed when the duel ends. Withdraw or exit before resolution to return to preparation without changing rewards. Unfinished White and Black orders pass to the allies at resolution and give the party no rewards. The Alliance report in Delphi shows the results. The current route ends after the conversation in the party’s quarters.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r437 and 1.10.444. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r437-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r436 · Three Watches
+
+## Campaign
+
+Finish the Yellow orders at Delphi, cross to Ger and complete the prince’s escort. Continue at the rim of the Eye. Choose up to four companions for Solgata. On the stair, watch the sentinel’s warning, pull both spikes and defeat the sappers. In the cistern, reach both balconies and close the sluices before the fourth rise. In the hall, keep at least one lamp burning for three rounds.
+
+Each floor awards 12 silver plus collected drops. The fighter who scores a KO gains 20 XP. A battle checkpoint resumes at deployment. At each landing you can visit Drunk’s stores or return to Delphi to take a remaining volunteer order. The inner door lists the orders that allies will eventually finish without a reward for the party. In this build the story pauses inside the sanctuary and all unfinished orders remain available.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r436 and 1.10.443. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r436-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r435 · The Third Well
+
+## Campaign
+
+Complete the four Yellow orders at Delphi and sail for Ger. At the western quay, tap The Prince at the Quay. Stop the chain crew before the fourth winding and defeat the captain. At the third well, block the wagons or defeat their drivers before they tip their loads, then defeat the mounted escort. Keep Solgata, Dancer and the prince alive. The prince is a guest outside the five party slots.
+
+Victories grant 12 silver plus the drops you collect. Each party member gains 20 XP per enemy they personally KO. Battle checkpoints resume at deployment. Return to Delphi at a safe stop for unfinished orders. This release ends on the outer rim of the Eye.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r435 and 1.10.442. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r435-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r434 · The Road to Ger
+
+## Campaign
+
+Open Alliance orders at the Delphi camp after the quay scene. Complete the four Yellow jobs in any order to call the council. All eight White and Black jobs stay available after the crossing. Return to Delphi and resume at Ger without repeating the council. This build ends at the western quay, before the first harbor battle. The separate practice desk cannot advance the campaign.
+
+A KO grants its scorer 20 XP on these orders. You can spend a point during battle or keep it for Training. Equip reserves and check the Register before setting out.
+
+## Inventory
+
+Tap a Bag item to inspect its card. Equip opens the party roster with that item selected. Pick a traveler and confirm the change. Tap a worn item for Unequip or Replace. Back returns to the party roster.
+
+## Saves
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r434 and 1.10.441. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r434-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r433b · Solgata’s Party
+
+## Tactics
+
+At the guild, choose Party → Inventory. Camps also have a direct Inventory button.
+Bag shows spare copies only. Tap one to inspect the card and choose who should use it. Select Item to prepare a reserve weapon or armor for battle. It grants no passive bonuses until you switch.
+In Equip, use the arrows to change travelers and drag the figure to turn it. Tap a slot to compare or remove gear. Tap the card to enlarge it. A two-handed weapon returns the shield to Bag after confirmation. The Sun Clasp is still assigned in the Delphi Register.
+When aiming a spell, look for the bright violet target tiles. Softer violet shows range. Holding a target still previews its area.
+
+Each fighter earns XP on every enemy KO they score. The XP appears over the fighter. A new level opens Training after the celebration. Choose Later to bank the point, then hold the portrait in turn order to spend it. Points apply in battle and victory saves them. Retrying or withdrawing restores the original deployment. A party summon credits its caller. Each KO is worth 20 XP, scaled by level in exploration and at Moors Port. Existing saves retain XP already earned. New recruits start with their own XP.
+
+The results show KOs, deaths, assists and KDA. Break a ward or apply a debuff on an enemy a teammate then defeats to earn an assist. KOs decide MVP, with assists and then fewer deaths as tiebreakers. Tied fighters share MVP. Detailed scorecards last for the play session. Save files retain KO receipts for story encounters.
+The boarding scene and later campaign scenes now use 3D sets. The sea chart, globe and ship navigation remain intact.
+
+Campaign data uses the existing keys with updated validation for KO totals. The Delphi preview remains separate from the main campaign export.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r433b and 1.10.440. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r433b-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r433 · The Eastern Front
+
+## The Black School orders
+
+In Battle → Tactics → Campaign, hold When to Come Looking for a little over one second and choose Open preview. At the Alliance camp, hold Under the Yellow Banner instead. The desk copies your Chapter II company if available. Otherwise it supplies a sample. The main campaign pauses at Delphi.
+
+All twelve Delphi missions are playable in any order. This preview uses separate local progress. A copy of an earlier preview in the same browser storage keeps earned rewards and reopens simulated victories. Reloading during a battle returns to deployment. The story backup excludes preview progress.
+
+In India, defeat each sentry, pull the three stakes and break the door for Call Rakshasa. In China, guard the stair for three rounds for help and turn the sword array against the patriarch. Earn Flying Sword. In Japan, break the Oni’s drum by the seventh beat to recruit Kitsune. In Australia, defeat the General and Fire Dragon. After the fight, pick two different pieces at the forge. Each selection saves immediately. Equip either piece from the company bag. Solgata also learns Call Fire Dragon.
+
+## Relic Race
+
+End three of the same starting fighter’s turns on the gem to win. The turn they arrive counts. A KO or leaving the tile clears the streak. Both sides follow this rule. Guarded Relic remains a separate objective.
+
+## Card finds in Adventure and Tactics
+
+Tarot is found in Britain, Armorica, Iberia, Africa, Greece, Italy, Transylvania and Australia. Look for Runes in Orcynia and Norse lands. China, India and Japan use I Ching. All three traditions can be found in the Americas and Antarctica. A seal retains its tradition when opened elsewhere. Scripted prizes retain their specified identities.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r433 and 1.10.439. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r433-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r432 · The Western Front
+
+## The forest and the four western orders
+
+Monster Den opens in a forest. The wolf comes out of the rocky shelf and Hunter leads Solgata inside after victory. Character views use Hunter’s 3D model. The Card Reader retains the illustrations.
+
+In Battle → Tactics → Campaign, press and hold When to Come Looking for a little over one second and choose Open preview. Alternatively hold Under the Yellow Banner at the Alliance camp. The preview copies a company that has completed Chapter II or supplies a sample. It contains story spoilers.
+
+All four White missions and the four Yellow missions can be played in any order. The four Black operations still use simulated outcomes. The main campaign pauses at Delphi. The preview has separate local progress and awards no cards to the public collection. Returning to the same browser storage carries earned preview rewards forward. Simulated victories on newly playable fronts reopen. Reloading in combat returns to deployment.
+
+Travel to North America to defend the ferry, the Amazon to rescue the explorers, Mesoamerica to free the Feathered Serpent, or the Andes to take both towers. The rewards are Call Frost Giant, Call Anaconda, Quetzalcoatl and the Sun Clasp. Reassign the clasp from Register or before a battle.
+
+## Card finds in Adventure and Tactics
+
+Tarot is found in Britain, Armorica, Iberia, Africa, Greece, Italy, Transylvania and Australia. Look for Runes in Orcynia and Norse lands. China, India and Japan use I Ching. All three traditions can be found in the Americas and Antarctica. A seal retains its tradition when opened elsewhere. Scripted prizes retain their specified identities.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r432 and 1.10.438. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r432-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r431 · The Graves and the Seal
+
+## The Moors
+
+Open Bounty at the Guild to see all seven commissions. An Unwanted Suitor leads to Dancer at the Tavern. To Catch a Thief leads to Rogue in the Market. Both locations still welcome walk-ins. After a win, the company makes its own way back to the Guild. Choose Leave to visit another site.
+
+## The four Yellow orders
+
+In Battle → Tactics → Campaign, press and hold When to Come Looking for a little over one second and choose Open preview. Alternatively hold Under the Yellow Banner at the Alliance camp. The preview copies a company that has completed Chapter II or supplies a sample. It contains story spoilers.
+
+Play any Yellow mission. Y3 takes Priest to the cemetery above the valley. Y4 takes Mage to a sealed cave in Tintagel. The eight volunteer orders still use simulated outcomes. This desk has separate local progress. On the same storage origin, the previous preview can carry over earned rewards. Previously simulated Yellow victories reopen for play. Reloading in combat returns you to the deployment screen. The main campaign still pauses after the farewell at Delphi.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r431 and 1.10.437. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r431-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r430 · The Dispatch and the Hunt
+
+## Yellow orders in Qedar and Savage Forest
+
+In Battle → Tactics → Campaign, press and hold When to Come Looking for a little over one second and choose Open preview. Alternatively hold Under the Yellow Banner at the Alliance camp. The preview copies a company that has completed Chapter II or supplies a sample. It contains story spoilers.
+
+Choose Y1 or Y2. Select companions and confirm travel. These two orders now use real battles, including guests, skills, loot and reports. During battle the menu in the upper right allows withdrawal. Reloading a battle restarts the deployment. The other ten assignments still use simulated outcomes. The practice desk has its own local progress in this release. The public campaign still pauses after the farewell at Delphi.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r430 and 1.10.436. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r430-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r429 · The Orders at Delphi
+
+## Under the Yellow Banner
+
+In Battle → Tactics → Campaign, continue from Delphi at the end of Chapter II and choose Enter the command tent. The meeting and farewell save as you go. You can review both scenes in Memories once you reach camp. The campaign pauses here while the twelve assignments are in development.
+
+For a preview, hold the campaign title When to Come Looking or the camp heading Under the Yellow Banner for a little over one second. Choose Open preview. The preview lets you pick test outcomes and includes story spoilers. It uses a separate copy of your company or a sample company and never awards real campaign progress.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r429 and 1.10.435. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r429-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
+# BattleMage v202 r428 · The Last Switchback
+
+## The mountain pass and Delphi
+
+In Battle → Tactics → Campaign, finish One Broken Horn in Orcynia and choose Take the mountain road. Bring up to four companions with Solgata. Hold either gold tile clear of enemies through a full round. After the bell rings, escort the scout to either green crest tile. Solgata and the scout must survive. Delphi closes Chapter II. Drunk has brought your supplies.
+
+Export story + collection from Collection → Backups in your old build before switching browsers, moving devices or opening the renamed file. Keep that original copy for older versions. Use Import save → Collection backups in this release to move your progress.
+
+## Server setup
+
+The standalone client and index.html are identical. Back up accounts and world data before updating an existing server. Keep its data paths and environment settings. For a fresh installation, use Node 24.15 or a later Node 24 release. Run `npm ci`, then `npm run check` and `npm start`. The root shows server health. GET /version reports r428 and 1.10.434. Distribute index.html separately.
+
+For a full local test, run `node local-play.cjs` in a clean copy of this package. In a separate browser profile, open the generated play-r428-PORT.html. For local practice alone, run `npm run tactics`, open its printed address and choose Battle → Multiplayer. Both players should use the same build. Campaign saves remain local.
+
+## Previous release notes
+
 # BattleMage v202 r427 · One Broken Horn
 
 ## Orcynia

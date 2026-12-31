@@ -1015,7 +1015,7 @@ const planetProposal135=installPlanet135(createDivineConversation85,(id,secret)=
         if(planetProposal135.handler(req,res))return;
         if(npcCounsel124.handler(req,res))return;
         if(divineConversation85.handler(req,res))return;
-        if(req.method==='GET'&&req.url?.split('?')[0]==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({application:'BattleMage Runestones',clientVersion:202,clientRevision:'r427',transportVersion:'4.8.4',serverVersion:require('./package.json').version,terrainVersion:202,suncatMotionVersion:103}));return;}
+        if(req.method==='GET'&&req.url?.split('?')[0]==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({application:'BattleMage Runestones',clientVersion:202,clientRevision:'r449',transportVersion:'4.8.4',serverVersion:require('./package.json').version,terrainVersion:202,suncatMotionVersion:103}));return;}
         if (dragonflightHTTP(req, res)) return;
         if (studioHandler(req, res)) return;
         res.writeHead(200, { 'Content-Type': 'text/plain' });

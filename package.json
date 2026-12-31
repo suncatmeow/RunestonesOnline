@@ -1,8 +1,8 @@
 {
   "name": "battlemage-server",
-  "version": "1.10.433",
+  "version": "1.10.453",
   "private": true,
-  "description": "BattleMage v202 · r427",
+  "description": "BattleMage v202 · r449",
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js && node --check tactics.cjs",
